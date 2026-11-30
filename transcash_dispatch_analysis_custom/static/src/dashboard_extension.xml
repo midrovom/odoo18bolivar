@@ -1,6 +1,14 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <templates xml:space="preserve">
   <t t-name="transcash_dispatch_analysis_custom.DashboardExtension" t-inherit="transcash_dispatch_analysis.Dashboard" t-inherit-mode="extension">
+    <xpath expr="//div[contains(@class, 'td-favorite-controls')]//select[@t-model='state.selectedFavorite']" position="replace">
+      <select t-on-change="loadFavorite" t-att-value="state.selectedFavorite">
+        <option value="" t-att-selected="!state.selectedFavorite">Seleccionar favorito</option>
+        <t t-foreach="state.savedFilters" t-as="favorite" t-key="favorite.id">
+          <option t-att-value="favorite.id" t-att-selected="String(favorite.id) === state.selectedFavorite" t-esc="favorite.name"/>
+        </t>
+      </select>
+    </xpath>
     <xpath expr="//table[contains(@class, 'td-delay-table')]//button[@t-esc='invoice.name']" position="attributes">
       <attribute name="t-esc">invoice.custom_external_label || invoice.name</attribute>
     </xpath>

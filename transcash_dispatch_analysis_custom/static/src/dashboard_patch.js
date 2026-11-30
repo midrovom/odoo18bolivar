@@ -18,7 +18,7 @@ patch(DispatchDashboard.prototype, {
             this.state.boardId = this.props.action?.params?.board_id || previous?.board_id || false;
             this.state.selectedFavorite = previous?.favorite_id ? String(previous.favorite_id) : "";
             await this.loadSavedFilters();
-            const favorite = this.state.savedFilters.find(f => f.id === Number(this.state.selectedFavorite));
+            const favorite = this.state.savedFilters.find(f => String(f.id) === this.state.selectedFavorite);
             this.state.selectedFavorite = favorite ? String(favorite.id) : "";
             this.state.favoriteName = favorite ? favorite.name : "";
             this.state.defaultsLoaded = true;
@@ -45,10 +45,18 @@ patch(DispatchDashboard.prototype, {
             this.notification.add(error.data?.message || error.message, {type: "danger"});
         }
     },
-    async loadFavorite() {
-        const favorite = this.state.savedFilters.find(f => f.id === Number(this.state.selectedFavorite));
+    async loadFavorite(event) {
+        // Read the new value before doing any asynchronous work. Do not rely
+        // on the ordering of Owl's t-model and t-on-change listeners.
+        if (event?.currentTarget) {
+            this.state.selectedFavorite = String(event.currentTarget.value || "");
+        } else if (event?.target) {
+            this.state.selectedFavorite = String(event.target.value || "");
+        }
+        const favorite = this.state.savedFilters.find(f => String(f.id) === this.state.selectedFavorite);
         if (!favorite) {
             // Removing the Favorite selection must also survive navigating away.
+            this.state.selectedFavorite = "";
             this.state.favoriteName = "";
             await this.rememberActiveFilters();
             return;

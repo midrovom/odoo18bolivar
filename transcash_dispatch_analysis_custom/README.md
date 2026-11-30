@@ -1,6 +1,6 @@
 # Transcash · Análisis de despachos personalizado
 
-Versión 18.0.1.0.0 para Odoo 18. Dependencia: `transcash_dispatch_analysis` original 18.0.1.8.7. El ZIP base original se entrega separado y sin cambios.
+Versión 18.0.1.0.4 para Odoo 18. Dependencia: `transcash_dispatch_analysis` original 18.0.1.8.7. El ZIP base original se entrega separado y sin cambios.
 
 ## Funcionalidad
 - Conserva los últimos filtros aplicados y el favorito activo por usuario y conjunto de compañías activas. Los favoritos nativos (`ir.filters`) permanecen intactos. Se usa una tabla pequeña propia de preferencias; no hay migración automática de preferencias guardadas por versiones intermedias.
@@ -29,3 +29,7 @@ Actualización 18.0.1.0.1: en "Mayores retrasos" la columna "Factura / destino" 
 ### 18.0.1.0.3 — Ícono del menú principal
 
 El personalizado asigna su imagen PNG de 256 × 256 al menú existente `transcash_dispatch_analysis.menu_dispatch_root` mediante `web_icon`. No crea otro menú ni modifica archivos del módulo base. Actualizar únicamente el personalizado y recargar la sesión web.
+
+### 18.0.1.0.4 — Selección visible de favoritos
+
+El selector lee el valor del evento antes de aplicar la vista y declara explícitamente la opción seleccionada al reconstruirse el tablero. Conserva el favorito aplicado al volver a entrar. Mantiene las fechas actuales, tal como hace el módulo original al seleccionar una vista; no cambia los cálculos ni el modelo base. Prueba de lógica JS: `node tests/test_favorite_selection.cjs`.

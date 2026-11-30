@@ -132,11 +132,20 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(one['months'][0]['completed'],1)
         self.assertEqual(both['completed_total'],0)
 
+    def test_favorite_selector_explicit_value(self):
+        root = etree.parse(str(ROOT/'static/src/dashboard_extension.xml'))
+        selector = root.xpath("//xpath[contains(@expr, 'td-favorite-controls')]/select")[0]
+        self.assertIsNone(selector.get('t-model'))
+        self.assertEqual(selector.get('t-on-change'), 'loadFavorite')
+        self.assertEqual(selector.get('t-att-value'), 'state.selectedFavorite')
+        self.assertEqual(selector.xpath('./option')[0].get('t-att-selected'), '!state.selectedFavorite')
+        self.assertEqual(selector.xpath('./t/option')[0].get('t-att-selected'), 'String(favorite.id) === state.selectedFavorite')
+
     def test_template_only_targets_delay_and_charts(self):
         native = etree.parse(str(BASE/'static/src/dashboard.xml'))
         extension = etree.parse(str(ROOT/'static/src/dashboard_extension.xml'))
         targets = extension.xpath('//xpath')
-        self.assertEqual(len(targets),2)
+        self.assertEqual(len(targets),3)
         for target in targets:
             self.assertEqual(len(native.xpath(target.get('expr'))),1)
         self.assertEqual(extension.xpath('//attribute[@name="t-esc"]')[0].text,'invoice.custom_external_label || invoice.name')
