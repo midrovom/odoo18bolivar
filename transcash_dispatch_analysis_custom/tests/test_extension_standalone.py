@@ -72,6 +72,45 @@ class ExtensionTests(unittest.TestCase):
             self.assertTrue(svc.save_active_filter_state())
             save.assert_called_with(None, False, False)
 
+    def test_delete_favorite_permissions(self):
+        from unittest.mock import Mock
+        svc = ext.DispatchDashboardCustom()
+        model = Mock()
+        record = Mock()
+        model.search.return_value = record
+        # Use an explicit environment instead of granting sudo access.
+        class Env:
+            uid = 7
+            def __getitem__(self, name):
+                self_test.assertEqual(name, "ir.filters")
+                return model
+            def ref(self, name):
+                return SimpleNamespace(id=12)
+        self_test = self
+        svc.env = Env()
+        with patch.object(svc, '_access') as access, patch.object(svc, 'get_saved_filters', return_value=[{'id': 3, 'can_delete': True}, {'id': 4, 'can_delete': False}]):
+            for invalid in (4, 5, True, '3', 0):
+                with self.assertRaises(ValueError):
+                    svc.delete_custom_dashboard_filter(invalid)
+            record.unlink.assert_not_called()
+            self.assertTrue(svc.delete_custom_dashboard_filter(3))
+            model.search.assert_called_once_with([('id', '=', 3), ('user_id', '=', 7), ('model_id', '=', 'dispatch.invoice.line'), ('action_id', '=', 12)], limit=1)
+            record.unlink.assert_called_once_with()
+            access.assert_called()
+
+    def test_favorites_mark_only_owned_as_deletable(self):
+        from unittest.mock import Mock
+        svc = ext.DispatchDashboardCustom()
+        model = Mock()
+        model.search.return_value = SimpleNamespace(ids=[3])
+        class Env:
+            uid = 7
+            def __getitem__(self, name): return model
+        svc.env = Env()
+        with patch.object(module.DispatchDashboard, 'get_saved_filters', return_value=[{'id': 3}, {'id': 4}]):
+            self.assertEqual(svc.get_saved_filters(), [{'id': 3, 'can_delete': True}, {'id': 4, 'can_delete': False}])
+            model.search.assert_called_once_with([('id', 'in', [3, 4]), ('user_id', '=', 7)])
+
     def test_annual_pending_sum(self):
         rows = [dict(id=i, invoice_date='2026-01-01', cutoff_date='2026-11-27', pending=True) for i in range(5)]
         rows += [dict(id=i, invoice_date='2026-02-01', cutoff_date='2026-11-27', pending=True) for i in range(5,8)]
@@ -145,7 +184,7 @@ class ExtensionTests(unittest.TestCase):
         native = etree.parse(str(BASE/'static/src/dashboard.xml'))
         extension = etree.parse(str(ROOT/'static/src/dashboard_extension.xml'))
         targets = extension.xpath('//xpath')
-        self.assertEqual(len(targets),3)
+        self.assertEqual(len(targets),4)
         for target in targets:
             self.assertEqual(len(native.xpath(target.get('expr'))),1)
         self.assertEqual(extension.xpath('//attribute[@name="t-esc"]')[0].text,'invoice.custom_external_label || invoice.name')

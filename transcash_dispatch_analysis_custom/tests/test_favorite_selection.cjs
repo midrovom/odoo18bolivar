@@ -4,11 +4,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '../static/src/dashboard_patch.js'), 'utf8').replace(/^import .*;\s*$/gm, '');
 let methods;
-new Function('patch', 'DispatchDashboard', source)((proto, extension) => { methods = extension; }, class {});
+new Function('patch', 'DispatchDashboard', 'ConfirmationDialog', source)((proto, extension) => { methods = extension; }, class {}, class {});
 const copy = value => JSON.parse(JSON.stringify(value));
 const defaults = {source_id: '', snapshot_id: '', city: '', delivery: '', planning_scope: 'transcash', planning_grouping: 'warehouse', warehouse_ids: [], date_from: '2026-11-01', date_to: '2026-11-30'};
 let persisted = false;
-let favorites = [{id: 3, name: '3', filters: {...defaults, warehouse_ids: [10, 20], city: 'GUAYAQUIL', date_from: '2025-01-01'}, board_id: 7}, {id: 4, name: 'Otra vista', filters: {...defaults, warehouse_ids: [30]}, board_id: 8}];
+let favorites = [{id: 3, can_delete: true, name: '3', filters: {...defaults, warehouse_ids: [10, 20], city: 'GUAYAQUIL', date_from: '2025-01-01'}, board_id: 7}, {id: 4, can_delete: false, name: 'Otra vista', filters: {...defaults, warehouse_ids: [30]}, board_id: 8}];
 const requests = [];
 function component() {
     const c = Object.create(methods);
@@ -19,7 +19,8 @@ function component() {
         if (method === 'get_custom_active_filter_state') return copy(persisted);
         if (method === 'get_data') {requests.push(copy(args)); return {board_id: args[1] || 1};}
         if (method === 'save_custom_active_filter_state') { persisted = {filters: copy(args[0]), board_id: args[1], favorite_id: Number(args[2]) || false}; return true; }
-        if (method === 'save_dashboard_filter') {favorites.push({id: 5, name: args[0], filters: copy(args[1]), board_id: args[2]}); return {id: 5};}
+        if (method === 'save_dashboard_filter') {favorites.push({id: 5, can_delete: true, name: args[0], filters: copy(args[1]), board_id: args[2]}); return {id: 5};}
+        if (method === 'delete_custom_dashboard_filter') { favorites = favorites.filter(f => f.id !== args[0]); return true; }
         throw Error(method);
     }};
     c.loadSavedFilters = async () => {c.state.savedFilters = copy(favorites);};
@@ -66,5 +67,33 @@ function component() {
     await reopened.initialize();
     assert.equal(reopened.state.selectedFavorite, '5');
     assert.equal(reopened.state.favoriteName, 'Nueva');
+    let dialog;
+    reopened.favoriteDialog = {add(cls, props) { dialog = props; }};
+    assert.equal(reopened.canDeleteFavorite, true);
+    const applied = copy(reopened.state.appliedFilters);
+    const dataBefore = reopened.state.data;
+    const requestCount = requests.length;
+    reopened.confirmDeleteFavorite();
+    assert.equal(dialog.title, 'Eliminar vista');
+    assert.equal(favorites.some(f => f.id === 5), true); // confirmation not yet accepted
+    await dialog.confirm();
+    assert.equal(reopened.state.selectedFavorite, '');
+    assert.equal(reopened.state.favoriteName, '');
+    assert.equal(favorites.some(f => f.id === 5), false);
+    assert.equal(reopened.state.savedFilters.some(f => f.id === 5), false);
+    assert.deepEqual(reopened.state.appliedFilters, applied);
+    assert.equal(reopened.state.data, dataBefore);
+    assert.equal(requests.length, requestCount);
+    assert.equal(persisted.favorite_id, false);
+    assert.deepEqual(persisted.filters, applied);
+    const afterDeletion = component();
+    await afterDeletion.initialize();
+    assert.equal(afterDeletion.state.selectedFavorite, '');
+    assert.deepEqual(afterDeletion.state.appliedFilters, applied);
+    await afterDeletion.loadFavorite({currentTarget: {value: '4'}});
+    assert.equal(afterDeletion.canDeleteFavorite, false);
+    afterDeletion.favoriteDialog = {add() {throw Error('Shared favorite must not be deletable');}};
+    afterDeletion.confirmDeleteFavorite();
+    console.log('OK: delete confirmation, ownership, persistence, and no extra dashboard request');
     console.log('OK: selection, application, date preservation, restoration, refresh, switching, clearing and saving');
 })().catch(err => {console.error(err); process.exitCode = 1;});

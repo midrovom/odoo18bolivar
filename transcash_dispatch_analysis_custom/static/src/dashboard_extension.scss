@@ -1,4 +1,9 @@
 .td-dashboard {
+  .td-filterbar .td-favorite-controls { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; flex-basis: 190px; max-width: 280px; }
+  .td-filterbar .td-favorite-controls label { flex: 1 1 auto; }
+  .td-delete-favorite { flex: 0 0 auto; padding: 7px 10px; color: #b83b4e; }
+  .td-delete-favorite:disabled { opacity: .4; cursor: not-allowed; }
+  .td-delete-favorite:not(:disabled):hover { border-color: #b83b4e; color: #b83b4e; background: #fff6f7; }
   .td-monthly-section { margin: 18px 0; }
   .td-monthly-section > .td-section-header { margin-bottom: 15px; }
   .td-monthly-total { text-align: right; flex-shrink: 0; }

@@ -1,11 +1,15 @@
 /** @odoo-module **/
 import { patch } from "@web/core/utils/patch";
+import { useService } from "@web/core/utils/hooks";
+import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { DispatchDashboard } from "@transcash_dispatch_analysis/dashboard";
 
 patch(DispatchDashboard.prototype, {
     setup() {
         this.preferenceSaveQueue = Promise.resolve();
         super.setup();
+        this.favoriteDialog = useService("dialog");
+        this.state.deletingFavorite = false;
     },
     async initialize() {
         try {
@@ -72,6 +76,40 @@ patch(DispatchDashboard.prototype, {
         this.state.boardId = favorite.board_id || false;
         this.state.favoriteName = favorite.name;
         await this.load();
+    },
+    get canDeleteFavorite() {
+        return !this.state.loading && !this.state.deletingFavorite &&
+            this.state.savedFilters.some(f => f.can_delete && this.isFavoriteSelected(f.id));
+    },
+    confirmDeleteFavorite() {
+        if (!this.canDeleteFavorite) return;
+        const favorite = this.state.savedFilters.find(f => this.isFavoriteSelected(f.id));
+        this.favoriteDialog.add(ConfirmationDialog, {
+            title: "Eliminar vista",
+            body: `¿Deseas eliminar la vista "${favorite.name}"? Se conservarán los filtros aplicados.`,
+            confirmLabel: "Eliminar",
+            confirmClass: "btn-danger",
+            cancelLabel: "Cancelar",
+            confirm: () => this.deleteFavorite(favorite.id),
+        });
+    },
+    async deleteFavorite(id) {
+        if (this.state.deletingFavorite) return;
+        this.state.deletingFavorite = true;
+        try {
+            await this.orm.call("dispatch.dashboard", "delete_custom_dashboard_filter", [id]);
+            this.state.savedFilters = this.state.savedFilters.filter(f => f.id !== id);
+            if (this.isFavoriteSelected(id)) {
+                this.state.selectedFavorite = "";
+                this.state.favoriteName = "";
+                await this.rememberActiveFilters();
+            }
+            this.notification.add("Vista eliminada.", {type: "success"});
+        } catch (error) {
+            this.notification.add(error.data?.message || error.message || "No se pudo eliminar la vista.", {type: "danger"});
+        } finally {
+            this.state.deletingFavorite = false;
+        }
     },
     async rememberActiveFilters() {
         // Persist only the selection actually displayed, never unapplied edits.

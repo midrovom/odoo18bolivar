@@ -116,6 +116,38 @@ class DispatchDashboardCustom(models.AbstractModel):
         return monthly_dispatch(rows, year)
 
     @api.model
+    def get_saved_filters(self):
+        favorites = super().get_saved_filters()
+        if not favorites:
+            return favorites
+        owned = self.env["ir.filters"].search([
+            ("id", "in", [favorite["id"] for favorite in favorites]),
+            ("user_id", "=", self.env.uid),
+        ])
+        owned_ids = set(owned.ids)
+        return [{**favorite, "can_delete": favorite["id"] in owned_ids}
+                for favorite in favorites]
+
+    @api.model
+    def delete_custom_dashboard_filter(self, favorite_id):
+        """Delete only a personal favorite belonging to this dashboard."""
+        self._access()
+        if isinstance(favorite_id, bool) or not isinstance(favorite_id, int) or favorite_id <= 0:
+            raise ValidationError(_("Seleccione una vista válida."))
+        if not any(f["id"] == favorite_id and f["can_delete"] for f in self.get_saved_filters()):
+            raise ValidationError(_("Solo puede eliminar sus propias vistas de Análisis de despachos."))
+        action = self.env.ref("transcash_dispatch_analysis.action_warehouse_analysis")
+        favorite = self.env["ir.filters"].search([
+            ("id", "=", favorite_id), ("user_id", "=", self.env.uid),
+            ("model_id", "=", "dispatch.invoice.line"), ("action_id", "=", action.id),
+        ], limit=1)
+        if not favorite:
+            raise ValidationError(_("La vista ya no existe o no tiene permiso para eliminarla."))
+        # Native access rules apply; the preference FK is cleared by ondelete=set null.
+        favorite.unlink()
+        return True
+
+    @api.model
     def _active_filter_scope(self):
         """Keep preferences separate for each set of enabled companies."""
         return ",".join(str(company_id) for company_id in sorted(self.env.companies.ids))

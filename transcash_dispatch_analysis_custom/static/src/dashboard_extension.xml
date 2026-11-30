@@ -9,6 +9,11 @@
         </t>
       </select>
     </xpath>
+    <xpath expr="//div[contains(@class, 'td-favorite-controls')]/label" position="after">
+      <button type="button" class="td-button td-delete-favorite" title="Eliminar vista" aria-label="Eliminar vista" t-att-disabled="!canDeleteFavorite" t-on-click="confirmDeleteFavorite">
+        <i class="fa fa-trash-o" aria-hidden="true"/>
+      </button>
+    </xpath>
     <xpath expr="//table[contains(@class, 'td-delay-table')]//button[@t-esc='invoice.name']" position="attributes">
       <attribute name="t-esc">invoice.custom_external_label || invoice.name</attribute>
     </xpath>

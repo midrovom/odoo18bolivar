@@ -37,3 +37,7 @@ El selector lee el valor del evento antes de aplicar la vista y declara explíci
 ### 18.0.1.0.5 — Compatibilidad del selector con Owl
 
 La plantilla invoca `isFavoriteSelected(favorite.id)` en vez de `String(favorite.id)`. La conversión se realiza dentro del componente JavaScript para evitar `ctx.String is not a function`. Sin cambios en persistencia, datos ni módulo original.
+
+### 18.0.1.0.6 — Eliminar vista
+
+Botón de papelera al lado del selector. Solicita confirmación y elimina únicamente favoritos propios de este tablero mediante permisos nativos de Odoo; los compartidos no se eliminan. Mantiene los filtros aplicados y limpia el favorito activo. Sin migraciones ni cambios al módulo base.
