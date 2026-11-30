@@ -45,6 +45,9 @@ patch(DispatchDashboard.prototype, {
             this.notification.add(error.data?.message || error.message, {type: "danger"});
         }
     },
+    isFavoriteSelected(id) {
+        return String(id) === this.state.selectedFavorite;
+    },
     async loadFavorite(event) {
         // Read the new value before doing any asynchronous work. Do not rely
         // on the ordering of Owl's t-model and t-on-change listeners.

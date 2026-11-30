@@ -33,3 +33,7 @@ El personalizado asigna su imagen PNG de 256 × 256 al menú existente `transcas
 ### 18.0.1.0.4 — Selección visible de favoritos
 
 El selector lee el valor del evento antes de aplicar la vista y declara explícitamente la opción seleccionada al reconstruirse el tablero. Conserva el favorito aplicado al volver a entrar. Mantiene las fechas actuales, tal como hace el módulo original al seleccionar una vista; no cambia los cálculos ni el modelo base. Prueba de lógica JS: `node tests/test_favorite_selection.cjs`.
+
+### 18.0.1.0.5 — Compatibilidad del selector con Owl
+
+La plantilla invoca `isFavoriteSelected(favorite.id)` en vez de `String(favorite.id)`. La conversión se realiza dentro del componente JavaScript para evitar `ctx.String is not a function`. Sin cambios en persistencia, datos ni módulo original.

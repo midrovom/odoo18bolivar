@@ -139,7 +139,7 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(selector.get('t-on-change'), 'loadFavorite')
         self.assertEqual(selector.get('t-att-value'), 'state.selectedFavorite')
         self.assertEqual(selector.xpath('./option')[0].get('t-att-selected'), '!state.selectedFavorite')
-        self.assertEqual(selector.xpath('./t/option')[0].get('t-att-selected'), 'String(favorite.id) === state.selectedFavorite')
+        self.assertEqual(selector.xpath('./t/option')[0].get('t-att-selected'), 'isFavoriteSelected(favorite.id)')
 
     def test_template_only_targets_delay_and_charts(self):
         native = etree.parse(str(BASE/'static/src/dashboard.xml'))

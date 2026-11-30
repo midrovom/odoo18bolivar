@@ -5,7 +5,7 @@
       <select t-on-change="loadFavorite" t-att-value="state.selectedFavorite">
         <option value="" t-att-selected="!state.selectedFavorite">Seleccionar favorito</option>
         <t t-foreach="state.savedFilters" t-as="favorite" t-key="favorite.id">
-          <option t-att-value="favorite.id" t-att-selected="String(favorite.id) === state.selectedFavorite" t-esc="favorite.name"/>
+          <option t-att-value="favorite.id" t-att-selected="isFavoriteSelected(favorite.id)" t-esc="favorite.name"/>
         </t>
       </select>
     </xpath>

@@ -29,9 +29,13 @@ function component() {
     const c = component();
     await c.initialize();
     assert.equal(c.state.selectedFavorite, '');
+    assert.equal(c.isFavoriteSelected(3), false);
     await c.loadFavorite({currentTarget: {value: '3'}});
     assert.equal(c.state.selectedFavorite, '3');
     assert.equal(c.state.favoriteName, '3');
+    assert.equal(c.isFavoriteSelected(3), true);
+    assert.equal(c.isFavoriteSelected('3'), true);
+    assert.equal(c.isFavoriteSelected(4), false);
     assert.deepEqual(requests.at(-1)[0].warehouse_ids, [10, 20]);
     assert.equal(requests.at(-1)[0].city, 'GUAYAQUIL');
     assert.equal(requests.at(-1)[0].date_from, defaults.date_from);
@@ -41,6 +45,8 @@ function component() {
     await returned.initialize();
     assert.equal(returned.state.selectedFavorite, '3');
     assert.equal(returned.state.favoriteName, '3');
+    assert.equal(returned.isFavoriteSelected(3), true);
+    assert.equal(returned.isFavoriteSelected(4), false);
     assert.deepEqual(returned.state.appliedFilters.warehouse_ids, [10, 20]);
     await returned.load();
     assert.equal(returned.state.selectedFavorite, '3');
