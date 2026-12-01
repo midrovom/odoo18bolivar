@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_stock_quantity">
+        <t t-call="web.html_container">
+            <t t-call="web.external_layout">
+                <div class="page">
+                    <h5><t t-esc="location_label"/> — <t t-esc="date_label"/></h5>
+                    <h2 class="text-center">Informe de Desglose del Inventario</h2>
+                    <table class="table table-sm table-bordered table-striped" style="width:100%; font-size:11px;">
+                        <thead>
+                            <tr>
+                                <th>PRODUCTOS</th>
+                                <th class="text-end">STOCK TOTAL</th>
+                                <t t-if="show_cost">
+                                    <th class="text-end">COSTO</th>
+                                    <th class="text-end">VALOR DEL STOCK</th>
+                                </t>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="options" t-as="item">
+                                <td style="word-wrap:break-word;">
+                                    <span t-if="item.get('referencia')" t-esc="item['referencia']"/>
+                                    <span t-if="item.get('referencia')"> - </span>
+                                    <span t-esc="item['nombre']"/>
+                                    <t t-if="item.get('atributos')">
+                                        <span> - </span><span t-esc="', '.join(item['atributos'])"/>
+                                    </t>
+                                </td>
+                                <td class="text-end"><span t-esc="'%.3f' % item['cantidad']"/></td>
+                                <t t-if="show_cost">
+                                    <td class="text-end"><span t-esc="currency_symbol"/> <span t-esc="'%.3f' % item['costo']"/></td>
+                                    <td class="text-end"><span t-esc="currency_symbol"/> <span t-esc="'%.3f' % item['valor_stock']"/></td>
+                                </t>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th>TOTAL</th>
+                                <th class="text-end"><span t-esc="'%.3f' % total_cantidad"/></th>
+                                <t t-if="show_cost">
+                                    <th/>
+                                    <th class="text-end"><span t-esc="currency_symbol"/> <span t-esc="'%.3f' % total_valor_stock"/></th>
+                                </t>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

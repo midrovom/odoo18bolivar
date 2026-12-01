@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- En Odoo 18 la pantalla Inventario > Informes > Existencias utiliza
+         stock.product_product_stock_tree (no el listado genérico heredado). -->
+    <record id="stock_quantity_view_tree" model="ir.ui.view">
+        <field name="name">inventory.report.location.stock.list</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="stock.product_product_stock_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list/header" position="inside">
+                <button name="action_pdf" string="REPORTE PDF" type="object"
+                        class="btn-secondary" groups="stock.group_stock_user"/>
+            </xpath>
+            <xpath expr="//list/header/button[@type='action' and @display='always']" position="attributes">
+                <attribute name="string">Inventario a fecha y ubicación</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Mantiene la visibilidad de costo en la lista de variantes que ya controlaba el módulo 16. -->
+    <record id="stock_quantity_view_cost_visibility" model="ir.ui.view">
+        <field name="name">inventory.report.location.product.cost.visibility</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="product.product_product_tree_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='standard_price']" position="attributes">
+                <attribute name="groups">!inventory_report_location.group_inventory_report_location_user</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="stock_quantity_view_search" model="ir.ui.view">
+        <field name="name">inventory.report.location.stock.search</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="stock.product_search_form_view_stock_report"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='real_stock_available']" position="after">
+                <filter name="qty_available" string="Cantidad a mano distinta de cero"
+                        domain="[('qty_available', '!=', 0)]"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
