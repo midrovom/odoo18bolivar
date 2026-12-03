@@ -1,7 +1,7 @@
 {
     'name': 'Theme Prime - Buscador por publicación y stock',
-    'summary': 'Ordena las sugerencias de productos por publicación y stock disponible',
-    'version': '18.0.1.3.0',
+    'summary': 'Ordena las sugerencias y resultados de búsqueda por publicación y stock disponible',
+    'version': '18.0.1.4.0',
     'category': 'Theme/Hidden',
     'author': 'Personalización Odoo',
     'license': 'LGPL-3',
