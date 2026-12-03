@@ -1,28 +1,11 @@
 from collections import defaultdict
 
-from odoo import api, models
+from odoo import models
+from odoo.tools.float_utils import float_round
 
 
 class ProductTemplate(models.Model):
     _inherit = 'product.template'
-
-    @api.model
-    def _search_fetch(self, search_detail, search, limit, order):
-        website_id = search_detail.get('stock_publication_search_website_id')
-        if not website_id or not limit or limit < 0:
-            # /shop already gets the complete result set and is sorted by
-            # the existing controller. Global searches keep native behavior.
-            return super()._search_fetch(search_detail, search, limit, order)
-
-        # Preserve Odoo's domain, text matching, permissions and tie-breaker.
-        # Do not apply the dropdown limit before ranking all matches.
-        products, count = super()._search_fetch(search_detail, search, None, order)
-        if not products:
-            return products, count
-
-        website = self.env['website'].browse(website_id)
-        products = products._stock_publication_sort_search(website)
-        return products[:limit], count
 
     def _stock_publication_sort_search(self, website):
         company = website.company_id
@@ -40,6 +23,8 @@ class ProductTemplate(models.Model):
             domain=[
                 ('company_id', '=', company.id),
                 ('product_id.product_tmpl_id', 'in', self.ids),
+                ('product_id.active', '=', True),
+                ('location_id.usage', '=', 'internal'),
             ] + location_domain,
             groupby=['product_id'],
             aggregates=['quantity:sum', 'reserved_quantity:sum'],
@@ -47,7 +32,10 @@ class ProductTemplate(models.Model):
         qty_by_template = defaultdict(float)
         for variant, quantity, reserved_quantity in quantities:
             if variant.is_storable:
-                qty_by_template[variant.product_tmpl_id.id] += (quantity or 0.0) - (reserved_quantity or 0.0)
+                qty_by_template[variant.product_tmpl_id.id] += float_round(
+                    (quantity or 0.0) - (reserved_quantity or 0.0),
+                    precision_rounding=variant.uom_id.rounding,
+                )
 
         published_ids = set(self.with_context(website_id=website.id).filtered('website_published').ids)
         # Stable sort: publication first, free stock descending second,

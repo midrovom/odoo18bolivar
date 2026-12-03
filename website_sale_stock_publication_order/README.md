@@ -45,3 +45,33 @@ Actualizar el módulo existente tras reiniciar Odoo; no desinstalarlo.
 Validar con un usuario público e interno, productos con/sin stock, reservas,
 variantes y más de cinco coincidencias. No se ha probado en un servidor Odoo
 real. Una búsqueda muy amplia puede requerir más trabajo que la nativa.
+
+## 18.0.1.2.0 — Compatibilidad con Theme Prime
+
+Esta versión está destinada a instalaciones que ya tienen Theme Prime 18.
+Se declara `theme_prime` como dependencia para asegurar el orden de carga
+(incluye `droggol_theme_common` por dependencia transitiva).
+
+Theme Prime usa `/website/dr_search` y llama a `autocomplete` con
+`products_only`. Se conserva su búsqueda avanzada, aproximada, filtros,
+sugerencias de categorías y marcas, fallback por `dr_search_domain`, diseño
+y límite configurado (3–8). El buscador nativo conserva su límite propio.
+
+El ranking se mueve de `product.template._search_fetch` a
+`website._search_exact`, invocando la cadena de herencia original sin límite
+solo para productos, y ordenando antes del recorte y renderizado. Se activa
+únicamente durante búsquedas limitadas de productos en `_search_with_fuzzy`.
+No se cambian las rutas, los assets ni el código del tema. El controlador
+de tienda de la versión anterior se conserva sin cambios.
+
+Se calcula stock libre de variantes activas, en ubicaciones internas de la
+empresa y almacén del sitio; sin almacén explícito se usa el dominio de
+almacenes de la empresa. No excluye XAD por código. Si aún existen quants
+positivos en XAD dentro del ámbito consultado, podrían contar.
+
+Reiniciar Odoo y actualizar `website_sale_stock_publication_order`.
+En modo debug, el logger del módulo muestra cantidad de coincidencias y
+resultados recortados. Verificar con un visitante y usuario interno,
+con búsqueda avanzada activada/desactivada, y con más coincidencias que
+el límite. No se ha ejecutado en una instancia Odoo ni se dispone del
+código fuente de `droggol_theme_common` para verificar sus posibles overrides.
