@@ -1,15 +1,13 @@
 # Inventario - Puesta a cero XAD (Odoo 18)
 
-Versión 18.0.1.2.0. Depende solamente de `stock`.
+Versión 18.0.1.4.0. Se ejecuta automáticamente al instalar por primera vez (post_init_hook). Sin menús, asistentes, cron, conexión API ni hook de desinstalación. Si la instalación anterior falló, reemplazar la carpeta, reiniciar e instalar. Si ya estaba instalado, desinstalar antes de instalar esta versión.
 
-Al instalar por primera vez, `post_init_hook(env)` localiza el único almacén con código exacto `XAD` en toda la base (incluidos archivados), identifica su empresa y ajusta sus ubicaciones internas, incluyendo sububicaciones. Excluye otros almacenes. No usa API, no consulta códigos de productos externos, no instala menús, asistentes ni cron. Usa `stock.quant.inventory_quantity_auto_apply = 0.0` con `inventory_mode=True` para ajustar existencias positivas y negativas según precisión de UoM. Los quants ya en cero no se ajustan.
+## Alcance y protección
+- Único almacén con código exacto XAD en toda la base, su empresa y sus ubicaciones internas propias. Si no se puede identificar de forma segura, se detiene la instalación.
+- Si cualquier quant de una variante (product.product) en XAD tiene reserved_quantity distinto de cero o inventory_quantity_set activo, se omiten todos los quants de esa variante en XAD, aunque otros quants de ella no tengan esas condiciones. Incluye conteos pendientes con valor cero. No se liberan reservas ni se descartan conteos pendientes. Las reservas o conteos de otras bodegas no son criterio de exclusión.
+- Se ajustan a cero únicamente los quants elegibles de XAD con cantidad no nula según precisión de la unidad de medida, mediante inventory_quantity_auto_apply y el ajuste nativo de Odoo. No se escriben directamente quantity ni reserved_quantity. Contrapartida virtual de inventario; puede generar valoración contable.
+- La comprobación final excluye los productos protegidos, que pueden conservar existencias. El registro del servidor (INFO) incluye el número de productos ajustados y omitidos, quants, reservas, conteos pendientes y referencias internas de productos omitidos.
+- No se modifican precios, proformas, configuración de almacenes ni existencias de otras bodegas por escritura directa. No hay commits manuales. Un error en los ajustes elegibles revierte la operación.
 
-Si no existe XAD, hay varios XAD, la jerarquía es inconsistente, hay reservas/conteos pendientes o la ubicación de contrapartida no es virtual de inventario, aborta sin ajustar. Verifica el resultado y no ejecuta commits manuales. No elimina almacenes, productos, proformas ni precios. Odoo puede generar movimientos y valoración contable, y su limpieza nativa puede eliminar quants en cero.
-
-## Instalación
-1. Hacer respaldo y probar en copia; suspender temporalmente sincronizaciones de stock y movimientos concurrentes mientras se instala.
-2. Si la versión anterior de este módulo (asistente) ya está instalada, desinstalarla ANTES de sustituir su carpeta. Una actualización normal no ejecuta `post_init_hook`.
-3. Sustituir la carpeta del módulo, reiniciar Odoo, actualizar lista de aplicaciones e instalar `Inventario - Puesta a cero XAD`. Si no aparece, quitar el filtro Apps.
-4. Revisar el inventario de XAD y los logs del servidor. Desinstalar el módulo si se desea; no revierte los ajustes. Una reinstalación volverá a ejecutar el ajuste.
-
-No modifica la integración API existente: mantener XAD únicamente para precios, nunca para inventario. La ejecución es única por instalación, no una protección permanente contra futuras cargas.
+## Uso
+Respaldar la base, probar en copia y detener temporalmente sincronizaciones y operaciones de inventario concurrentes. Instalar, verificar las cantidades y consultar el log si se requiere identificar productos omitidos. Desinstalar no revierte los ajustes. Si se usa XAD como almacén en el futuro, se puede volver a actualizar con el proceso habitual.

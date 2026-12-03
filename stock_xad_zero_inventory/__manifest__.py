@@ -1,7 +1,7 @@
 {
     'name': 'Inventario - Puesta a cero XAD',
-    'summary': 'Pone en cero exclusivamente XAD al instalar el módulo',
-    'version': '18.0.1.2.0',
+    'summary': 'Pone en cero XAD al instalar, omitiendo productos con reservas o conteos pendientes',
+    'version': '18.0.1.4.0',
     'category': 'Inventory/Inventory',
     'license': 'LGPL-3',
     'depends': ['stock'],
