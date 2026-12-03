@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="login_classic" name="Inicio de sesión clásico" inherit_id="web.login" priority="90">
+        <!-- No montar el selector OWL, incluso si el navegador conserva datos antiguos. -->
+        <xpath expr="//owl-component[@name='web.user_switch']" position="attributes">
+            <attribute name="t-if">False</attribute>
+        </xpath>
+        <!-- Mostrar siempre el formulario sin depender del selector. -->
+        <xpath expr="//form[contains(concat(' ', normalize-space(@class), ' '), ' oe_login_form ') or contains(concat(' ', normalize-space(@t-attf-class), ' '), ' oe_login_form ')]" position="attributes">
+            <attribute name="t-attf-class">oe_login_form</attribute>
+            <attribute name="autocomplete">off</attribute>
+        </xpath>
+        <!-- En una nueva visita no mostrar auth_login ni usuarios de la URL.
+             Conservar el usuario introducido en un POST fallido para permitir corregir la clave. -->
+        <xpath expr="//form//input[@name='login']" position="attributes">
+            <attribute name="t-att-value">login if request.httprequest.method == 'POST' else ''</attribute>
+            <attribute name="autocomplete">off</attribute>
+            <attribute name="t-att-autofocus">'autofocus' if request.httprequest.method != 'POST' or not login else None</attribute>
+        </xpath>
+        <xpath expr="//form//input[@name='password']" position="attributes">
+            <attribute name="autocomplete">off</attribute>
+            <attribute name="t-att-autofocus">'autofocus' if request.httprequest.method == 'POST' and login else None</attribute>
+        </xpath>
+    </template>
+</odoo>
