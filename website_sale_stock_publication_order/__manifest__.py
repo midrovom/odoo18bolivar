@@ -1,7 +1,7 @@
 {
     'name': 'Website - Prioridad de productos publicados por stock',
-    'summary': 'Prioriza productos publicados en el orden de stock descendente',
-    'version': '18.0.1.0.0',
+    'summary': 'Prioriza productos publicados por stock en tienda y buscador rápido',
+    'version': '18.0.1.1.0',
     'category': 'Website/eCommerce',
     'author': 'Personalización Odoo',
     'license': 'LGPL-3',

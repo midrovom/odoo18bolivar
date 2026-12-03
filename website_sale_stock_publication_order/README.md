@@ -24,3 +24,24 @@ Los demás criterios de ordenamiento, incluido stock ascendente, no se alteran.
 
 No añade campos, vistas, permisos, cron ni cambios de configuración.
 Al desinstalar esta extensión se conserva el módulo original y su ordenamiento.
+
+## 18.0.1.1.0 — Autocompletado de productos
+
+El buscador nativo (`/website/snippet/autocomplete`, tipos `products` y
+`products_only`) conserva los dominios, permisos, coincidencias y búsqueda
+aproximada de Odoo. Obtiene todas las coincidencias de productos, calcula
+stock libre agrupado (cantidad menos reservas) en el almacén del sitio y
+empresa del sitio, y ordena por publicación y stock descendente antes de
+aplicar el límite del buscador. Si no hay almacén configurado, usa el dominio
+nativo de ubicaciones de almacenes de la empresa. Los empates mantienen el
+orden original. Las sugerencias de categorías se conservan tras los productos
+coincidentes, si quedan espacios. La búsqueda global `all` no cambia.
+
+El catálogo sigue usando el controlador original y su configuración de orden.
+No se modifica el HTML, ni se añaden assets, campos, cron o cambios de stock.
+No se excluye XAD por código: se usa el ámbito de inventario del sitio.
+
+Actualizar el módulo existente tras reiniciar Odoo; no desinstalarlo.
+Validar con un usuario público e interno, productos con/sin stock, reservas,
+variantes y más de cinco coincidencias. No se ha probado en un servidor Odoo
+real. Una búsqueda muy amplia puede requerir más trabajo que la nativa.
