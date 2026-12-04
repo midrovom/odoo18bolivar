@@ -2,7 +2,7 @@
 {
     'name': 'Inventario Web API - Productos y Bodegas',
     'summary': 'Un endpoint: dos precios por bodega, con listas de Odoo ya existentes',
-    'version': '18.0.1.17.0',
+    'version': '18.0.1.17.1',
     'category': 'Inventory/Inventory',
     'author': 'Desarrollo 1',
     'license': 'LGPL-3',

@@ -89,3 +89,7 @@ Se eliminó por completo el campo informativo `inventory_web_external_price` de 
 - Se conserva el cron original activo, de 30 minutos por defecto en una instalación nueva; la frecuencia de un cron existente no se sobrescribe. El método de migración original puede reactivar el cron al actualizar, por lo que hay que revisar su estado antes de conectar una API productiva. Se conserva también el comportamiento original de ocultar menús Radis/Rady de inventario.
 - Dependencia externa obligatoria: `api_administrator` compatible con Odoo 18, con el modelo `api.administrator`, sus campos originales (`warehouse_id`, `is_stock_update`, `price_list_id`, `company_id`, etc.) y el XML ID `api_administrator.view_api_adminitrator_form`. Este módulo externo no estaba incluido en el ZIP y no se ha validado su implementación.
 - Validación local: pruebas unitarias sin Odoo y comprobación de sintaxis Python/XML. Falta instalar y ejecutar con Odoo 18, PostgreSQL y una copia de la base. La migración del código no traslada por sí sola los datos de una base Odoo 16 a una base Odoo 18.
+
+
+### Odoo 18.0.1.17.1
+Se retiran las dos vistas heredadas de producto y variante que mostraban Inventario Web API. Se conservan modelos, campos, historial, menú de auditoría, cron y configuración de API.

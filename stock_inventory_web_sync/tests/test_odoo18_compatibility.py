@@ -12,11 +12,18 @@ class Odoo18Compatibility(unittest.TestCase):
     def test_views_use_list_and_modifiers(self):
         root = ET.parse(ROOT / 'views/inventory_web_views.xml')
         self.assertFalse(root.findall('.//tree'))
-        self.assertEqual(len(root.findall('.//list')), 5)
+        self.assertEqual(len(root.findall('.//list')), 3)
         self.assertFalse(any('attrs' in node.attrib or 'states' in node.attrib for node in root.iter()))
         self.assertFalse(root.findall(".//attribute[@name='attrs']"))
         for field in root.findall(".//field[@name='view_mode']"):
             self.assertEqual(field.text, 'list,form')
+
+    def test_product_tabs_not_loaded(self):
+        root = ET.parse(ROOT / 'views/inventory_web_views.xml')
+        for view_id in ('view_product_template_inventory_web', 'view_product_variant_inventory_web_history'):
+            self.assertIsNone(root.find(f".//record[@id='{view_id}']"))
+        self.assertIsNotNone(root.find(".//record[@id='view_api_administrator_inventory_web_sync']"))
+        self.assertIsNotNone(root.find(".//menuitem[@id='menu_inventory_web_root']"))
 
     def test_cron_fields_and_schedule(self):
         root = ET.parse(ROOT / 'data/ir_cron.xml')
