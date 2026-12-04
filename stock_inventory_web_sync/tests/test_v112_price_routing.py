@@ -36,17 +36,17 @@ class PriceRoutingTests(unittest.TestCase):
         spec.loader.exec_module(module)
         cls.combine = staticmethod(module.combine_catalogs)
 
-    def test_price1_is_base_even_if_api_form_has_list_selected(self):
+    def test_price2_is_base_even_if_api_form_has_list_selected(self):
         custom = SimpleNamespace(id=31, name='precio_venta')
-        self.assertFalse(self.resolver(None, fake_api(custom), 1))
+        self.assertFalse(self.resolver(None, fake_api(custom), 2))
 
-    def test_price2_is_existing_custom_pricelist(self):
+    def test_price1_is_existing_custom_pricelist(self):
         custom = SimpleNamespace(id=31, name='precio_venta')
-        self.assertIs(self.resolver(None, fake_api(custom), 2), custom)
+        self.assertIs(self.resolver(None, fake_api(custom), 1), custom)
 
-    def test_existing_public_price_list_is_valid_for_price2(self):
+    def test_existing_public_price_list_is_valid_for_price1(self):
         public = SimpleNamespace(id=40, name='Public Pricelist')
-        self.assertIs(self.resolver(None, fake_api(public), 2), public)
+        self.assertIs(self.resolver(None, fake_api(public), 1), public)
 
     def test_old_stock_api_rule_uses_custom_for_other_routes(self):
         custom = SimpleNamespace(id=31, name='precio_venta')
@@ -54,7 +54,7 @@ class PriceRoutingTests(unittest.TestCase):
 
     def test_two_endpoints_same_configured_list_keep_both_prices(self):
         # Odoo pricelist 31 is selected in BOTH API records.
-        # /1 must target base (False); /2 must target pricelist 31.
+        # /1 targets pricelist 31; /2 targets base (False).
         api_one = fake_api(SimpleNamespace(id=31, name='precio_venta'))
         api_two = fake_api(SimpleNamespace(id=31, name='precio_venta'))
         target_one = self.resolver(None, api_one, 1)

@@ -20,8 +20,8 @@ def combine_catalogs(api_payloads, price_targets=None):
 
     When ``price_targets`` maps payload fields 1 and 2 to configured API IDs,
     Precio and Precio_2 are read from the *same product JSON*, independently of
-    the endpoint they came from. /empresa/1 is preferred for Precio (public),
-    /empresa/2 for Precio_2 (sale); other successful feeds are valid fallbacks.
+    the endpoint they came from. /empresa/1 is preferred for Precio (configured pricelist),
+    /empresa/2 for Precio_2 (product sale price); other successful feeds are valid fallbacks.
     Stock is never summed across sources. In the legacy/no-target mode the old
     API-specific Precio behavior remains for backwards-compatible callers.
     """

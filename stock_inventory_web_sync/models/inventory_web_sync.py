@@ -252,14 +252,14 @@ class StockInventoryWebSync(models.Model):
 
     @api.model
     def _price_list_destination(self, api_record, external_price_id):
-        """Precio público al producto; Precio_2 a la lista Odoo EXISTENTE.
+        """Precio a la lista Odoo EXISTENTE; Precio_2 al producto.
 
         Una sola API contiene ambos precios. La selección realizada por el
         usuario en API Administrator es la única lista utilizada. Incluso
         una lista llamada 'Public Pricelist' se respeta como tal; nunca debe
-        confundirse con product.template.list_price al escribir Precio_2.
+        confundirse con product.template.list_price al escribir Precio.
         """
-        if external_price_id == 1:
+        if external_price_id == 2:
             return False
         return api_record.price_list_id or False
 
@@ -344,7 +344,7 @@ class StockInventoryWebSync(models.Model):
         price_warehouses = api_record.inventory_web_price_warehouse_ids
         codes = sorted(set(price_warehouses.mapped('code')))
         _logger.info('[INV_WEB_SYNC] PRECIO_POR_BODEGA api_id=%s lista_odoo=%s '
-                     'bodegas_precio_publico=%s precio_otras_bodegas=Precio_2 '
+                     'bodegas_precio_1=%s precio_otras_bodegas=Precio_2 '
                      'stock_todas_las_bodegas=si',
                      api_record.id, api_record.price_list_id.id or 'auto',
                      ','.join(codes) if codes else 'ninguna')
@@ -434,7 +434,7 @@ class StockInventoryWebSync(models.Model):
             self._create_log(api_record, result, notes, run_log=run_log)
             return result
         # Cada SKU llega con ambos campos de precio en una única respuesta:
-        # Precio = público (list_price); Precio_2 = mayorista (tarifa Odoo).
+        # Precio = tarifa Odoo; Precio_2 = precio de venta (list_price).
         price_api_by_id = {api.id: api for api in api_records}
         price_api_targets = ({1: api_record.id, 2: api_record.id}
                              if len(api_records) == 1 else
@@ -682,7 +682,7 @@ class StockInventoryWebSync(models.Model):
                           for p in matches})
         rules_by_api = {api_id: {} for api_id in api_by_id}
         pricelist_ids = {price_list.id for api in api_by_id.values()
-                         for price_list in [self._price_list_destination(api, 2)] if price_list}
+                         for price_list in [self._price_list_destination(api, 1)] if price_list}
         if not templates or not pricelist_ids:
             return rules_by_api
         Item = self.env['product.pricelist.item'].sudo().with_company(company)
@@ -696,7 +696,7 @@ class StockInventoryWebSync(models.Model):
         for rule in rules:
             grouped[(rule.pricelist_id.id, rule.product_tmpl_id.id)].append(rule.id)
         for api_id, api_record in api_by_id.items():
-            effective_pricelist = self._price_list_destination(api_record, 2)
+            effective_pricelist = self._price_list_destination(api_record, 1)
             if effective_pricelist:
                 for tmpl_id in templates:
                     rules_by_api[api_id][tmpl_id] = Item.browse(
@@ -801,7 +801,7 @@ class StockInventoryWebSync(models.Model):
                          for event in trace.get('price_events') or []}
         _logger.info('[INV_WEB_SYNC] PRODUCTO sku=%s nombre=%s producto_id=%s '
                      'api_id=%s empresa_id=%s ejecucion_id=%s resultado=%s '
-                     'precio_publico_api=%s precio_venta_api=%s '
+                     'precio_1_lista_api=%s precio_2_venta_api=%s '
                      'stock_total_api=%s bodegas_procesadas=%s bodegas_ajustadas=%s',
                      code, self._log_value(self._string(item.get('Nombre'))),
                      trace.get('product_id') or 'no_asignado', api_record.id,
@@ -1049,11 +1049,11 @@ class StockInventoryWebSync(models.Model):
         if is_new:
             if not name:
                 raise ValueError('El producto no existe y Nombre está vacío.')
-            # Set Precio 1 when creating to avoid a second ORM write;
-            # if only Precio 2 exists, retain the old stock_api default 0.0.
+            # Set Precio 2 when creating to avoid a second ORM write;
+            # if only Precio 1 exists, retain the old stock_api default 0.0.
             values.update({'default_code': code, 'type': 'consu', 'is_storable': True,
                            'company_id': company.id,
-                           'list_price': values.get('inventory_web_price_1', 0.0)})
+                           'list_price': values.get('inventory_web_price_2', 0.0)})
             tmpl = self.env['product.template'].sudo().with_company(company).create(values)
             product = tmpl.product_variant_id
             trace['product_tmpl_id'] = tmpl.id
@@ -1099,7 +1099,7 @@ class StockInventoryWebSync(models.Model):
                      'state': 'ACTUALIZADO' if price_changed else 'SIN_CAMBIOS'}
             trace['price_events'].append(event)
             trace['lines'].append('%s (%s; destino API %s; origen API %s) / %s: %s → %s (%s).' % (
-                price_field, 'precio público' if external_price_id == 1 else 'precio mayorista',
+                price_field, 'lista configurada' if external_price_id == 1 else 'precio de venta',
                 source_api_id, origin_api_id, price_label, self._log_value(previous),
                 self._log_value(current),
                 'actualizado' if price_changed else 'sin cambios'))

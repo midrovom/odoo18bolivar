@@ -137,7 +137,7 @@ class SingleApiPricingTests(unittest.TestCase):
 
     def test_same_field_is_not_reinterpreted_as_external_list(self):
         self.assertIn("price_field = 'Precio' if external_price_id == 1 else 'Precio_2'", SRC)
-        self.assertIn("string='Precio mayorista API'", (ROOT / 'models' / 'product_template.py').read_text())
+        self.assertIn("string='Precio 2 API (precio de venta)'", (ROOT / 'models' / 'product_template.py').read_text())
 
 
 if __name__ == '__main__':

@@ -37,7 +37,7 @@ class Items:
 
 
 class ExistingPublicPricelistTest(unittest.TestCase):
-    def test_public_pricelist_price2_creates_item_not_price_list(self):
+    def test_configured_pricelist_creates_item_not_price_list(self):
         comp = SimpleNamespace(id=1)
         price_list = SimpleNamespace(id=7, name='Public Pricelist', company_id=comp,
                                      display_name='Public Pricelist')
@@ -57,7 +57,7 @@ class ExistingPublicPricelistTest(unittest.TestCase):
         self.assertEqual(items.created[0]['pricelist_id'], 7)
         self.assertEqual(items.created[0]['fixed_price'], 22.8429)
 
-    def test_public_price1_updates_product_list_price(self):
+    def test_base_price_updates_product_list_price(self):
         fake_service = SimpleNamespace(env={})
         tmpl = SimpleNamespace(id=18, list_price=2.0, write=lambda vals: tmpl.__dict__.update(vals))
         sync_price = method('_sync_price', {'float_compare': lambda a, b, precision_digits: (a > b) - (a < b)})

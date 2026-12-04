@@ -2,7 +2,7 @@
 """Precio de una misma lista según la bodega elegida en la venta (Odoo 18).
 
 Odoo no tiene reglas estándar de product.pricelist.item filtradas por almacén.
-La lista configurada conserva Precio_2 como base; en sale.order.line
+La lista configurada conserva Precio como base; en sale.order.line
 se elige Precio para las bodegas de la API seleccionadas y Precio_2
 para las demás. No altera el precio de los otros catálogos ni APIs.
 """
@@ -65,8 +65,8 @@ class SaleOrderLine(models.Model):
         # NO se decide globalmente por SKU; se resuelve para la bodega actual.
         field_name = price_field_for_warehouse(
             warehouse.id, selected_ids, self.product_id.inventory_web_warehouse_ids.ids)
-        is_public = field_name == 'Precio'
-        price = (tmpl.inventory_web_price_1 if is_public
+        is_price_one = field_name == 'Precio'
+        price = (tmpl.inventory_web_price_1 if is_price_one
                  else tmpl.inventory_web_price_2)
         company_currency = self.order_id.company_id.currency_id
         pricelist_currency = self.order_id.pricelist_id.currency_id

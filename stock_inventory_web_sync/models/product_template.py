@@ -9,12 +9,12 @@ class ProductTemplate(models.Model):
     inventory_web_brand = fields.Char(string='Marca API', copy=False)
     inventory_web_format = fields.Char(string='Formato API', copy=False)
     inventory_web_price_1 = fields.Float(
-        string='Precio público API', digits='Product Price', copy=False,
-        help='Campo Precio del JSON. Se actualiza en product.template.list_price (precio público).',
+        string='Precio 1 API (lista configurada)', digits='Product Price', copy=False,
+        help='Campo Precio del JSON; se aplica en la lista de precios existente seleccionada en API Administrator, sin crear una nueva.',
     )
     inventory_web_price_2 = fields.Float(
-        string='Precio mayorista API', digits='Product Price', copy=False,
-        help='Campo Precio_2 del JSON; se aplica en la lista de precios existente seleccionada en API Administrator, sin crear una nueva.',
+        string='Precio 2 API (precio de venta)', digits='Product Price', copy=False,
+        help='Campo Precio_2 del JSON. Se actualiza en product.template.list_price (precio de venta).',
     )
     inventory_web_mxpallets = fields.Float(string='Máximo por pallet API', copy=False)
     inventory_web_mxplaca = fields.Float(string='Máximo por placa API', copy=False)
