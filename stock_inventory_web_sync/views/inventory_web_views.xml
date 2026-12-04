@@ -113,7 +113,7 @@
                 <filter name="log_errors" string="Errores" domain="[('state','=','error')]" />
                 <filter name="log_warnings" string="Advertencias" domain="[('state','=','warning')]" />
                 <filter name="log_cron" string="Cron" domain="[('execution_type','=','cron')]" />
-                <group expand="0" string="Agrupar por">
+                <group>
                     <filter name="group_sku" string="Código" context="{'group_by':'sku'}" />
                     <filter name="group_api" string="API" context="{'group_by':'api_id'}" />
                     <filter name="group_status" string="Resultado" context="{'group_by':'state'}" />

@@ -1,6 +1,6 @@
-# Inventario Web API — Productos, precios y bodegas (Odoo 16)
+# Inventario Web API — Productos, precios y bodegas (Odoo 18)
 
-## Versión 16.0.1.17.0 — precios por bodega y un endpoint
+## Versión 18.0.1.17.0 — precios por bodega y un endpoint
 
 La sincronización procesa **un endpoint activo y marcado por empresa externa**. Cada registro JSON tiene los campos:
 
@@ -55,8 +55,8 @@ sin perderla. Selecciona una lista de precios Odoo en `price_list_id`.
   conserva `Precio_2` como precio base para otros flujos sin bodega de venta.
 - Odoo no ofrece precios por bodega en las listas estándar: la selección se
   aplica al calcular el precio de **líneas de pedidos de venta**, usando la
-  bodega de la línea de `stock_api_assing` cuando está disponible, o en su defecto
-  la del pedido. No modifica precios de otras listas ni los precios de compras.
+  bodega de la línea de venta (nativa en Odoo 18, según ruta, o personalizada),
+  o en su defecto la del pedido. Los combos conservan su cálculo nativo. No modifica precios de otras listas ni los precios de compras.
 - El inventario **se sigue actualizando en todas las bodegas enviadas por la API**.
   Este selector solamente determina el precio de venta.
 
@@ -80,3 +80,12 @@ Se eliminó por completo el campo informativo `inventory_web_external_price` de 
 - `Precio` actualiza `product.template.list_price`; `Precio_2` crea/actualiza **reglas de precio de producto en la lista existente seleccionada**. Nunca crea una nueva lista `product.pricelist`. Una lista existente llamada `Public Pricelist` también es válida.
 - Al vender con esa lista, el almacén seleccionado y vinculado al SKU aplica `Precio`; otras bodegas aplican `Precio_2` mediante la extensión de `sale.order.line`. En canales sin contexto de bodega, la lista devuelve su precio base (`Precio_2`).
 - Si existe una lista autogenerada por versiones anteriores, se debe seleccionar manualmente la lista real antes de sincronizar. La lista autogenerada **no se elimina ni archiva automáticamente** por seguridad. Revisar sus clientes, reglas y pedidos antes de archivarla.
+
+## Migración a Odoo 18 (18.0.1.17.0)
+
+- Los productos nuevos se crean como bienes (`type=consu`) con seguimiento de inventario (`is_storable=True`). Los productos existentes solo reciben ajustes de stock si tienen `is_storable=True`; no se cambia automáticamente su tipo ni su seguimiento de inventario.
+- Vistas `list`, expresiones `invisible`, cron sin `numbercall`/`doall` e invalidación de caché compatible con Odoo 18. Los XML IDs y los nombres técnicos de modelos y campos se conservan.
+- Las líneas de venta usan la bodega efectiva de la línea cuando existe (en Odoo 18 `sale_stock` la calcula según la ruta). Los combos y sus componentes conservan el precio y descuento nativos.
+- Se conserva el cron original activo, de 30 minutos por defecto en una instalación nueva; la frecuencia de un cron existente no se sobrescribe. El método de migración original puede reactivar el cron al actualizar, por lo que hay que revisar su estado antes de conectar una API productiva. Se conserva también el comportamiento original de ocultar menús Radis/Rady de inventario.
+- Dependencia externa obligatoria: `api_administrator` compatible con Odoo 18, con el modelo `api.administrator`, sus campos originales (`warehouse_id`, `is_stock_update`, `price_list_id`, `company_id`, etc.) y el XML ID `api_administrator.view_api_adminitrator_form`. Este módulo externo no estaba incluido en el ZIP y no se ha validado su implementación.
+- Validación local: pruebas unitarias sin Odoo y comprobación de sintaxis Python/XML. Falta instalar y ejecutar con Odoo 18, PostgreSQL y una copia de la base. La migración del código no traslada por sí sola los datos de una base Odoo 16 a una base Odoo 18.

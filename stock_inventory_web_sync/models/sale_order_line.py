@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Precio de una misma lista según la bodega elegida en la venta (Odoo 16).
+"""Precio de una misma lista según la bodega elegida en la venta (Odoo 18).
 
 Odoo no tiene reglas estándar de product.pricelist.item filtradas por almacén.
 La lista configurada conserva Precio_2 como base; en sale.order.line
@@ -13,7 +13,7 @@ from .warehouse_price_routing import price_field_for_warehouse
 
 
 def _inventory_web_sale_price_dependencies(model):
-    """Include stock_api_assing line warehouse only when that addon exists."""
+    """Odoo 18 sale_stock supplies warehouse_id; custom line warehouses also work."""
     dependencies = ['product_id', 'product_uom', 'product_uom_qty',
                     'order_id.warehouse_id', 'order_id.pricelist_id']
     if 'warehouse_id' in model._fields:
@@ -26,8 +26,8 @@ class SaleOrderLine(models.Model):
 
     def _inventory_web_sale_warehouse(self):
         self.ensure_one()
-        # stock_api_assing agrega bodega en cada línea. Si no existe o está
-        # vacía, usar el almacén de la orden proporcionado por sale_stock.
+        # Odoo 18 sale_stock proporciona warehouse_id en la línea (según ruta).
+        # Si está vacía, usar el almacén del pedido.
         if 'warehouse_id' in self._fields and self.warehouse_id:
             return self.warehouse_id
         if self.order_id and 'warehouse_id' in self.order_id._fields:
@@ -42,6 +42,9 @@ class SaleOrderLine(models.Model):
         """
         self.ensure_one()
         if not self.order_id or not self.product_id or not self.order_id.pricelist_id:
+            return None, None
+        # Los combos de Odoo 18 tienen un cálculo de precio/descuento propio.
+        if self.product_id.type == 'combo' or self.combo_item_id:
             return None, None
         tmpl = self.product_id.product_tmpl_id
         if not tmpl.inventory_web_last_sync:
