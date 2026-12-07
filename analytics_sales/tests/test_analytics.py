@@ -153,8 +153,8 @@ class TestAnalyticsSalesDashboard(TransactionCase):
         store = self.env['analytics.sales.dashboard'].with_user(self.user_store).get_dashboard(filters)
         admin_pyj = {r['name']: r for r in admin['rankings']['sale_types']}['PYJ']
         store_pyj = {r['name']: r for r in store['rankings']['sale_types']}['PYJ']
-        self.assertEqual(admin_pyj['sales'], 1034)
-        self.assertEqual(store_pyj['sales'], 35)
+        self.assertEqual(admin_pyj['fa_sales'], 1039)
+        self.assertEqual(store_pyj['fa_sales'], 40)
         self.assertEqual(store['metrics']['sales'], 35)
         self.assertNotIn('cost', store_pyj)
 
@@ -547,6 +547,44 @@ class TestAnalyticsSalesDashboard(TransactionCase):
         self.assertNotIn('cost', scoped['rankings']['models'][0])
 
 
+    def test_fa_and_dc_independent_header_cards_keep_combined_commercial_metrics(self):
+        """Two SKU lines make one DC document; FA and DC header cards must not overlap."""
+        move = self.env['analytics.sales.move'].sudo()
+        base = {
+            'company_id': self.company.id, 'source_kind': 'historico',
+            'date': '2026-11-14', 'line_name': 'TEST DC SEPARADO',
+            'quantity': 1, 'local_id': self.shop_a.id, 'cost_known': True,
+            'total_cost': 0, 'sale_type': 'PYJ',
+        }
+        move.create(dict(base, document_type='FA', document_number='FA-CABECERA',
+                         source_key='FA-CABECERA-SKU1', sku='FA-ITEM-1', total_net=100))
+        move.create(dict(base, document_type='DC', document_number='DC-CABECERA',
+                         source_key='DC-CABECERA-SKU1', sku='DC-ITEM-1', total_net=70))
+        move.create(dict(base, document_type='DC', document_number='DC-CABECERA',
+                         source_key='DC-CABECERA-SKU2', sku='DC-ITEM-2', total_net=30))
+        move.create(dict(base, document_type='DE', document_number='DE-CABECERA',
+                         source_key='DE-CABECERA-SKU1', sku='DE-ITEM-1', total_net=20))
+        params = {'scope': 'all', 'date_from': '2026-11-01',
+                  'date_to': '2026-11-30', 'line': 'TEST DC SEPARADO'}
+        admin = self.env['analytics.sales.dashboard'].get_dashboard(params)
+        summary = admin['metrics']
+        self.assertEqual(summary['fa_only_invoices'], 1)
+        self.assertEqual(summary['dc_invoices'], 1)
+        self.assertEqual(summary['fa_only_sales'], 100)
+        self.assertEqual(summary['dc_sales'], 100)
+        self.assertEqual(summary['invoices'], 2)  # combinado existente
+        self.assertEqual(summary['fa_sales'], 200)  # combinado existente
+        self.assertEqual(summary['de_sales'], 20)
+        self.assertEqual(summary['sales'], 180)
+        self.assertEqual(summary['fa_sales'], summary['fa_only_sales'] + summary['dc_sales'])
+        self.assertEqual(summary['invoices'], summary['fa_only_invoices'] + summary['dc_invoices'])
+        # Reaprovecha filtros de permisos para los nuevos KPIs (sin datos de otra tienda).
+        store = self.env['analytics.sales.dashboard'].with_user(self.user_store).get_dashboard(params)
+        self.assertEqual(store['metrics']['fa_only_sales'], 100)
+        self.assertEqual(store['metrics']['dc_sales'], 100)
+        self.assertNotIn('cost', store['metrics'])
+
+
 class TestAnalyticsSalesExplicitPermissions(TransactionCase):
     """Security regression tests for the version 1.1.15 upgrade."""
 
@@ -621,3 +659,4 @@ class TestAnalyticsSalesExplicitPermissions(TransactionCase):
             'access_sales_log_system', 'access_sales_excel_import_system',
         ):
             self.assertFalse(self.env.ref('analytics_sales.' + xmlid, raise_if_not_found=False))
+

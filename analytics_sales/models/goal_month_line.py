@@ -27,7 +27,7 @@ class AnalyticsSalesGoalMonthLine(models.Model):
         help='Importe que usted define para el establecimiento en este mes. '
              'Se distribuye por igual entre sus vendedores.')
     fa_amount = fields.Monetary(
-        string='Facturado FA + DC', currency_field='currency_id',
+        string='Facturado FA', currency_field='currency_id',
         compute='_compute_actual_sales', readonly=True)
     de_amount = fields.Monetary(
         string='Devuelto DE', currency_field='currency_id',

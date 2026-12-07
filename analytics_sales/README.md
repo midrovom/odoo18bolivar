@@ -785,3 +785,19 @@ El ajuste está limitado al archivo `static/src/css/dashboard.css` y al número 
 - El dashboard agrega un gráfico horizontal **Ventas en dólares por tipo de venta** con los tipos realmente recibidos, sumando FA + DC y restando DE por código, siguiendo los filtros existentes y los permisos de local/compañía. Los registros sin `Tipoventa` figuran como `SIN TIPO DE VENTA`.
 - Al sincronizar una API que no envía `Tipoventa` para una clave ya guardada, el código existente se conserva. No se eliminan movimientos o filtros anteriores.
 - Los campos técnicos `fa_sales`/`fa_units` se mantienen por compatibilidad con el frontend y otras métricas, pero su contenido incorpora FA + DC. No cambian los horarios ni los endpoints.
+
+
+## 18.0.1.1.90 — Gráfico de Tipoventa basado en códigos reales
+- El gráfico por Tipoventa muestra importes de **ventas** en USD (FA y DC tienen idéntico tratamiento). No suma devoluciones DE ni usa fórmulas especiales para DC.
+- Solo se agrupan los códigos `Tipoventa` efectivamente guardados por las APIs, sin la categoría inventada `SIN TIPO DE VENTA`.
+- Los movimientos existentes sin `Tipoventa` no pueden clasificarse sin que la API entregue el dato en una sincronización completa y correcta. Se indica el número de movimientos que aún carecen del campo.
+- Las restantes métricas de ventas netas, devoluciones, permisos, metas y registros históricos mantienen su cálculo anterior.
+- Las etiquetas de documentos de venta muestran **FA** porque DC pertenece a ese mismo grupo visual, conservando el valor original de `document_type` en Odoo.
+
+
+## 18.0.1.1.91 — Indicadores independientes FA y DC
+- Nuevas tarjetas **Facturas DC únicas** y **Facturado DC**, sin mezclar con los documentos FA.
+- Las tarjetas **Facturas FA únicas** y **Facturado FA** ahora reflejan exclusivamente `Tipo=FA`.
+- Conteo de comprobantes distintos por local, tipo y número (varios SKU del mismo documento no duplican el conteo).
+- La venta neta, devoluciones, metas, rentabilidad, rankings e histórico mantienen el tratamiento comercial anterior: tanto FA como DC suman a ventas y DE resta.
+- Las métricas de documentos combinados conservan sus claves históricas para no romper reportes y filtros anteriores; el detalle de FA y DC tiene nuevas claves dedicadas.

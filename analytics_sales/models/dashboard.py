@@ -15,6 +15,12 @@ def _previous_calendar_month(today):
 def _numbers():
     return {'fa_units': 0.0, 'de_units': 0.0, 'fa_sales': 0.0,
             'de_sales': 0.0, 'fa_cost': 0.0, 'de_cost': 0.0,
+            # Desglose de documentos: FA y DC cuentan por separado.
+            # Los acumulados fa_* existentes son ventas totales FA+DC
+            # por compatibilidad con metas, netos y rankings anteriores.
+            'fa_only_sales': 0.0, 'dc_sales': 0.0,
+            'fa_only_units': 0.0, 'dc_units': 0.0,
+            'fa_only_docs': set(), 'dc_docs': set(),
             'fa_docs': set(), 'de_docs': set(), 'active_days': set(),
             'lines': 0, 'missing_cost': 0}
 
@@ -26,10 +32,20 @@ def _feed(bucket, row, include_cost):
     dockey = '%s|%s|%s' % (row['local_id'][0], row['document_type'], row['document_number'])
     bucket['lines'] += 1
     if fa:
+        # FA y DC son ventas, pero el dashboard muestra ambos tipos
+        # en tarjetas independientes, sin duplicar líneas por documento.
         bucket['fa_units'] += quantity
         bucket['fa_sales'] += amount
         bucket['fa_docs'].add(dockey)
         bucket['active_days'].add(str(row['date']))
+        if row['document_type'] == 'FA':
+            bucket['fa_only_units'] += quantity
+            bucket['fa_only_sales'] += amount
+            bucket['fa_only_docs'].add(dockey)
+        else:  # DC
+            bucket['dc_units'] += quantity
+            bucket['dc_sales'] += amount
+            bucket['dc_docs'].add(dockey)
     else:
         bucket['de_units'] += quantity
         bucket['de_sales'] += amount
@@ -48,6 +64,13 @@ def _pack(bucket, cost_allowed=False):
     fa_sales, de_sales = bucket['fa_sales'], bucket['de_sales']
     net_sales = fa_sales - de_sales
     d = {
+        # Tarjetas independientes FA/DC y agregados comerciales originales.
+        'fa_only_invoices': len(bucket['fa_only_docs']),
+        'fa_only_sales': round(bucket['fa_only_sales'], 2),
+        'fa_only_units': round(bucket['fa_only_units'], 3),
+        'dc_invoices': len(bucket['dc_docs']),
+        'dc_sales': round(bucket['dc_sales'], 2),
+        'dc_units': round(bucket['dc_units'], 3),
         'fa_units': round(bucket['fa_units'], 3),
         'de_units': round(bucket['de_units'], 3),
         'units': round(bucket['fa_units'] - bucket['de_units'], 3),
@@ -461,16 +484,23 @@ class AnalyticsSalesDashboard(models.AbstractModel):
                 'sellers': row['seller'] or 'NO IDENTIFICADO',
                 'products': (row['sku'] or 'SIN SKU'),
                 'models': str(row.get('modelo') or '').strip() or 'Sin modelo',
-                'sale_types': str(row.get('sale_type') or '').strip() or 'SIN TIPO DE VENTA',
             }
             product_labels.setdefault(dimensions_keys['products'], row['product_name'] or 'SIN DESCRIPCIÓN')
             for dim, label in dimensions_keys.items():
                 if label not in dimensions[dim]:
                     dimensions[dim][label] = _numbers()
                 _feed(dimensions[dim][label], row, admin)
+            # Gráfico de Tipoventa: IMPORTE DE VENTAS en USD por código real de la
+            # API. DC sigue exactamente el tratamiento de FA y DE no es venta.
+            # No asignar códigos ficticios a movimientos sin Tipoventa: necesitan
+            # una sincronización válida con el nuevo campo para clasificarse.
+            sale_type = str(row.get('sale_type') or '').strip().upper()
+            if sale_type and row['document_type'] in ('FA', 'DC'):
+                bucket = dimensions['sale_types'].setdefault(sale_type, _numbers())
+                _feed(bucket, row, False)
             dt = str(row['date'])[:7]
             _feed(trend[dt], row, admin)
-        packed = {key: [{'name': name, **_pack(bucket, admin)} for name, bucket in items.items()]
+        packed = {key: [{'name': name, **_pack(bucket, admin and key != 'sale_types')} for name, bucket in items.items()]
                   for key, items in dimensions.items()}
         for product in packed['products']:
             sku = product['name']
@@ -486,6 +516,13 @@ class AnalyticsSalesDashboard(models.AbstractModel):
         for dimension in ('products', 'models'):
             _classify_abc(packed[dimension])
         totals = _pack(total, admin)
+        # Contabilizar filas con y sin Tipoventa solo sobre ventas del alcance autorizado.
+        sale_type_reported_rows = sum(
+            1 for row in rows_base if row['document_type'] in ('FA', 'DC')
+            and str(row.get('sale_type') or '').strip())
+        sale_type_missing_rows = sum(
+            1 for row in rows_base if row['document_type'] in ('FA', 'DC')
+            and not str(row.get('sale_type') or '').strip())
         months = [{'month': month, **_pack(bucket, admin)} for month, bucket in sorted(trend.items())]
         max_sales = max((max(t['fa_sales'], t['de_sales']) for t in months), default=0.0) or 1
         for t in months:
@@ -526,6 +563,8 @@ class AnalyticsSalesDashboard(models.AbstractModel):
             'warehouse_dashboard': (self.env['analytics.sales.warehouse']._dashboard_warehouses(
                 company, selected_establishment) if admin else False),
             'rows_filtered': len(rows_base),
+            'sale_type_reported_rows': sale_type_reported_rows,
+            'sale_type_missing_rows': sale_type_missing_rows,
             'limitations': _('Velocidad comercial = unidades netas por día calendario. Para rotación de inventario y cobertura se necesitan existencias y stock promedio.'),
         }
 
@@ -832,13 +871,13 @@ class AnalyticsSalesDashboard(models.AbstractModel):
         best_brand = top('brands', 'units')
         if by_units:
             cards.append({'label': 'Local líder en unidades', 'title': by_units['name'],
-                          'detail': '%s unidades netas · %s documentos FA/DC/DC' % (by_units['units'], by_units['invoices'])})
+                          'detail': '%s unidades netas · %s documentos FA + DC' % (by_units['units'], by_units['invoices'])})
         if by_sales:
             cards.append({'label': 'Local líder en facturación', 'title': by_sales['name'],
                           'detail': 'Ventas netas USD %.2f · %s unidades' % (by_sales['sales'], by_sales['units'])})
         if best_seller:
             cards.append({'label': 'Productividad comercial', 'title': best_seller['name'],
-                          'detail': '%s documentos FA/DC/DC · %.2f unidades por factura' % (best_seller['invoices'], best_seller['units_per_invoice'])})
+                          'detail': '%s documentos FA + DC · %.2f unidades por factura' % (best_seller['invoices'], best_seller['units_per_invoice'])})
         if best_brand:
             cards.append({'label': 'Marca líder por unidades', 'title': best_brand['name'],
                           'detail': '%s unidades netas · USD %.2f' % (best_brand['units'], best_brand['sales'])})

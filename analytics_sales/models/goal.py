@@ -37,11 +37,11 @@ class AnalyticsSalesGoal(models.Model):
     annual_net_sales = fields.Monetary(
         string='Meta anual de ventas netas', currency_field='currency_id',
         compute='_compute_annual_sales', readonly=True,
-        help='Ventas netas reales del año elegido: total FA + DC menos total DE, '
+        help='Ventas netas reales del año elegido: total FA menos total DE, '
              'sumado para todos los nlocal del establecimiento seleccionado. '
              'Si no se selecciona establecimiento, comprende la compañía.')
     annual_fa_sales = fields.Monetary(
-        string='Facturado FA + DC del año', currency_field='currency_id',
+        string='Facturado FA del año', currency_field='currency_id',
         compute='_compute_annual_sales', readonly=True)
     annual_de_sales = fields.Monetary(
         string='Devuelto DE del año', currency_field='currency_id',
@@ -334,7 +334,7 @@ class AnalyticsSalesGoal(models.Model):
             '<col style="width:150px"/><col style="width:150px"/><col style="width:160px"/>'
             '<col style="width:170px"/></colgroup>',
             '<thead><tr><th>Establecimiento</th><th>Locales</th><th>Vendedores</th>',
-            '<th>Facturado FA + DC</th><th>Devuelto DE</th><th>Ventas netas anuales</th>',
+            '<th>Facturado FA</th><th>Devuelto DE</th><th>Ventas netas anuales</th>',
             '<th>Meta anual distribuida</th></tr></thead><tbody>',
         ]
         fa_sum = de_sum = base_sum = 0.0
@@ -381,7 +381,7 @@ class AnalyticsSalesGoal(models.Model):
                 '<col style="width:185px"/><col style="width:135px"/></colgroup>',
                 '<thead><tr class="table-primary"><th colspan="6" scope="colgroup">%s</th></tr>'
                 '<tr><th>Mes</th><th>Meta mensual asignada</th>'
-                '<th>Facturado FA + DC</th><th>Devuelto DE</th>'
+                '<th>Facturado FA</th><th>Devuelto DE</th>'
                 '<th>Ventas netas</th><th>Cumplimiento</th></tr></thead><tbody>' % escape(group_title),
             ])
             for month in breakdown['months']:
@@ -421,7 +421,7 @@ class AnalyticsSalesGoal(models.Model):
                 '<col style="width:150px"/><col style="width:150px"/></colgroup>',
                 '<thead><tr class="table-primary"><th colspan="6" scope="colgroup">%s</th></tr>'
                 '<tr><th>Vendedor</th><th>Meta mensual asignada</th>'
-                '<th>Facturado FA + DC</th><th>Devuelto DE</th>'
+                '<th>Facturado FA</th><th>Devuelto DE</th>'
                 '<th>Ventas netas</th><th>Cumplimiento</th></tr></thead><tbody>' % escape(group_title),
             ])
             for month in breakdown['months']:
