@@ -1,0 +1,7 @@
+<odoo>
+    <record id="website_warehouse_priority_company_rule" model="ir.rule">
+        <field name="name">Prioridades de bodega por compañía</field>
+        <field name="model_id" ref="model_website_warehouse_priority"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>
