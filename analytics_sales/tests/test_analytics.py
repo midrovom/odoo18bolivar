@@ -547,8 +547,8 @@ class TestAnalyticsSalesDashboard(TransactionCase):
         self.assertNotIn('cost', scoped['rankings']['models'][0])
 
 
-    def test_fa_and_dc_independent_header_cards_keep_combined_commercial_metrics(self):
-        """Two SKU lines make one DC document; FA and DC header cards must not overlap."""
+    def test_dc_participates_in_fa_cards_without_separate_indicators(self):
+        """Both document types are grouped in FA while duplicate SKU lines count once."""
         move = self.env['analytics.sales.move'].sudo()
         base = {
             'company_id': self.company.id, 'source_kind': 'historico',
@@ -568,20 +568,15 @@ class TestAnalyticsSalesDashboard(TransactionCase):
                   'date_to': '2026-11-30', 'line': 'TEST DC SEPARADO'}
         admin = self.env['analytics.sales.dashboard'].get_dashboard(params)
         summary = admin['metrics']
-        self.assertEqual(summary['fa_only_invoices'], 1)
-        self.assertEqual(summary['dc_invoices'], 1)
-        self.assertEqual(summary['fa_only_sales'], 100)
-        self.assertEqual(summary['dc_sales'], 100)
-        self.assertEqual(summary['invoices'], 2)  # combinado existente
-        self.assertEqual(summary['fa_sales'], 200)  # combinado existente
+        self.assertEqual(summary['invoices'], 2)
+        self.assertEqual(summary['fa_sales'], 200)
         self.assertEqual(summary['de_sales'], 20)
         self.assertEqual(summary['sales'], 180)
-        self.assertEqual(summary['fa_sales'], summary['fa_only_sales'] + summary['dc_sales'])
-        self.assertEqual(summary['invoices'], summary['fa_only_invoices'] + summary['dc_invoices'])
-        # Reaprovecha filtros de permisos para los nuevos KPIs (sin datos de otra tienda).
+        self.assertNotIn('dc_sales', summary)
+        self.assertNotIn('fa_only_sales', summary)
         store = self.env['analytics.sales.dashboard'].with_user(self.user_store).get_dashboard(params)
-        self.assertEqual(store['metrics']['fa_only_sales'], 100)
-        self.assertEqual(store['metrics']['dc_sales'], 100)
+        self.assertEqual(store['metrics']['invoices'], 2)
+        self.assertEqual(store['metrics']['fa_sales'], 200)
         self.assertNotIn('cost', store['metrics'])
 
 

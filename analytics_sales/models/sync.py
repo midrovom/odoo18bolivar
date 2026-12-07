@@ -328,7 +328,7 @@ class AnalyticsSalesSync(models.AbstractModel):
         m = _keyify(original)
         kind = str(_pick(m, 'tipo', 'tipofactura', 'document_type', 'type') or '').strip().upper()
         if kind not in ('FA', 'DC', 'DE'):
-            raise ValidationError(_('Fila %s: tipo no es FA, DC o DE.') % index)
+            raise ValidationError(_('Fila %s: tipo %s no es FA, DC o DE.') % (index, kind or '(vacío)'))
         nlocal = str(_pick(m, 'nlocal') or '').strip()
         if not nlocal:
             raise ValidationError(_('Fila %s: nlocal es obligatorio; no se permite usar bodega o localidad como sustituto.') % index)

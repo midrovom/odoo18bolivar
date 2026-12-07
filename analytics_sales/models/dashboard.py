@@ -15,12 +15,6 @@ def _previous_calendar_month(today):
 def _numbers():
     return {'fa_units': 0.0, 'de_units': 0.0, 'fa_sales': 0.0,
             'de_sales': 0.0, 'fa_cost': 0.0, 'de_cost': 0.0,
-            # Desglose de documentos: FA y DC cuentan por separado.
-            # Los acumulados fa_* existentes son ventas totales FA+DC
-            # por compatibilidad con metas, netos y rankings anteriores.
-            'fa_only_sales': 0.0, 'dc_sales': 0.0,
-            'fa_only_units': 0.0, 'dc_units': 0.0,
-            'fa_only_docs': set(), 'dc_docs': set(),
             'fa_docs': set(), 'de_docs': set(), 'active_days': set(),
             'lines': 0, 'missing_cost': 0}
 
@@ -32,20 +26,10 @@ def _feed(bucket, row, include_cost):
     dockey = '%s|%s|%s' % (row['local_id'][0], row['document_type'], row['document_number'])
     bucket['lines'] += 1
     if fa:
-        # FA y DC son ventas, pero el dashboard muestra ambos tipos
-        # en tarjetas independientes, sin duplicar líneas por documento.
         bucket['fa_units'] += quantity
         bucket['fa_sales'] += amount
         bucket['fa_docs'].add(dockey)
         bucket['active_days'].add(str(row['date']))
-        if row['document_type'] == 'FA':
-            bucket['fa_only_units'] += quantity
-            bucket['fa_only_sales'] += amount
-            bucket['fa_only_docs'].add(dockey)
-        else:  # DC
-            bucket['dc_units'] += quantity
-            bucket['dc_sales'] += amount
-            bucket['dc_docs'].add(dockey)
     else:
         bucket['de_units'] += quantity
         bucket['de_sales'] += amount
@@ -64,13 +48,6 @@ def _pack(bucket, cost_allowed=False):
     fa_sales, de_sales = bucket['fa_sales'], bucket['de_sales']
     net_sales = fa_sales - de_sales
     d = {
-        # Tarjetas independientes FA/DC y agregados comerciales originales.
-        'fa_only_invoices': len(bucket['fa_only_docs']),
-        'fa_only_sales': round(bucket['fa_only_sales'], 2),
-        'fa_only_units': round(bucket['fa_only_units'], 3),
-        'dc_invoices': len(bucket['dc_docs']),
-        'dc_sales': round(bucket['dc_sales'], 2),
-        'dc_units': round(bucket['dc_units'], 3),
         'fa_units': round(bucket['fa_units'], 3),
         'de_units': round(bucket['de_units'], 3),
         'units': round(bucket['fa_units'] - bucket['de_units'], 3),
@@ -263,6 +240,8 @@ def _merge_goal_sellers(entries):
     for row in merged.values():
         target = row.pop('target_cents') / 100.0
         actual = row.pop('actual_cents') / 100.0
+        if target <= 0:
+            continue
         rows.append(dict(row, target=target, actual=actual,
                          difference=round(actual - target, 2),
                          compliance=round(actual / target * 100, 2) if target > 0 else 0.0))
@@ -694,7 +673,7 @@ class AnalyticsSalesDashboard(models.AbstractModel):
             'seller_count': len(sellers),
             'sellers': sellers,
             'establishments': entries,
-            'note': _('Vendedores de los locales autorizados, incluidos los locales sin establecimiento. La barra representa el avance de cada vendedor respecto a su meta asignada.'),
+            'note': _('Solo vendedores con meta asignada para el período. La barra representa el avance respecto a la meta individual.'),
         }
 
     @api.model
@@ -828,6 +807,8 @@ class AnalyticsSalesDashboard(models.AbstractModel):
         for identity in seller_keys:
             info = roster[identity]
             target_amount = round(target_by_seller_cents.get(identity, 0) / 100.0, 2)
+            if target_amount <= 0:
+                continue
             actual_amount = round(actual_by_seller.get(identity, 0.0), 2)
             sellers.append({
                 'name': info['name'],
@@ -852,7 +833,7 @@ class AnalyticsSalesDashboard(models.AbstractModel):
             'actual': actual_total,
             'difference': round(actual_total - target_total, 2),
             'compliance': round(actual_total / target_total * 100, 2) if target_total else 0.0,
-            'seller_count': len(seller_keys),
+            'seller_count': len(sellers),
             'sellers': sellers,
             'seller_max': max([1.0] + [max(s['target'], s['actual']) for s in sellers]),
             'note': (_('Locales autorizados sin establecimiento: ventas reales sin meta mensual asociada.')
@@ -871,13 +852,13 @@ class AnalyticsSalesDashboard(models.AbstractModel):
         best_brand = top('brands', 'units')
         if by_units:
             cards.append({'label': 'Local líder en unidades', 'title': by_units['name'],
-                          'detail': '%s unidades netas · %s documentos FA + DC' % (by_units['units'], by_units['invoices'])})
+                          'detail': '%s unidades netas · %s documentos FA' % (by_units['units'], by_units['invoices'])})
         if by_sales:
             cards.append({'label': 'Local líder en facturación', 'title': by_sales['name'],
                           'detail': 'Ventas netas USD %.2f · %s unidades' % (by_sales['sales'], by_sales['units'])})
         if best_seller:
             cards.append({'label': 'Productividad comercial', 'title': best_seller['name'],
-                          'detail': '%s documentos FA + DC · %.2f unidades por factura' % (best_seller['invoices'], best_seller['units_per_invoice'])})
+                          'detail': '%s documentos FA · %.2f unidades por factura' % (best_seller['invoices'], best_seller['units_per_invoice'])})
         if best_brand:
             cards.append({'label': 'Marca líder por unidades', 'title': best_brand['name'],
                           'detail': '%s unidades netas · USD %.2f' % (best_brand['units'], best_brand['sales'])})

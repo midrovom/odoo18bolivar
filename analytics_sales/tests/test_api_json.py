@@ -87,6 +87,12 @@ class TestAnalyticsSalesNativeApiJson(TransactionCase):
         self.assertEqual(refund['total_net'], 9.5)
         self.assertEqual(refund['total_cost'], 6.1)
 
+    def test_dc_normalize_accepts_api_tipo_and_tipoventa(self):
+        # Respuesta literal del endpoint mensual: Tipo DC debe procesarse como venta.
+        vals = self.sync._normalize(self._row(Tipo='DC', Tipoventa='PYJ'), 1, 'api')
+        self.assertEqual(vals['document_type'], 'DC')
+        self.assertEqual(vals['sale_type'], 'PYJ')
+
     def test_dc_is_sale_and_tipoventa_has_own_usd_chart(self):
         """DC is a distinct document, but adds to FA revenue and sales goals."""
         self.env.user.sudo().write({'groups_id': [

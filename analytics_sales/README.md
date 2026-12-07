@@ -801,3 +801,9 @@ El ajuste está limitado al archivo `static/src/css/dashboard.css` y al número 
 - Conteo de comprobantes distintos por local, tipo y número (varios SKU del mismo documento no duplican el conteo).
 - La venta neta, devoluciones, metas, rentabilidad, rankings e histórico mantienen el tratamiento comercial anterior: tanto FA como DC suman a ventas y DE resta.
 - Las métricas de documentos combinados conservan sus claves históricas para no romper reportes y filtros anteriores; el detalle de FA y DC tiene nuevas claves dedicadas.
+
+## 18.0.1.1.93 — Unificar DC en FA y ocultar vendedores sin meta
+
+- Las tarjetas de facturas y facturado FA incluyen también DC, sin indicadores independientes para DC.
+- En Cumplimiento de metas por vendedor solo se muestran vendedores con una meta del período mayor que cero.
+- Los reportes de productividad y las ventas reales permanecen completos; los movimientos sin meta siguen formando parte de los totales comerciales.

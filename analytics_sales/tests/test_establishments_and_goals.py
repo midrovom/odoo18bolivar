@@ -802,10 +802,8 @@ class TestAnalyticsSalesEstablishmentsGoals(TransactionCase):
         self.assertEqual(orphan['establishment_name'], 'Sin establecimiento')
         self.assertAlmostEqual(orphan['actual'], 78.0)
         self.assertEqual(orphan['target'], 0.0)
-        self.assertEqual(orphan['seller_count'], 1)
-        self.assertEqual(orphan['sellers'][0]['name'], 'VENDEDOR SIN ESTABLECIMIENTO')
-        self.assertEqual(orphan['sellers'][0]['target'], 0.0)
-        self.assertAlmostEqual(orphan['sellers'][0]['actual'], 78.0)
+        self.assertEqual(orphan['seller_count'], 0)
+        self.assertEqual(orphan['sellers'], [])
         self.assertTrue(all(item['name'] != 'VENDEDOR SIN ESTABLECIMIENTO'
                             for item in groups[self.est1.id]['sellers']))
         self.assertAlmostEqual(result['actual'],
@@ -961,8 +959,8 @@ class TestAnalyticsSalesEstablishmentsGoals(TransactionCase):
         self.assertEqual(shared['target'], round(sum(r['target'] for r in components), 2))
         self.assertEqual(shared['actual'], 140.0)
         self.assertEqual(shared['compliance'], round(140.0 / shared['target'] * 100, 2))
-        self.assertEqual(rows['ORPHAN-160']['target'], 0.0)
-        self.assertEqual(rows['ORPHAN-160']['actual'], 30.0)
+        self.assertNotIn('ORPHAN-160', rows)
+        self.assertTrue(all(row['target'] > 0 for row in goal['sellers']))
         self.assertEqual(goal['seller_count'], len(goal['sellers']))
         self.assertAlmostEqual(goal['actual'], data['metrics']['sales'], places=2)
         selected = dashboard.get_dashboard(dict(params, establishment_id=self.est1.id))['goal_dashboard']
