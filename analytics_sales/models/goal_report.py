@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Cálculo puro de ventas netas y reparto porcentual igualitario por establecimiento.
 
-Los datos provienen de movimientos actuales (FA/DE). Un vendedor se identifica
+Los datos provienen de movimientos actuales (FA/DC/DE). Un vendedor se identifica
 por su código, o por nombre normalizado cuando no existe código. Una persona
 que aparece en varios nlocal se cuenta una sola vez dentro del establecimiento.
 """
@@ -132,7 +132,7 @@ def build_monthly_goals(local_names, source_rows, annual_base, monthly_targets=N
         month = int(row.get('month') or 0)
         local_id = row.get('local_id')
         dtype = str(row.get('document_type') or '').upper()
-        if month not in range(1, 13) or local_id not in local_names or dtype not in ('FA', 'DE'):
+        if month not in range(1, 13) or local_id not in local_names or dtype not in ('FA', 'DC', 'DE'):
             continue
         code = str(row.get('seller_code') or '').strip()
         name = str(row.get('seller') or '').strip()
@@ -142,7 +142,7 @@ def build_monthly_goals(local_names, source_rows, annual_base, monthly_targets=N
             if not entry['name'] and name:
                 entry['name'] = name
             entry['locals'].add(local_id)
-        typ = 'fa' if dtype == 'FA' else 'de'
+        typ = 'fa' if dtype in ('FA', 'DC') else 'de'
         value = abs(float(row.get('total_net') or 0.))
         qty = abs(float(row.get('quantity') or 0.))
         totals[(month, local_id)][typ] += value

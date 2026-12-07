@@ -47,7 +47,7 @@
           <button type="button" t-att-class="state.filters.scope === 'all' ? 'selected' : ''" data-scope="all" t-on-click="onScope">Todas las líneas</button>
         </div>
       </section>
-      <div class="as-data-warning"><strong>Nota de calidad de datos:</strong> Las devoluciones DE pueden referirse a facturas emitidas fuera del período consultado. La relación DE/FA del filtro no es necesariamente una tasa de devolución por cohorte.</div>
+      <div class="as-data-warning"><strong>Nota de calidad de datos:</strong> Las devoluciones DE pueden referirse a facturas emitidas fuera del período consultado. La relación DE/(FA+DC) del filtro no es necesariamente una tasa de devolución por cohorte.</div>
         <div t-if="state.openDropdown" class="as-dropdown-dismiss" t-on-click="onDropdownDismiss" aria-hidden="true"/>
       <section class="as-filters" aria-label="Filtros comerciales">
         <t t-foreach="filterFields" t-as="field" t-key="field.key">
@@ -89,7 +89,7 @@
         </select></label>
         <label><span>Rango de fechas</span><div class="as-dates"><input type="date" data-field="date_from" t-att-value="state.period === 'custom' ? (state.filters.date_from || state.data.date_from) : state.data.date_from" t-on-change="onFilterChange"/><input type="date" data-field="date_to" t-att-value="state.period === 'custom' ? (state.filters.date_to || state.data.date_to) : state.data.date_to" t-on-change="onFilterChange"/></div></label>
       </section>
-      <div class="as-summary"><span><strong t-esc="num(state.data.rows_filtered)"/> líneas · <strong t-esc="num(state.data.metrics.invoices)"/> facturas FA únicas · desde <t t-esc="state.data.date_from"/> hasta <t t-esc="state.data.date_to"/></span><span><strong>FA</strong> suma · <strong>DE</strong> resta · <span class="as-data-label" t-esc="dataSourceLabel"/></span></div>
+      <div class="as-summary"><span><strong t-esc="num(state.data.rows_filtered)"/> líneas · <strong t-esc="num(state.data.metrics.invoices)"/> documentos FA/DC únicos · desde <t t-esc="state.data.date_from"/> hasta <t t-esc="state.data.date_to"/></span><span><strong>FA + DC</strong> suman · <strong>DE</strong> resta · <span class="as-data-label" t-esc="dataSourceLabel"/></span></div>
       <section t-if="isAdmin &amp;&amp; state.data.warehouse_dashboard" class="as-panel-fullwidth as-section" aria-label="Bodegas por establecimiento">
         <article class="as-panel as-warehouse-panel">
           <div class="as-panel-head"><div><h2>Valor de bodegas por establecimiento</h2><p>Últimos valores recibidos de la API de bodegas. Se aplica únicamente el filtro de establecimiento; local, período y demás filtros de ventas no modifican el inventario valorizado.</p></div><span class="as-tag">Bodegas · USD</span></div>
@@ -125,7 +125,7 @@
                   <span class="as-local-name" t-esc="r.name" t-att-title="r.name"/>
                   <div class="as-local-content">
                     <div t-att-class="'as-track as-establishment-goal-track' + (r.goal_target > 0 ? (r.sales >= r.goal_target ? ' as-goal-met' : '') : ' as-goal-unset')" t-att-title="comparisonCompliance(r)"><div t-att-style="'width:' + comparisonGoalWidth(r)"/></div>
-                    <small>Venta neta <strong t-esc="money(r.sales)"/> · FA <t t-esc="money(r.fa_sales)"/> · DE <t t-esc="money(r.de_sales)"/> · <t t-esc="num(r.units)"/> uds. netas · <t t-esc="comparisonComplianceLabel"/>: <strong t-esc="comparisonCompliance(r)"/></small>
+                    <small>Venta neta <strong t-esc="money(r.sales)"/> · FA + DC <t t-esc="money(r.fa_sales)"/> · DE <t t-esc="money(r.de_sales)"/> · <t t-esc="num(r.units)"/> uds. netas · <t t-esc="comparisonComplianceLabel"/>: <strong t-esc="comparisonCompliance(r)"/></small>
                   </div>
                   <div class="as-local-net as-local-goal"><small>Meta</small><strong t-esc="comparisonGoalAmount(r)"/></div>
                 </div>
@@ -137,8 +137,8 @@
           <div class="as-table-wrap as-local-scroll" tabindex="0" aria-label="Tabla por establecimientos, desplazable en ambos sentidos"><table>
             <thead><tr>
               <th t-esc="state.data.selected_establishment_id &amp;&amp; state.data.selected_local_id ? 'Local' : 'Establecimiento'"/>
-              <th class="as-num">Facturas FA</th><th class="as-num">Vendido FA (uds.)</th><th class="as-num">Unidades devueltas DE</th><th class="as-num">Unidades netas</th><th class="as-num">Facturado FA</th><th class="as-num">Devuelto DE</th><th class="as-num">Venta neta</th><th class="as-num" t-esc="comparisonComplianceLabel"/><th class="as-num">Ticket FA</th>
-              <th class="as-num">Notas DE</th><th class="as-num">DE/FA</th>
+              <th class="as-num">Documentos FA/DC</th><th class="as-num">Vendido FA + DC (uds.)</th><th class="as-num">Unidades devueltas DE</th><th class="as-num">Unidades netas</th><th class="as-num">Facturado FA + DC</th><th class="as-num">Devuelto DE</th><th class="as-num">Venta neta</th><th class="as-num" t-esc="comparisonComplianceLabel"/><th class="as-num">Ticket FA/DC</th>
+              <th class="as-num">Notas DE</th><th class="as-num">DE/(FA+DC)</th>
               <th t-if="isAdmin" class="as-num">Utilidad</th><th t-if="isAdmin" class="as-num">Margen</th>
             </tr></thead>
             <tbody><t t-foreach="establishmentComparison" t-as="r" t-key="r.name"><tr>
@@ -185,35 +185,64 @@
         <t t-foreach="cards" t-as="k" t-key="k.key"><article t-att-class="'as-card accent-' + k.accent"><div class="as-card-title"><span t-esc="k.label"/><span class="as-card-icon" t-esc="k.key === 'sales' ? '↗' : k.key === 'invoices' ? '▤' : k.key === 'credit_notes' ? '↩' : '◇'"/></div><strong class="as-card-value" t-esc="k.val"/><small t-esc="k.detail"/></article></t>
       </section>
       <div class="as-grid-main as-section">
-        <article class="as-panel"><div class="as-panel-head"><div><h2>Evolución de ventas netas</h2><p>Facturación FA y devoluciones DE, según período y filtros.</p></div><span class="as-tag">USD</span></div>
+        <article class="as-panel"><div class="as-panel-head"><div><h2>Evolución de ventas netas</h2><p>Facturación FA + DC y devoluciones DE, según período y filtros.</p></div><span class="as-tag">USD</span></div>
           <div class="as-trend-plot" t-if="trendPlot">
-            <svg viewBox="0 0 680 232" preserveAspectRatio="none" role="img" aria-label="Evolución mensual de facturación FA y devoluciones DE">
+            <svg viewBox="0 0 680 232" preserveAspectRatio="none" role="img" aria-label="Evolución mensual de facturación FA + DC y devoluciones DE">
               <t t-foreach="trendPlot.axis" t-as="axis" t-key="axis_index"><line x1="34" x2="652" t-att-y1="axis.y" t-att-y2="axis.y" stroke="#37415a" stroke-width="0.8" stroke-dasharray="4 6"/><text x="30" t-att-y="axis.y + 4" text-anchor="end" fill="#929eb7" font-size="9" t-esc="num(axis.value)"/></t>
               <path t-att-d="trendPlot.area" fill="#b6a6ff" fill-opacity="0.09"/>
               <path t-att-d="trendPlot.faPath" fill="none" stroke="#b6a6ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
               <path t-att-d="trendPlot.dePath" fill="none" stroke="#f8a4c3" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-              <t t-foreach="trendPlot.fa" t-as="p" t-key="p_index"><circle t-att-cx="p.x" t-att-cy="p.y" r="3.2" fill="#b6a6ff"><title t-esc="p.label + ' · FA ' + money(p.value)"/></circle></t>
+              <t t-foreach="trendPlot.fa" t-as="p" t-key="p_index"><circle t-att-cx="p.x" t-att-cy="p.y" r="3.2" fill="#b6a6ff"><title t-esc="p.label + ' · FA + DC ' + money(p.value)"/></circle></t>
               <t t-foreach="trendPlot.de" t-as="p" t-key="p_index"><circle t-att-cx="p.x" t-att-cy="p.y" r="2.8" fill="#f8a4c3"><title t-esc="p.label + ' · DE ' + money(p.value)"/></circle></t>
               <t t-foreach="trendPlot.labels" t-as="lab" t-key="lab_index"><text t-att-x="lab.x" y="218" text-anchor="middle" fill="#a4afc5" font-size="10" t-esc="lab.name"/></t>
             </svg>
           </div><div t-else="" class="as-empty">No hay movimientos para este filtro.</div>
-          <div class="as-legend"><span><i/> Ventas FA</span><span><i class="pink"/> Devoluciones DE</span></div>
+          <div class="as-legend"><span><i/> Ventas FA + DC</span><span><i class="pink"/> Devoluciones DE</span></div>
         </article>
         <article class="as-panel"><div class="as-panel-head"><div><h2>Ventas por línea de producto</h2><p>Haz clic sobre una línea para filtrarla.</p></div><span class="as-tag">Ranking</span></div>
           <div class="as-ranks as-ranks-detailed"><t t-foreach="salesLines" t-as="r" t-key="r.name"><div class="as-rank"><div class="as-rank-top"><button type="button" class="as-rank-choice" t-att-data-line="r.name" t-on-click="onSelectLine" t-esc="r.name"/><strong><span class="as-net-prefix">Neto</span> <t t-esc="money(r.sales)"/></strong></div><div class="as-track"><div t-att-style="'width:' + width(r.sales, salesLines[0].sales)"/></div><div class="as-rank-kpis" aria-label="Detalle de facturación y venta">
-                     <div class="as-rank-kpi"><span>Facturado FA</span><strong t-esc="money(r.fa_sales)"/></div>
+                     <div class="as-rank-kpi"><span>Facturado FA + DC</span><strong t-esc="money(r.fa_sales)"/></div>
                      <div class="as-rank-kpi"><span>Devuelto DE</span><strong t-esc="money(r.de_sales)"/></div>
                      <div class="as-rank-kpi is-net"><span>Neto vendido</span><strong t-esc="money(r.sales)"/></div>
-                     <div class="as-rank-kpi"><span>Vendido FA</span><strong><t t-esc="num(r.fa_units)"/> uds.</strong></div>
+                     <div class="as-rank-kpi"><span>Vendido FA + DC</span><strong><t t-esc="num(r.fa_units)"/> uds.</strong></div>
                      <div class="as-rank-kpi is-return-units"><span>Unidades devueltas DE</span><strong><t t-esc="num(r.de_units)"/> uds.</strong></div>
                      <div class="as-rank-kpi is-net-units"><span>Unidades netas</span><strong><t t-esc="num(r.units)"/> uds.</strong></div>
-                   </div><small><t t-esc="num(r.invoices)"/> facturas FA</small></div></t></div>
+                   </div><small><t t-esc="num(r.invoices)"/> documentos FA/DC</small></div></t></div>
         </article>
       </div>
+      <!-- Tipoventa: gráfico dinámico de importes netos en USD. Los datos ya
+           incluyen permisos y filtros activos; sin lecturas de API desde el navegador. -->
+      <section class="as-panel as-section as-sale-type-panel" aria-label="Ventas en dólares por tipo de venta">
+        <div class="as-panel-head"><div>
+          <h2>Ventas en dólares por tipo de venta</h2>
+          <p>Valores agrupados por Tipoventa recibido de la API (por ejemplo PYJ). Venta neta = FA + DC − DE, según período, compañía y filtros seleccionados.</p>
+        </div><span class="as-tag">USD · Tipoventa</span></div>
+        <div class="as-sale-type-total" t-if="saleTypes.length">
+          <span>Importe neto total de los tipos de venta</span><strong t-esc="money(state.data.metrics.sales)"/>
+        </div>
+        <div class="as-sale-type-scroll" t-if="saleTypes.length" tabindex="0" aria-label="Gráfico horizontal de venta neta por Tipoventa en dólares">
+          <div class="as-sale-type-list">
+            <t t-foreach="saleTypes" t-as="r" t-key="r.name">
+              <div class="as-sale-type-row" t-att-title="r.name + ': ' + money(r.sales)">
+                <strong class="as-sale-type-name" t-att-title="r.name" t-esc="r.name"/>
+                <div class="as-sale-type-content">
+                  <div class="as-sale-type-track" role="img" t-att-aria-label="r.name + ': venta neta ' + money(r.sales)">
+                    <div t-att-class="r.sales &lt; 0 ? 'as-sale-type-fill is-negative' : 'as-sale-type-fill'" t-att-style="'width:' + saleTypeBarWidth(r.sales)"/>
+                  </div>
+                  <small>FA + DC: <t t-esc="money(r.fa_sales)"/> · DE: <t t-esc="money(r.de_sales)"/></small>
+                </div>
+                <strong t-att-class="r.sales &lt; 0 ? 'as-sale-type-value is-negative' : 'as-sale-type-value'" t-esc="money(r.sales)"/>
+              </div>
+            </t>
+          </div>
+        </div>
+        <div t-else="" class="as-empty">No hay importes para los filtros seleccionados.</div>
+        <p class="as-muted-note">Los registros anteriores sin Tipoventa se agrupan en «SIN TIPO DE VENTA». Las devoluciones DE se descuentan únicamente del tipo informado en su propio movimiento.</p>
+      </section>
       <section class="as-panel as-section as-daily-panel" aria-label="Histórico de ventas netas diarias reales">
         <div class="as-panel-head as-daily-head">
           <div><h2>Ventas netas por día · histórico real</h2>
-            <p>Ventas netas registradas (FA − DE) en los últimos días del período seleccionado. Se incluyen días sin movimientos con valor cero.</p>
+            <p>Ventas netas registradas (FA + DC − DE) en los últimos días del período seleccionado. Se incluyen días sin movimientos con valor cero.</p>
           </div>
           <label class="as-history-control"><span>Días históricos</span>
             <input type="number" min="1" max="90" step="1" t-att-value="state.historyDays" t-on-change="onHistoryDays" aria-label="Cantidad de días históricos de ventas reales"/>
@@ -236,7 +265,7 @@
               </t>
             </div>
           </div>
-          <div class="as-daily-legend"><span><i class="is-real"/> Venta neta real FA − DE</span></div>
+          <div class="as-daily-legend"><span><i class="is-real"/> Venta neta real (FA + DC) − DE</span></div>
           <p class="as-muted-note">Solo se muestran movimientos reales de las fechas y locales autorizados. No se calculan ni registran ventas futuras.</p>
         </t>
         <div t-else="" class="as-empty">No hay ventas reales en el período y filtros seleccionados.</div>
@@ -250,8 +279,8 @@
                 <div class="as-rank-top"><strong class="as-rank-name" t-esc="r.name" t-att-title="r.name"/><strong class="as-rank-main"><span class="as-rank-main-label">Neto</span> <t t-esc="money(r.sales)"/></strong></div>
                 <div class="as-track pink"><div t-att-style="'width:' + width(r.sales, salesBrands[0].sales)"/></div>
                 <div class="as-rank-financials" aria-label="Datos comerciales detallados">
-                  <div class="as-financial-cell as-financial-sold"><span>Vendido FA</span><strong><t t-esc="num(r.fa_units)"/> uds.</strong></div>
-                  <div class="as-financial-cell"><span>Facturado FA</span><strong t-esc="money(r.fa_sales)"/></div>
+                  <div class="as-financial-cell as-financial-sold"><span>Vendido FA + DC</span><strong><t t-esc="num(r.fa_units)"/> uds.</strong></div>
+                  <div class="as-financial-cell"><span>Facturado FA + DC</span><strong t-esc="money(r.fa_sales)"/></div>
                   <div class="as-financial-cell as-financial-net"><span>Neto vendido</span><strong t-esc="money(r.sales)"/></div>
                   <div class="as-financial-cell as-financial-return"><span>Devuelto DE</span><strong t-esc="money(r.de_sales)"/></div>
                   <div class="as-financial-cell as-financial-return-units"><span>Unidades devueltas DE</span><strong><t t-esc="num(r.de_units)"/> uds.</strong></div>
@@ -270,8 +299,8 @@
                 <div class="as-rank-top"><strong class="as-rank-name" t-esc="r.name" t-att-title="r.name"/><strong class="as-rank-main"><span class="as-rank-main-label">Neto</span> <t t-esc="money(r.sales)"/></strong></div>
                 <div class="as-track "><div t-att-style="'width:' + width(r.sales, salesSellers[0].sales)"/></div>
                 <div class="as-rank-financials" aria-label="Datos comerciales detallados">
-                  <div class="as-financial-cell as-financial-sold"><span>Vendido FA</span><strong><t t-esc="num(r.fa_units)"/> uds.</strong></div>
-                  <div class="as-financial-cell"><span>Facturado FA</span><strong t-esc="money(r.fa_sales)"/></div>
+                  <div class="as-financial-cell as-financial-sold"><span>Vendido FA + DC</span><strong><t t-esc="num(r.fa_units)"/> uds.</strong></div>
+                  <div class="as-financial-cell"><span>Facturado FA + DC</span><strong t-esc="money(r.fa_sales)"/></div>
                   <div class="as-financial-cell as-financial-net"><span>Neto vendido</span><strong t-esc="money(r.sales)"/></div>
                   <div class="as-financial-cell as-financial-return"><span>Devuelto DE</span><strong t-esc="money(r.de_sales)"/></div>
                   <div class="as-financial-cell as-financial-return-units"><span>Unidades devueltas DE</span><strong><t t-esc="num(r.de_units)"/> uds.</strong></div>
@@ -290,8 +319,8 @@
                 <div class="as-rank-top"><strong class="as-rank-name" t-esc="r.name" t-att-title="r.name"/><strong class="as-rank-main"><span class="as-rank-main-label">Uds./día</span> <t t-esc="num(r.velocity)"/></strong></div>
                 <div class="as-track "><div t-att-style="'width:' + width(r.velocity, velocityProducts[0].velocity)"/></div>
                 <div class="as-rank-financials" aria-label="Datos comerciales detallados">
-                  <div class="as-financial-cell as-financial-sold"><span>Vendido FA</span><strong><t t-esc="num(r.fa_units)"/> uds.</strong></div>
-                  <div class="as-financial-cell"><span>Facturado FA</span><strong t-esc="money(r.fa_sales)"/></div>
+                  <div class="as-financial-cell as-financial-sold"><span>Vendido FA + DC</span><strong><t t-esc="num(r.fa_units)"/> uds.</strong></div>
+                  <div class="as-financial-cell"><span>Facturado FA + DC</span><strong t-esc="money(r.fa_sales)"/></div>
                   <div class="as-financial-cell as-financial-net"><span>Neto vendido</span><strong t-esc="money(r.sales)"/></div>
                   <div class="as-financial-cell as-financial-return"><span>Devuelto DE</span><strong t-esc="money(r.de_sales)"/></div>
                   <div class="as-financial-cell as-financial-return-units"><span>Unidades devueltas DE</span><strong><t t-esc="num(r.de_units)"/> uds.</strong></div>
@@ -303,13 +332,13 @@
           </div>
         </article>
       </div>
-      <section class="as-invoice-section"><div class="as-section-heading"><div><div class="as-eyebrow">GESTIÓN DE FACTURACIÓN</div><h2>Facturas, productividad y decisión comercial</h2><p>Comprobantes únicos FA (no líneas de detalle). Los documentos DE se muestran por separado.</p></div><span class="as-tag">Por nlocal y vendedor</span></div>
+      <section class="as-invoice-section"><div class="as-section-heading"><div><div class="as-eyebrow">GESTIÓN DE FACTURACIÓN</div><h2>Facturas, productividad y decisión comercial</h2><p>Comprobantes únicos FA y DC (no líneas de detalle). Los documentos DE se muestran por separado.</p></div><span class="as-tag">Por nlocal y vendedor</span></div>
         <div class="as-grid-main as-section">
-          <article class="as-panel"><div class="as-panel-head"><div><h2>Productividad por vendedor</h2><p>Facturas FA, ticket, unidades y ventas netas para el período seleccionado.</p></div><span class="as-tag">Vendedores</span></div>
-            <div class="as-table-wrap as-sales-scroll-table as-seller-scroll" tabindex="0" aria-label="Productividad por vendedor: tabla desplazable vertical y horizontalmente"><table><thead><tr><th>Vendedor</th><th class="as-num">Facturas FA</th><th class="as-num">Vendido FA (uds.)</th><th class="as-num">Unidades devueltas DE</th><th class="as-num">Unidades netas</th><th class="as-num">Facturado FA</th><th class="as-num">Devuelto DE</th><th class="as-num">Venta neta</th><th class="as-num">Ticket FA</th><th t-if="isAdmin" class="as-num">Utilidad</th></tr></thead><tbody><t t-foreach="sellerInvoices" t-as="r" t-key="r.name"><tr><td t-esc="r.name"/><td class="as-num" t-esc="num(r.invoices)"/><td class="as-num" t-esc="num(r.fa_units)"/><td class="as-num" t-esc="num(r.de_units)"/><td class="as-num" t-esc="num(r.units)"/><td class="as-num" t-esc="money(r.fa_sales)"/><td class="as-num" t-esc="money(r.de_sales)"/><td class="as-num" t-esc="money(r.sales)"/><td class="as-num" t-esc="money(r.ticket)"/><td t-if="isAdmin" class="as-num" t-esc="money(r.profit)"/></tr></t></tbody></table></div>
+          <article class="as-panel"><div class="as-panel-head"><div><h2>Productividad por vendedor</h2><p>Documentos FA/DC, ticket, unidades y ventas netas para el período seleccionado.</p></div><span class="as-tag">Vendedores</span></div>
+            <div class="as-table-wrap as-sales-scroll-table as-seller-scroll" tabindex="0" aria-label="Productividad por vendedor: tabla desplazable vertical y horizontalmente"><table><thead><tr><th>Vendedor</th><th class="as-num">Documentos FA/DC</th><th class="as-num">Vendido FA + DC (uds.)</th><th class="as-num">Unidades devueltas DE</th><th class="as-num">Unidades netas</th><th class="as-num">Facturado FA + DC</th><th class="as-num">Devuelto DE</th><th class="as-num">Venta neta</th><th class="as-num">Ticket FA/DC</th><th t-if="isAdmin" class="as-num">Utilidad</th></tr></thead><tbody><t t-foreach="sellerInvoices" t-as="r" t-key="r.name"><tr><td t-esc="r.name"/><td class="as-num" t-esc="num(r.invoices)"/><td class="as-num" t-esc="num(r.fa_units)"/><td class="as-num" t-esc="num(r.de_units)"/><td class="as-num" t-esc="num(r.units)"/><td class="as-num" t-esc="money(r.fa_sales)"/><td class="as-num" t-esc="money(r.de_sales)"/><td class="as-num" t-esc="money(r.sales)"/><td class="as-num" t-esc="money(r.ticket)"/><td t-if="isAdmin" class="as-num" t-esc="money(r.profit)"/></tr></t></tbody></table></div>
           </article>
-          <article class="as-panel"><div class="as-panel-head"><div><h2>Facturas emitidas por mes</h2><p>Documentos FA distintos por mes, y ticket promedio.</p></div><span class="as-tag">Tendencia</span></div>
-            <div class="as-invoice-trend"><t t-foreach="invoiceMonths" t-as="r" t-key="r.month"><div class="as-invoice-line"><span class="as-invoice-label" t-esc="r.month.slice(5) + '/' + r.month.slice(2,4)"/><div class="as-track"><div t-att-style="'width:' + width(r.invoices, maxInvoices)"/></div><strong t-esc="num(r.invoices)"/><small><t t-esc="money(r.fa_sales)"/> FA · Ticket <t t-esc="money(r.ticket)"/></small></div></t></div>
+          <article class="as-panel"><div class="as-panel-head"><div><h2>Facturas emitidas por mes</h2><p>Documentos FA y DC distintos por mes, y ticket promedio.</p></div><span class="as-tag">Tendencia</span></div>
+            <div class="as-invoice-trend"><t t-foreach="invoiceMonths" t-as="r" t-key="r.month"><div class="as-invoice-line"><span class="as-invoice-label" t-esc="r.month.slice(5) + '/' + r.month.slice(2,4)"/><div class="as-track"><div t-att-style="'width:' + width(r.invoices, maxInvoices)"/></div><strong t-esc="num(r.invoices)"/><small><t t-esc="money(r.fa_sales)"/> FA + DC · Ticket <t t-esc="money(r.ticket)"/></small></div></t></div>
           </article>
         </div>
         <article class="as-panel as-section"><div class="as-panel-head"><div><h2>Alertas para decisiones</h2><p>Señales del período y ámbito elegidos; no son metas ni diagnósticos de inventario.</p></div><span class="as-tag">Acciones sugeridas</span></div>
@@ -321,31 +350,31 @@
         <article class="as-panel"><div class="as-panel-head"><div><h2>Clasificación ABC por ventas netas</h2><p>Prioridad de modelos según participación acumulada en ventas netas positivas. A: 80% · B: 15% · C: 5%. Los movimientos sin modelo se reúnen en un grupo Sin modelo.</p></div><span class="as-tag">ABC comercial</span></div>
           <div class="as-abc-list"><t t-foreach="abcBreakdown" t-as="r" t-key="r.label"><div class="as-abc-row"><div class="as-abc-name"><span t-att-class="'as-abc-pill abc-' + r.label" t-esc="r.label"/><span><strong><t t-esc="num(r.products)"/> Modelo</strong><small><t t-esc="pct(r.share)"/> de ventas netas positivas</small></span></div><strong t-esc="money(r.sales)"/></div></t></div>
         </article>
-        <article class="as-panel"><div class="as-panel-head"><div><h2>Líneas con más devoluciones</h2><p>Valor DE / facturación FA por línea. No corresponde a una tasa de cohorte.</p></div><span class="as-tag">Calidad de ventas</span></div>
+        <article class="as-panel"><div class="as-panel-head"><div><h2>Líneas con más devoluciones</h2><p>Valor DE / facturación FA + DC por línea. No corresponde a una tasa de cohorte.</p></div><span class="as-tag">Calidad de ventas</span></div>
           <div class="as-ranks"><t t-foreach="returnLines" t-as="r" t-key="r.name"><div class="as-rank"><div class="as-rank-top"><strong class="as-rank-name" t-esc="r.name"/><strong t-esc="pct(r.return_rate)"/></div><div class="as-track pink"><div t-att-style="'width:' + width(r.return_rate, returnLines[0].return_rate)"/></div><small><t t-esc="money(r.de_sales)"/> devueltos · <t t-esc="num(r.de_units)"/> unidades DE</small></div></t><div t-if="!returnLines.length" class="as-empty">No hay devoluciones DE en este filtro.</div></div>
         </article>
       </div>
       <div class="as-section">
         <article class="as-panel"><div class="as-panel-head"><div><h2>Productos más vendidos</h2><p>Ranking por modelo: suma de unidades y ventas de todos sus SKU. Los movimientos sin modelo se agrupan como Sin modelo.</p></div><span class="as-tag">Top 8 modelos</span></div>
-          <div class="as-table-wrap"><table><thead><tr><th>Modelo</th><th>ABC</th><th class="as-num">Vendido FA (uds.)</th><th class="as-num">Unidades devueltas DE</th><th class="as-num">Unidades netas</th><th class="as-num">Facturado FA</th><th class="as-num">Devuelto DE</th><th class="as-num">Venta neta</th></tr></thead><tbody><t t-foreach="productTable" t-as="r" t-key="r.name"><tr><td t-esc="r.name"/><td><span class="as-ordinal" t-esc="r.abc"/></td><td class="as-num" t-esc="num(r.fa_units)"/><td class="as-num" t-esc="num(r.de_units)"/><td class="as-num" t-esc="num(r.units)"/><td class="as-num" t-esc="money(r.fa_sales)"/><td class="as-num" t-esc="money(r.de_sales)"/><td class="as-num" t-esc="money(r.sales)"/></tr></t></tbody></table></div>
+          <div class="as-table-wrap"><table><thead><tr><th>Modelo</th><th>ABC</th><th class="as-num">Vendido FA + DC (uds.)</th><th class="as-num">Unidades devueltas DE</th><th class="as-num">Unidades netas</th><th class="as-num">Facturado FA + DC</th><th class="as-num">Devuelto DE</th><th class="as-num">Venta neta</th></tr></thead><tbody><t t-foreach="productTable" t-as="r" t-key="r.name"><tr><td t-esc="r.name"/><td><span class="as-ordinal" t-esc="r.abc"/></td><td class="as-num" t-esc="num(r.fa_units)"/><td class="as-num" t-esc="num(r.de_units)"/><td class="as-num" t-esc="num(r.units)"/><td class="as-num" t-esc="money(r.fa_sales)"/><td class="as-num" t-esc="money(r.de_sales)"/><td class="as-num" t-esc="money(r.sales)"/></tr></t></tbody></table></div>
         </article>
         
       </div>
       <div class="as-grid-main as-section">
-        <article class="as-panel"><div class="as-panel-head"><div><h2>Desglose FA / DE</h2><p>Impacto de las devoluciones en la venta efectiva.</p></div><span class="as-tag">Movimientos</span></div>
+        <article class="as-panel"><div class="as-panel-head"><div><h2>Desglose FA + DC / DE</h2><p>Impacto de las devoluciones en la venta efectiva.</p></div><span class="as-tag">Movimientos</span></div>
           <div class="as-breakdown"><t t-foreach="breakdown" t-as="r" t-key="r.label"><div class="as-breakdown-row"><span><i t-att-class="'as-dot-' + r.accent"/><t t-esc="r.label"/></span><strong t-esc="money(r.value)"/></div></t></div><p class="as-muted-note"><t t-esc="num(state.data.metrics.credit_notes)"/> notas DE únicas · <t t-esc="num(state.data.metrics.de_units)"/> unidades devueltas.</p>
         </article>
         <article class="as-panel" t-if="isAdmin"><div class="as-panel-head"><div><h2>Rentabilidad por marca</h2><p>Utilidad y margen para detectar las marcas que aportan más.</p></div><span class="as-tag">Análisis</span></div>
-          <div class="as-table-wrap as-sales-scroll-table as-brand-scroll" tabindex="0" aria-label="Rentabilidad por marca: tabla desplazable vertical y horizontalmente"><table><thead><tr><th>Marca</th><th class="as-num">Vendido FA (uds.)</th><th class="as-num">Unidades devueltas DE</th><th class="as-num">Facturado FA</th><th class="as-num">Devuelto DE</th><th class="as-num">Venta neta</th><th class="as-num">Utilidad</th><th class="as-num">Margen</th></tr></thead><tbody><t t-foreach="profitBrands" t-as="r" t-key="r.name"><tr><td t-esc="r.name"/><td class="as-num" t-esc="num(r.fa_units)"/><td class="as-num" t-esc="num(r.de_units)"/><td class="as-num" t-esc="money(r.fa_sales)"/><td class="as-num" t-esc="money(r.de_sales)"/><td class="as-num" t-esc="money(r.sales)"/><td class="as-num" t-esc="money(r.profit)"/><td class="as-num" t-esc="pct(r.margin)"/></tr></t></tbody></table></div><p t-if="!hasCompleteCosts" class="as-muted-note">Los márgenes se omiten donde existen costos incompletos.</p>
+          <div class="as-table-wrap as-sales-scroll-table as-brand-scroll" tabindex="0" aria-label="Rentabilidad por marca: tabla desplazable vertical y horizontalmente"><table><thead><tr><th>Marca</th><th class="as-num">Vendido FA + DC (uds.)</th><th class="as-num">Unidades devueltas DE</th><th class="as-num">Facturado FA + DC</th><th class="as-num">Devuelto DE</th><th class="as-num">Venta neta</th><th class="as-num">Utilidad</th><th class="as-num">Margen</th></tr></thead><tbody><t t-foreach="profitBrands" t-as="r" t-key="r.name"><tr><td t-esc="r.name"/><td class="as-num" t-esc="num(r.fa_units)"/><td class="as-num" t-esc="num(r.de_units)"/><td class="as-num" t-esc="money(r.fa_sales)"/><td class="as-num" t-esc="money(r.de_sales)"/><td class="as-num" t-esc="money(r.sales)"/><td class="as-num" t-esc="money(r.profit)"/><td class="as-num" t-esc="pct(r.margin)"/></tr></t></tbody></table></div><p t-if="!hasCompleteCosts" class="as-muted-note">Los márgenes se omiten donde existen costos incompletos.</p>
         </article>
         <article class="as-panel" t-else=""><div class="as-panel-head"><div><h2>Aporte por marca</h2><p>Unidades y ventas netas sin mostrar costos.</p></div><span class="as-tag">Comercial</span></div>
-          <div class="as-table-wrap"><table><thead><tr><th>Marca</th><th class="as-num">Vendido FA (uds.)</th><th class="as-num">Unidades devueltas DE</th><th class="as-num">Unidades netas</th><th class="as-num">Facturado FA</th><th class="as-num">Devuelto DE</th><th class="as-num">Venta neta</th></tr></thead><tbody><t t-foreach="salesBrands" t-as="r" t-key="r.name"><tr><td t-esc="r.name"/><td class="as-num" t-esc="num(r.fa_units)"/><td class="as-num" t-esc="num(r.de_units)"/><td class="as-num" t-esc="num(r.units)"/><td class="as-num" t-esc="money(r.fa_sales)"/><td class="as-num" t-esc="money(r.de_sales)"/><td class="as-num" t-esc="money(r.sales)"/></tr></t></tbody></table></div>
+          <div class="as-table-wrap"><table><thead><tr><th>Marca</th><th class="as-num">Vendido FA + DC (uds.)</th><th class="as-num">Unidades devueltas DE</th><th class="as-num">Unidades netas</th><th class="as-num">Facturado FA + DC</th><th class="as-num">Devuelto DE</th><th class="as-num">Venta neta</th></tr></thead><tbody><t t-foreach="salesBrands" t-as="r" t-key="r.name"><tr><td t-esc="r.name"/><td class="as-num" t-esc="num(r.fa_units)"/><td class="as-num" t-esc="num(r.de_units)"/><td class="as-num" t-esc="num(r.units)"/><td class="as-num" t-esc="money(r.fa_sales)"/><td class="as-num" t-esc="money(r.de_sales)"/><td class="as-num" t-esc="money(r.sales)"/></tr></t></tbody></table></div>
         </article>
       </div>
       <footer class="as-footer"><span><strong><t t-esc="brandTitle"/> · Dashboard gerencial · Odoo 18.</strong> Locales derivados de nlocal; facturas distintas por tipo + nlocal + número.</span><span><strong>Seguridad:</strong> los perfiles se validan en el servidor Odoo. <t t-esc="state.data.limitations"/></span></footer>
     </t>
   </div>
-  <div t-if="state.guideOpen" class="as-modal-backdrop" role="presentation"><div class="as-modal" role="dialog" aria-modal="true" aria-label="Reglas del dashboard"><div class="as-modal-head"><h2>Reglas del dashboard</h2><button type="button" class="as-button" t-on-click="onCloseGuide" aria-label="Cerrar ventana">✕</button></div><div class="as-modal-body"><p><strong>FA = factura (venta).</strong> <strong>DE = devolución.</strong> Los importes de devolución se restan una sola vez del total de facturación.</p><table><thead><tr><th>Métrica</th><th>Definición</th></tr></thead><tbody><tr><td>Venta neta</td><td>Ventas FA menos devoluciones DE.</td></tr><tr><td>Unidades netas</td><td>Unidades FA menos unidades DE.</td></tr><tr><td>Facturas FA</td><td>Comprobantes únicos por tipo, local nlocal y número; no por SKU.</td></tr><tr><td>Ticket FA</td><td>Importe total FA dividido entre facturas FA únicas.</td></tr><tr><td>Facturado FA</td><td>Suma del importe de las líneas de factura FA antes de restar devoluciones.</td></tr><tr><td>Devuelto DE</td><td>Suma de los importes absolutos de las notas de devolución DE.</td></tr><tr><td>Neto vendido</td><td>Facturado FA menos Devuelto DE.</td></tr><tr><td>Vendido FA (uds.)</td><td>Unidades facturadas FA antes de restar las unidades devueltas DE.</td></tr><tr><td>Unidades devueltas DE</td><td>Cantidad devuelta en notas DE del período y filtros seleccionados.</td></tr><tr><td>Unidades netas</td><td>Vendido FA (uds.) menos unidades devueltas DE.</td></tr><tr><td>ABC</td><td>Por modelo, según ventas netas positivas acumuladas: A ~80%, B ~15%, C ~5%.</td></tr><tr><td>Velocidad comercial</td><td>Unidades netas / días calendario del rango; no mide rotación de inventario.</td></tr><tr><td>Histórico diario</td><td>Ventas netas reales FA − DE de los últimos N días calendario del período, incluidos días sin movimientos. No incluye proyecciones futuras.</td></tr><tr><td>Utilidad / margen</td><td>Exclusivo Administrador. Depende de costos disponibles y completos.</td></tr></tbody></table><p><strong>Ámbito de análisis:</strong> <t t-esc="scopeDescription"/> <strong>Seguridad:</strong> los accesos a costos y locales se restringen desde Odoo, no sólo visualmente.</p></div></div></div>
+  <div t-if="state.guideOpen" class="as-modal-backdrop" role="presentation"><div class="as-modal" role="dialog" aria-modal="true" aria-label="Reglas del dashboard"><div class="as-modal-head"><h2>Reglas del dashboard</h2><button type="button" class="as-button" t-on-click="onCloseGuide" aria-label="Cerrar ventana">✕</button></div><div class="as-modal-body"><p><strong>FA = factura (venta).</strong> <strong>DC = documento de venta (se suma como FA).</strong> <strong>DE = devolución.</strong> Los importes de devolución se restan una sola vez del total de facturación.</p><table><thead><tr><th>Métrica</th><th>Definición</th></tr></thead><tbody><tr><td>Venta neta</td><td>Ventas FA + DC menos devoluciones DE.</td></tr><tr><td>Unidades netas</td><td>Unidades FA + DC menos unidades DE.</td></tr><tr><td>Documentos FA/DC</td><td>Comprobantes únicos por tipo, local nlocal y número; no por SKU.</td></tr><tr><td>Ticket FA/DC</td><td>Importe total FA + DC dividido entre documentos FA/DC únicos.</td></tr><tr><td>Facturado FA + DC</td><td>Suma del importe de las líneas FA y DC antes de restar devoluciones.</td></tr><tr><td>Devuelto DE</td><td>Suma de los importes absolutos de las notas de devolución DE.</td></tr><tr><td>Neto vendido</td><td>Facturado FA + DC menos Devuelto DE.</td></tr><tr><td>Vendido FA + DC (uds.)</td><td>Unidades vendidas FA + DC antes de restar las unidades devueltas DE.</td></tr><tr><td>Unidades devueltas DE</td><td>Cantidad devuelta en notas DE del período y filtros seleccionados.</td></tr><tr><td>Unidades netas</td><td>Vendido FA + DC (uds.) menos unidades devueltas DE.</td></tr><tr><td>ABC</td><td>Por modelo, según ventas netas positivas acumuladas: A ~80%, B ~15%, C ~5%.</td></tr><tr><td>Velocidad comercial</td><td>Unidades netas / días calendario del rango; no mide rotación de inventario.</td></tr><tr><td>Histórico diario</td><td>Ventas netas reales (FA + DC) − DE de los últimos N días calendario del período, incluidos días sin movimientos. No incluye proyecciones futuras.</td></tr><tr><td>Utilidad / margen</td><td>Exclusivo Administrador. Depende de costos disponibles y completos.</td></tr></tbody></table><p><strong>Ámbito de análisis:</strong> <t t-esc="scopeDescription"/> <strong>Seguridad:</strong> los accesos a costos y locales se restringen desde Odoo, no sólo visualmente.</p></div></div></div>
 </div>
 </t>
 </templates>

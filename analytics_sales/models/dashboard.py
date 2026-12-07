@@ -20,7 +20,7 @@ def _numbers():
 
 
 def _feed(bucket, row, include_cost):
-    fa = row['document_type'] == 'FA'
+    fa = row['document_type'] in ('FA', 'DC')
     amount = row['total_net'] or 0.0
     quantity = row['quantity'] or 0.0
     dockey = '%s|%s|%s' % (row['local_id'][0], row['document_type'], row['document_number'])
@@ -131,7 +131,7 @@ def _pack_establishment_comparison(rows, establishments, locals_allowed, include
 
 
 def _daily_history(rows, start, history_days=15):
-    """Real FA-DE daily net sales only, within the already authorized filters.
+    """Real FA+DC-DE daily net sales only, within the already authorized filters.
 
     Never manufacture a future sale or extrapolate. Calendar days without
     movements are included with zero for an honest chronological history.
@@ -145,7 +145,7 @@ def _daily_history(rows, start, history_days=15):
     by_date = defaultdict(float)
     for row in rows:
         dt = date.fromisoformat(str(row['date'])[:10])
-        sign = 1 if row['document_type'] == 'FA' else -1
+        sign = 1 if row['document_type'] in ('FA', 'DC') else -1
         by_date[dt] += sign * (row['total_net'] or 0.0)
     available_days = max(1, (last - start).days + 1)
     count = min(days, available_days)
@@ -184,7 +184,7 @@ def _iter_month_segments(start, end):
 def _signed_sales_amount(rows):
     total = 0.0
     for row in rows:
-        total += (row.get('total_net') or 0.0) * (1 if row.get('document_type') == 'FA' else -1)
+        total += (row.get('total_net') or 0.0) * (1 if row.get('document_type') in ('FA', 'DC') else -1)
     return round(total, 2)
 
 
@@ -313,7 +313,7 @@ class AnalyticsSalesDashboard(models.AbstractModel):
         move_model = self.env['analytics.sales.move'].sudo()
         source = 'api' if move_model.with_context(active_test=False).search_count(source_domain) else 'historico'
         base_domain = [('company_id', '=', company.id), ('source_kind', '=', source),
-                       ('document_type', 'in', ['FA', 'DE'])]
+                       ('document_type', 'in', ['FA', 'DC', 'DE'])]
         if local_scope is not None or selected_establishment:
             base_domain.append(('local_id', 'in', list(allowed_ids)))
         filtered_locals = locals_allowed.filtered(lambda local: local.id in allowed_ids)
@@ -392,7 +392,7 @@ class AnalyticsSalesDashboard(models.AbstractModel):
         comparison_domain += [ ('date', '>=', comparison_from),
                                ('date', '<=', comparison_to) ]
         data_fields = ['document_type', 'document_number', 'date', 'local_id',
-                       'seller', 'seller_code', 'line_name', 'brand', 'sku', 'product_name', 'modelo',
+                       'seller', 'seller_code', 'line_name', 'brand', 'sku', 'product_name', 'modelo', 'sale_type',
                        'quantity', 'total_net']
         if admin:
             data_fields += ['total_cost', 'cost_known']
@@ -449,7 +449,7 @@ class AnalyticsSalesDashboard(models.AbstractModel):
             establishment_comparison, company, from_date, to_date, period)
         goal_summary = self._comparison_goal_card(establishment_comparison, show_selected_local)
         total = _numbers()
-        dimensions = {'stores': {}, 'lines': {}, 'brands': {}, 'sellers': {}, 'products': {}, 'models': {}}
+        dimensions = {'stores': {}, 'lines': {}, 'brands': {}, 'sellers': {}, 'products': {}, 'models': {}, 'sale_types': {}}
         product_labels = {}
         trend = defaultdict(_numbers)
         for row in rows_base:
@@ -461,6 +461,7 @@ class AnalyticsSalesDashboard(models.AbstractModel):
                 'sellers': row['seller'] or 'NO IDENTIFICADO',
                 'products': (row['sku'] or 'SIN SKU'),
                 'models': str(row.get('modelo') or '').strip() or 'Sin modelo',
+                'sale_types': str(row.get('sale_type') or '').strip() or 'SIN TIPO DE VENTA',
             }
             product_labels.setdefault(dimensions_keys['products'], row['product_name'] or 'SIN DESCRIPCIÓN')
             for dim, label in dimensions_keys.items():
@@ -686,7 +687,7 @@ class AnalyticsSalesDashboard(models.AbstractModel):
         move_model = self.env['analytics.sales.move'].sudo()
         period_domain = [
             ('company_id', '=', company.id), ('source_kind', '=', source),
-            ('document_type', 'in', ['FA', 'DE']), ('local_id', 'in', local_ids),
+            ('document_type', 'in', ['FA', 'DC', 'DE']), ('local_id', 'in', local_ids),
             ('date', '>=', from_date), ('date', '<=', to_date),
         ]
         data_fields = ['document_type', 'date', 'seller', 'seller_code', 'total_net']
@@ -712,7 +713,7 @@ class AnalyticsSalesDashboard(models.AbstractModel):
         if years:
             roster_domain = [
                 ('company_id', '=', company.id), ('source_kind', '=', source),
-                ('document_type', 'in', ['FA', 'DE']), ('local_id', 'in', local_ids),
+                ('document_type', 'in', ['FA', 'DC', 'DE']), ('local_id', 'in', local_ids),
                 ('date', '>=', '%s-01-01' % min(years)), ('date', '<=', '%s-12-31' % max(years)),
             ]
         else:
@@ -735,7 +736,7 @@ class AnalyticsSalesDashboard(models.AbstractModel):
             identity = seller_identity(row.get('seller_code'), row.get('seller'))
             if identity is None:
                 continue
-            actual_by_seller[identity] += (row.get('total_net') or 0.0) * (1 if row.get('document_type') == 'FA' else -1)
+            actual_by_seller[identity] += (row.get('total_net') or 0.0) * (1 if row.get('document_type') in ('FA', 'DC') else -1)
 
         goal_by_year = {}
         if not unassigned:
@@ -831,13 +832,13 @@ class AnalyticsSalesDashboard(models.AbstractModel):
         best_brand = top('brands', 'units')
         if by_units:
             cards.append({'label': 'Local líder en unidades', 'title': by_units['name'],
-                          'detail': '%s unidades netas · %s facturas FA' % (by_units['units'], by_units['invoices'])})
+                          'detail': '%s unidades netas · %s documentos FA/DC/DC' % (by_units['units'], by_units['invoices'])})
         if by_sales:
             cards.append({'label': 'Local líder en facturación', 'title': by_sales['name'],
                           'detail': 'Ventas netas USD %.2f · %s unidades' % (by_sales['sales'], by_sales['units'])})
         if best_seller:
             cards.append({'label': 'Productividad comercial', 'title': best_seller['name'],
-                          'detail': '%s facturas FA · %.2f unidades por factura' % (best_seller['invoices'], best_seller['units_per_invoice'])})
+                          'detail': '%s documentos FA/DC/DC · %.2f unidades por factura' % (best_seller['invoices'], best_seller['units_per_invoice'])})
         if best_brand:
             cards.append({'label': 'Marca líder por unidades', 'title': best_brand['name'],
                           'detail': '%s unidades netas · USD %.2f' % (best_brand['units'], best_brand['sales'])})

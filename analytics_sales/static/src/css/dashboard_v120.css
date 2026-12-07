@@ -610,3 +610,26 @@
 .as-sales .as-logo.as-logo-long{font-size:11px;letter-spacing:0;overflow-wrap:anywhere;text-align:center;padding:2px;box-sizing:border-box}
 .as-sales .as-scope-copy{min-width:0;flex:1 1 260px;overflow-wrap:anywhere}
 .as-sales .as-brand{min-width:0}.as-sales .as-brand>div:last-child{min-width:0;overflow-wrap:anywhere}.as-sales .as-logo,.as-sales .as-logo-image{flex-shrink:0}
+
+/* 18.0.1.1.89: Tipoventa dinámico; importe neto en USD por código. */
+.as-sales .as-sale-type-panel { min-width:0; }
+.as-sales .as-sale-type-total { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px 18px; padding:12px 15px; margin:4px 0 12px; border-radius:11px; background:#192338; border:1px solid var(--as-stroke); color:#aebbd2; }
+.as-sales .as-sale-type-total strong { color:#85e1cc; font-size:19px; font-variant-numeric:tabular-nums; }
+.as-sales .as-sale-type-scroll { max-height:480px; overflow:auto; scrollbar-width:thin; scrollbar-color:#53617d #192338; }
+.as-sales .as-sale-type-list { display:grid; gap:10px; min-width:0; }
+.as-sales .as-sale-type-row { display:grid; grid-template-columns:minmax(110px,170px) minmax(0,1fr) minmax(135px,max-content); align-items:center; gap:13px; padding:12px 13px; border:1px solid var(--as-stroke); border-radius:11px; background:#192236; }
+.as-sales .as-sale-type-name { font-size:13px; color:#eae7fa; overflow-wrap:anywhere; }
+.as-sales .as-sale-type-content { min-width:0; }
+.as-sales .as-sale-type-content small { display:block; margin-top:5px; color:#b4c0d7; font-size:11px; overflow-wrap:anywhere; }
+.as-sales .as-sale-type-track { width:100%; height:13px; border-radius:8px; overflow:hidden; background:#303950; }
+.as-sales .as-sale-type-fill { height:100%; min-width:0; border-radius:8px; background:linear-gradient(90deg,#7e80ee,#c4b1ff); }
+.as-sales .as-sale-type-fill.is-negative { background:linear-gradient(90deg,#d65e87,#f5a5bd); }
+.as-sales .as-sale-type-value { text-align:right; color:#9be4d5; font-size:14px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.as-sales .as-sale-type-value.is-negative { color:#ffb0c6; }
+@media(max-width:680px) {
+ .as-sales .as-sale-type-row { grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+ .as-sales .as-sale-type-name { grid-column:1; }
+ .as-sales .as-sale-type-value { grid-column:2; grid-row:1; }
+ .as-sales .as-sale-type-content { grid-column:1/-1; }
+ .as-sales .as-sale-type-total strong { font-size:16px; }
+}

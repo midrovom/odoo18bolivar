@@ -36,7 +36,7 @@ class AnalyticsSalesEstablishment(models.Model):
         string='Vendedores de los locales', compute='_compute_seller_roster',
         readonly=True, sanitize=False,
         groups='analytics_sales.group_analytics_sales_admin',
-        help='Vendedores identificados automáticamente en los movimientos FA/DE vigentes '
+        help='Vendedores identificados automáticamente en los movimientos FA/DC/DE vigentes '
              'de los locales asociados a este establecimiento.')
     active = fields.Boolean(default=True)
     notes = fields.Text(string='Observaciones')
@@ -113,7 +113,7 @@ class AnalyticsSalesEstablishment(models.Model):
                 rows = move_model.read_group([
                     ('company_id', '=', rec.company_id.id),
                     ('source_kind', '=', source_kind),
-                    ('document_type', 'in', ['FA', 'DE']),
+                    ('document_type', 'in', ['FA', 'DC', 'DE']),
                     ('local_id', 'in', list(locals_by_id)),
                 ], ['local_id', 'seller_code', 'seller'],
                     ['local_id', 'seller_code', 'seller'], lazy=False)

@@ -39,7 +39,7 @@ class AnalyticsSalesCategory(models.Model):
         # Backfill historical and API data, including cancelled source rows.
         # Dashboard source/date/security rules are intentionally unchanged.
         moves = self.env['analytics.sales.move'].sudo().with_context(active_test=False)
-        domain = [('company_id', '=', company.id), ('document_type', 'in', ['FA', 'DE'])]
+        domain = [('company_id', '=', company.id), ('document_type', 'in', ['FA', 'DC', 'DE'])]
         names = (row['line_name'] for row in moves.read_group(
             domain, ['line_name'], ['line_name'], lazy=False))
         return self._register_names(company, names)
@@ -49,7 +49,7 @@ class AnalyticsSalesCategory(models.Model):
         """Idempotent install/upgrade backfill, without calling external APIs."""
         moves = self.env['analytics.sales.move'].sudo().with_context(active_test=False)
         by_company = defaultdict(set)
-        for row in moves.read_group([('document_type', 'in', ['FA', 'DE'])],
+        for row in moves.read_group([('document_type', 'in', ['FA', 'DC', 'DE'])],
                                     ['company_id', 'line_name'],
                                     ['company_id', 'line_name'], lazy=False):
             if row['company_id']:

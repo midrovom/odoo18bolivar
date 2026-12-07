@@ -27,7 +27,7 @@ class AnalyticsSalesGoalMonthLine(models.Model):
         help='Importe que usted define para el establecimiento en este mes. '
              'Se distribuye por igual entre sus vendedores.')
     fa_amount = fields.Monetary(
-        string='Facturado FA', currency_field='currency_id',
+        string='Facturado FA + DC', currency_field='currency_id',
         compute='_compute_actual_sales', readonly=True)
     de_amount = fields.Monetary(
         string='Devuelto DE', currency_field='currency_id',
@@ -69,7 +69,7 @@ class AnalyticsSalesGoalMonthLine(models.Model):
                 for row in goal._grouped_seller_sales(local_ids):
                     month = row['month']
                     dtype = row['document_type']
-                    if dtype == 'FA':
+                    if dtype in ('FA', 'DC'):
                         data[month]['fa'] += abs(float(row['total_net'] or 0.0))
                     elif dtype == 'DE':
                         data[month]['de'] += abs(float(row['total_net'] or 0.0))

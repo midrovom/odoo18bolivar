@@ -87,6 +87,57 @@ class TestAnalyticsSalesNativeApiJson(TransactionCase):
         self.assertEqual(refund['total_net'], 9.5)
         self.assertEqual(refund['total_cost'], 6.1)
 
+    def test_dc_is_sale_and_tipoventa_has_own_usd_chart(self):
+        """DC is a distinct document, but adds to FA revenue and sales goals."""
+        self.env.user.sudo().write({'groups_id': [
+            (4, self.env.ref('analytics_sales.group_analytics_sales_admin').id),
+        ]})
+        self.sync._upsert_snapshot([
+            self._row(Tipoventa=' pyj '),
+            self._row(clave='DC-5377-SKU-02', Tipo='DC', numero='5377',
+                      Codproducto='SKU-02', Total_neto='45.00', Tipoventa='PYJ'),
+            self._row(clave='DE-5377-SKU-03', Tipo='DE', numero='5377',
+                      Codproducto='SKU-03', Total_neto='-5.00', Tipoventa='PYJ'),
+            self._row(clave='FA-9000-SKU-04', Tipo='FA', numero='9000',
+                      Codproducto='SKU-04', Total_neto='20.00', Tipoventa='MAY'),
+        ], self.company, 'api', 'merge')
+        moves = self._moves()
+        self.assertEqual(len(moves), 4)
+        self.assertEqual(len(moves.filtered(lambda r: r.document_number == 'DC-5377')), 1)
+        self.assertEqual(len(moves.filtered(lambda r: r.document_number == 'FA-5377')), 1)
+        self.assertEqual(len(moves.filtered(lambda r: r.sale_type == 'PYJ')), 3)
+        result = self.env['analytics.sales.dashboard'].get_dashboard({
+            'scope': 'all', 'date_from': '2026-10-01', 'date_to': '2026-10-31',
+        })
+        self.assertEqual(result['metrics']['invoices'], 3)
+        self.assertAlmostEqual(result['metrics']['fa_sales'], 78.04)
+        self.assertAlmostEqual(result['metrics']['de_sales'], 5.00)
+        self.assertAlmostEqual(result['metrics']['sales'], 73.04)
+        groups = {item['name']: item for item in result['rankings']['sale_types']}
+        self.assertEqual(set(groups), {'PYJ', 'MAY'})
+        self.assertAlmostEqual(groups['PYJ']['fa_sales'], 58.04)
+        self.assertAlmostEqual(groups['PYJ']['de_sales'], 5.00)
+        self.assertAlmostEqual(groups['PYJ']['sales'], 53.04)
+        self.assertAlmostEqual(groups['MAY']['sales'], 20.00)
+        self.assertAlmostEqual(sum(r['sales'] for r in groups.values()),
+                               result['metrics']['sales'])
+
+    def test_tipoventa_kept_when_other_api_omits_it(self):
+        """Monthly API metadata must not be erased by annual API's older schema."""
+        first = self._row(Tipo='DC', clave='DC-5377-SKU-01', Tipoventa='PYJ')
+        self.sync._upsert_snapshot([first], self.company, 'api', 'merge')
+        old = self._moves()
+        self.assertEqual(old.sale_type, 'PYJ')
+        previous_id = old.id
+        other_api = dict(first)
+        del other_api['Tipoventa']
+        other_api['Total_neto'] = '30.00'
+        result = self.sync._upsert_snapshot([other_api], self.company, 'api', 'merge')
+        self.assertEqual(result['created'], 0)
+        self.assertEqual(self._moves().id, previous_id)
+        self.assertEqual(self._moves().sale_type, 'PYJ')
+        self.assertEqual(self._moves().total_net, 30)
+
     def test_api_merge_uses_clave_without_duplicates(self):
         row = self._row()
         first = self.sync._upsert_snapshot([row], self.company, 'api', 'merge')

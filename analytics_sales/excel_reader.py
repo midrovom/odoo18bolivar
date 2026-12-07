@@ -54,6 +54,7 @@ _ALIASES = {
     'Vendedor': ('vendedor', 'seller', 'nombrevendedor'),
     'CodVendedor': ('codvendedor', 'sellercode', 'codigovendedor'),
     'Linea': ('linea', 'line', 'lineaproducto', 'categoria'),
+    'Tipoventa': ('tipoventa', 'tipodeventa', 'saletype'),
     'Marca': ('marca', 'brand'),
     'Producto': ('producto', 'descripcion', 'productname'),
     'Modelo': ('modelo',),

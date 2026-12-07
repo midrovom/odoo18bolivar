@@ -12,7 +12,7 @@ class AnalyticsSalesMove(models.Model):
     source_kind = fields.Selection([('api', 'API'), ('historico', 'Histórico Excel/CSV')], default='api', required=True)
     api_last_checked_at = fields.Datetime(string='Última consulta API de esta clave', readonly=True, index=True)
     api_last_checked_kind = fields.Selection([('annual', 'Ventas anuales'), ('monthly', 'Ventas mensuales')], string='Última API consultada', readonly=True)
-    document_type = fields.Selection([('FA', 'Factura'), ('DE', 'Devolución')], required=True, index=True)
+    document_type = fields.Selection([('FA', 'Factura'), ('DC', 'Venta DC'), ('DE', 'Devolución')], required=True, index=True)
     document_number = fields.Char(required=True, index=True)
     invoice_display = fields.Char(string='Factura comercial')
     date = fields.Date(required=True, index=True)
@@ -20,6 +20,8 @@ class AnalyticsSalesMove(models.Model):
     seller = fields.Char(string='Vendedor', index=True)
     seller_code = fields.Char(string='Código vendedor', index=True)
     line_name = fields.Char(string='Línea de producto', index=True)
+    sale_type = fields.Char(string='Tipo de venta (Tipoventa)', index=True,
+                            help='Código recibido de Tipoventa en las APIs; sin catálogo fijo.')
     brand = fields.Char(string='Marca', index=True)
     sku = fields.Char(string='SKU', index=True)
     modelo = fields.Char(string='Modelo', index=True)

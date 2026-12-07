@@ -776,3 +776,12 @@ El ajuste está limitado al archivo `static/src/css/dashboard.css` y al número 
 - Se conserva la ACL de solo lectura, la validación del perfil de administrador y el aislamiento por compañía. No se modifica el vínculo de categorías del ámbito ni los registros existentes.
 - El menú, la acción, la lista y la descripción del modelo se muestran como Atributos.
 - Se incorpora una prueba de regresión de la acción real con un usuario administrador sin sudo y otra comprobación de rechazo a usuarios no autorizados.
+
+
+## 18.0.1.1.89 — Tipo de documento DC y gráfico Tipoventa (Odoo 18)
+- El JSON de ventas anuales y mensuales admite `Tipo: "DC"`; se almacena el tipo DC **sin renombrarlo a FA**, pero contabiliza en ventas, importe, unidades, costos, ticket, metas, comparativos e históricos igual que FA. `DE` continúa restándose.
+- Los documentos se identifican por compañía, local, **tipo de documento** y número: FA y DC con igual número no se fusionan.
+- Se agrega `sale_type` para conservar el campo de API `Tipoventa` (por ejemplo `PYJ`), normalizado a mayúsculas. Sin lista de códigos predefinidos, admite cualquier valor nuevo y Excel opcionalmente.
+- El dashboard agrega un gráfico horizontal **Ventas en dólares por tipo de venta** con los tipos realmente recibidos, sumando FA + DC y restando DE por código, siguiendo los filtros existentes y los permisos de local/compañía. Los registros sin `Tipoventa` figuran como `SIN TIPO DE VENTA`.
+- Al sincronizar una API que no envía `Tipoventa` para una clave ya guardada, el código existente se conserva. No se eliminan movimientos o filtros anteriores.
+- Los campos técnicos `fa_sales`/`fa_units` se mantienen por compatibilidad con el frontend y otras métricas, pero su contenido incorpora FA + DC. No cambian los horarios ni los endpoints.

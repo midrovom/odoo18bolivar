@@ -37,11 +37,11 @@ class AnalyticsSalesGoal(models.Model):
     annual_net_sales = fields.Monetary(
         string='Meta anual de ventas netas', currency_field='currency_id',
         compute='_compute_annual_sales', readonly=True,
-        help='Ventas netas reales del año elegido: total FA menos total DE, '
+        help='Ventas netas reales del año elegido: total FA + DC menos total DE, '
              'sumado para todos los nlocal del establecimiento seleccionado. '
              'Si no se selecciona establecimiento, comprende la compañía.')
     annual_fa_sales = fields.Monetary(
-        string='Facturado FA del año', currency_field='currency_id',
+        string='Facturado FA + DC del año', currency_field='currency_id',
         compute='_compute_annual_sales', readonly=True)
     annual_de_sales = fields.Monetary(
         string='Devuelto DE del año', currency_field='currency_id',
@@ -203,7 +203,7 @@ class AnalyticsSalesGoal(models.Model):
     @api.depends('year', 'company_id', 'establishment_id',
                  'establishment_id.local_ids')
     def _compute_annual_sales(self):
-        """Suma FA-DE del año/compañía/nlocal, con la misma prioridad de origen del dashboard.
+        """Suma FA+DC-DE del año/compañía/nlocal, con la misma prioridad de origen del dashboard.
 
         Sin `store=True`: no persistimos un acumulado que se desactualizaría
         cuando una API corrige importes, agrega movimientos o anula una línea.
@@ -226,7 +226,7 @@ class AnalyticsSalesGoal(models.Model):
                 domain = [
                     ('company_id', '=', rec.company_id.id),
                     ('source_kind', '=', source),
-                    ('document_type', 'in', ['FA', 'DE']),
+                    ('document_type', 'in', ['FA', 'DC', 'DE']),
                     ('date', '>=', '%04d-01-01' % rec.year),
                     ('date', '<=', '%04d-12-31' % rec.year),
                 ]
@@ -235,7 +235,7 @@ class AnalyticsSalesGoal(models.Model):
                 for row in move_model.read_group(
                         domain, ['document_type', 'total_net:sum'],
                         ['document_type'], lazy=False):
-                    if row['document_type'] == 'FA':
+                    if row['document_type'] in ('FA', 'DC'):
                         fa += row['total_net'] or 0.0
                     elif row['document_type'] == 'DE':
                         de += row['total_net'] or 0.0
@@ -295,7 +295,7 @@ class AnalyticsSalesGoal(models.Model):
         rows = moves.read_group([
             ('company_id', '=', self.company_id.id),
             ('source_kind', '=', source),
-            ('document_type', 'in', ['FA', 'DE']),
+            ('document_type', 'in', ['FA', 'DC', 'DE']),
             ('date', '>=', '%04d-01-01' % self.year),
             ('date', '<=', '%04d-12-31' % self.year),
             ('local_id', 'in', local_ids),
@@ -334,7 +334,7 @@ class AnalyticsSalesGoal(models.Model):
             '<col style="width:150px"/><col style="width:150px"/><col style="width:160px"/>'
             '<col style="width:170px"/></colgroup>',
             '<thead><tr><th>Establecimiento</th><th>Locales</th><th>Vendedores</th>',
-            '<th>Facturado FA</th><th>Devuelto DE</th><th>Ventas netas anuales</th>',
+            '<th>Facturado FA + DC</th><th>Devuelto DE</th><th>Ventas netas anuales</th>',
             '<th>Meta anual distribuida</th></tr></thead><tbody>',
         ]
         fa_sum = de_sum = base_sum = 0.0
@@ -381,7 +381,7 @@ class AnalyticsSalesGoal(models.Model):
                 '<col style="width:185px"/><col style="width:135px"/></colgroup>',
                 '<thead><tr class="table-primary"><th colspan="6" scope="colgroup">%s</th></tr>'
                 '<tr><th>Mes</th><th>Meta mensual asignada</th>'
-                '<th>Facturado FA</th><th>Devuelto DE</th>'
+                '<th>Facturado FA + DC</th><th>Devuelto DE</th>'
                 '<th>Ventas netas</th><th>Cumplimiento</th></tr></thead><tbody>' % escape(group_title),
             ])
             for month in breakdown['months']:
@@ -421,7 +421,7 @@ class AnalyticsSalesGoal(models.Model):
                 '<col style="width:150px"/><col style="width:150px"/></colgroup>',
                 '<thead><tr class="table-primary"><th colspan="6" scope="colgroup">%s</th></tr>'
                 '<tr><th>Vendedor</th><th>Meta mensual asignada</th>'
-                '<th>Facturado FA</th><th>Devuelto DE</th>'
+                '<th>Facturado FA + DC</th><th>Devuelto DE</th>'
                 '<th>Ventas netas</th><th>Cumplimiento</th></tr></thead><tbody>' % escape(group_title),
             ])
             for month in breakdown['months']:
@@ -479,7 +479,7 @@ class AnalyticsSalesGoal(models.Model):
             for label, locals_in_group in selections:
                 local_names = {loc.id: loc.name for loc in locals_in_group}
                 rows = [r for r in grouped if r['local_id'] in local_names]
-                fa = sum(abs(float(r['total_net'] or 0)) for r in rows if r['document_type'] == 'FA')
+                fa = sum(abs(float(r['total_net'] or 0)) for r in rows if r['document_type'] in ('FA', 'DC'))
                 de = sum(abs(float(r['total_net'] or 0)) for r in rows if r['document_type'] == 'DE')
                 bd = build_monthly_goals(local_names, rows, fa - de,
                                          monthly_targets=monthly_targets)

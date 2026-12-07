@@ -170,17 +170,17 @@ class AnalyticsSalesDashboard extends Component {
         const goal = this.goalProgress;
         const list = [
             {key:'goal_target', label:'Meta', val:goal.available ? this.money(goal.target) : 'Sin meta', detail:goal.available ? 'Metas mensuales definidas en Administración.' : 'Sin meta disponible para esta consulta', accent:'mint'},
-            {key:'invoices', label:'Facturas FA únicas', val:this.num(m.invoices), detail:'Sin duplicar líneas de factura', accent:'violet'},
-            {key:'fa_sales', label:'Facturado FA', val:this.money(m.fa_sales), detail:'Importe de venta antes de devoluciones', accent:'sky'},
+            {key:'invoices', label:'Documentos FA/DC únicos', val:this.num(m.invoices), detail:'Sin duplicar líneas de factura', accent:'violet'},
+            {key:'fa_sales', label:'Facturado FA + DC', val:this.money(m.fa_sales), detail:'Importe de venta antes de devoluciones', accent:'sky'},
             {key:'de_sales', label:'Devuelto DE', val:this.money(m.de_sales), detail:'Importe de notas de devolución', accent:'pink'},
-            {key:'sales', label:'Venta neta', val:this.money(m.sales), detail:'Facturado FA menos devuelto DE', accent:'mint'},
-            {key:'units', label:'Unidades netas', val:this.num(m.units), detail:'Unidades FA − unidades DE', accent:'sky'},
-            {key:'ticket', label:'Ticket promedio FA', val:this.money(m.ticket), detail:'Facturado FA / facturas únicas', accent:'amber'},
-            {key:'fa_units', label:'Unidades FA', val:this.num(m.fa_units), detail:'Antes de devoluciones', accent:'sky'},
+            {key:'sales', label:'Venta neta', val:this.money(m.sales), detail:'Facturado FA + DC menos devuelto DE', accent:'mint'},
+            {key:'units', label:'Unidades netas', val:this.num(m.units), detail:'Unidades FA + DC − unidades DE', accent:'sky'},
+            {key:'ticket', label:'Ticket promedio FA/DC', val:this.money(m.ticket), detail:'Facturado FA + DC / documentos únicos', accent:'amber'},
+            {key:'fa_units', label:'Unidades FA + DC', val:this.num(m.fa_units), detail:'Antes de devoluciones', accent:'sky'},
             {key:'de_units', label:'Unidades DE', val:this.num(m.de_units), detail:'Unidades devueltas', accent:'pink'},
-            {key:'units_per_invoice', label:'Unidades por factura', val:this.num(m.units_per_invoice), detail:'Unidades FA / facturas FA', accent:'violet'},
+            {key:'units_per_invoice', label:'Unidades por factura', val:this.num(m.units_per_invoice), detail:'Unidades FA + DC / documentos FA/DC', accent:'violet'},
             {key:'credit_notes', label:'Notas DE únicas', val:this.num(m.credit_notes), detail:this.money(m.de_sales)+' en devoluciones', accent:'pink'},
-            {key:'return_rate', label:'Tasa devolución (valor)', val:this.pct(m.return_rate), detail:'DE / ventas brutas FA', accent:'pink'},
+            {key:'return_rate', label:'Tasa devolución (valor)', val:this.pct(m.return_rate), detail:'DE / ventas brutas FA + DC', accent:'pink'},
         ];
         // Misma meta guardada en Administración -> Metas; para un local se
         // muestra expresamente el APORTE a la meta de su establecimiento.
@@ -318,6 +318,13 @@ class AnalyticsSalesDashboard extends Component {
         if (!(topValue > 0) || !(value > 0)) return '0%';
         return Math.min(100, Math.max(0, 100 * value / topValue)).toFixed(2) + '%';
     }
+    get saleTypes() {
+        return this.hasData ? (this.state.data.rankings.sale_types || []) : [];
+    }
+    saleTypeBarWidth(value) {
+        const max = Math.max(0, ...this.saleTypes.map(row => Math.abs(row.sales || 0)));
+        return max > 0 ? `${Math.min(100, 100 * Math.abs(value || 0) / max).toFixed(2)}%` : '0%';
+    }
     get salesLines() { return this.top('lines', 8); }
     get salesBrands() { return this.top('brands', 7); }
     get salesSellers() { return this.top('sellers', 5); }
@@ -428,21 +435,21 @@ class AnalyticsSalesDashboard extends Component {
         if (ret.length) items.push({kind:'warn', label:'Revisar devoluciones', title:this.isStore ? 'Tu local · ' + this.selectedLocalName : ret[0].name,
             detail:`${this.money(ret[0].de_sales)} en notas DE; verificar motivos y fechas originales.`});
         if (sellers.length) items.push({kind:'good',label:'Productividad comercial',title:sellers[0].name,
-            detail:`${this.num(sellers[0].invoices)} facturas FA · ${this.money(sellers[0].sales)} en ventas netas.`});
+            detail:`${this.num(sellers[0].invoices)} documentos FA/DC · ${this.money(sellers[0].sales)} en ventas netas.`});
         if (this.isAdmin && this.hasCompleteCosts) {
             const best = this.top('stores', 1, 'profit')[0];
             if (best) items.push({kind:'good',label:'Utilidad del local',title:best.name,
                 detail:`${this.money(best.profit)} de utilidad bruta en el filtro actual.`});
         } else {
             items.push({kind:'',label:'Calidad de facturación',title:`${this.num(m.invoices)} facturas únicas`,
-                detail:`${this.num(m.credit_notes)} notas DE · ${this.pct(m.return_rate)} del importe FA. Una factura con varios SKU cuenta una vez.`});
+                detail:`${this.num(m.credit_notes)} notas DE · ${this.pct(m.return_rate)} del importe FA + DC. Una factura con varios SKU cuenta una vez.`});
         }
         return items;
     }
     get breakdown() {
         if (!this.hasData) return [];
         const m = this.state.data.metrics;
-        return [{label:'Facturación FA', value:m.fa_sales, accent:'mint'},
+        return [{label:'Facturación FA + DC', value:m.fa_sales, accent:'mint'},
                 {label:'Devoluciones DE', value:m.de_sales, accent:'pink'},
                 {label:'Venta neta',value:m.sales,accent:'violet'}];
     }
@@ -473,10 +480,10 @@ class AnalyticsSalesDashboard extends Component {
     onCloseGuide() { this.state.guideOpen = false; }
     onExport() {
         if (!this.hasData) return;
-        const heads = ['Grupo','Nombre','Facturas FA','Unidades FA','Unidades DE','Unidades netas','Venta FA','Devoluciones DE','Venta neta','Ticket FA','Unidades por factura'];
+        const heads = ['Grupo','Nombre','Documentos FA/DC','Unidades FA + DC','Unidades DE','Unidades netas','Venta FA + DC','Devoluciones DE','Venta neta','Ticket FA/DC','Unidades por factura'];
         if (this.isAdmin) heads.push('Costo neto','Utilidad','Margen %');
         const output = [heads];
-        for (const kind of ['stores','lines','brands','sellers','products']) {
+        for (const kind of ['stores','lines','brands','sellers','products','sale_types']) {
             for (const item of (this.state.data.rankings[kind] || [])) {
                 const rec = [kind,item.name,item.invoices,item.fa_units,item.de_units,item.units,item.fa_sales,item.de_sales,item.sales,item.ticket,item.units_per_invoice];
                 if (this.isAdmin) rec.push(item.cost,item.profit,item.margin);

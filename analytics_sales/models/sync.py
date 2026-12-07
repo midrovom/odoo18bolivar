@@ -327,8 +327,8 @@ class AnalyticsSalesSync(models.AbstractModel):
             raise ValidationError(_('Fila %s: no es objeto JSON.') % index)
         m = _keyify(original)
         kind = str(_pick(m, 'tipo', 'tipofactura', 'document_type', 'type') or '').strip().upper()
-        if kind not in ('FA', 'DE'):
-            raise ValidationError(_('Fila %s: tipo no es FA o DE.') % index)
+        if kind not in ('FA', 'DC', 'DE'):
+            raise ValidationError(_('Fila %s: tipo no es FA, DC o DE.') % index)
         nlocal = str(_pick(m, 'nlocal') or '').strip()
         if not nlocal:
             raise ValidationError(_('Fila %s: nlocal es obligatorio; no se permite usar bodega o localidad como sustituto.') % index)
@@ -373,6 +373,8 @@ class AnalyticsSalesSync(models.AbstractModel):
         seller = str(_pick(m, 'vendedor', 'seller', 'nombrevendedor') or '').strip() or 'NO IDENTIFICADO'
         line_name = str(_pick(m, 'linea', 'line', 'linea_producto', 'categoria') or '').strip().upper() or 'SIN LÍNEA'
         brand = str(_pick(m, 'marca', 'brand') or '').strip() or 'SIN MARCA'
+        # Tipoventa llega como texto libre de la API (ej. PYJ); no se queman códigos.
+        sale_type = str(_pick(m, 'tipoventa', 'tipo_venta', 'sale_type') or '').strip().upper()
         raw_model = _pick(m, 'modelo')
         modelo = str(raw_model).strip() if raw_model is not None and raw_model is not False else ''
         # Un elemento debe desaparecer del dashboard solamente si el ERP informa
@@ -397,6 +399,7 @@ class AnalyticsSalesSync(models.AbstractModel):
             'seller': seller,
             'seller_code': str(_pick(m, 'codvendedor', 'seller_code') or '').strip(),
             'line_name': line_name,
+            'sale_type': sale_type or False,
             'brand': brand,
             'sku': sku,
             'modelo': modelo or False,
@@ -519,7 +522,7 @@ class AnalyticsSalesSync(models.AbstractModel):
                 return v or ''
             return (local,) + tuple(item(k) for k in (
                 'document_type', 'document_number', 'date', 'seller', 'seller_code',
-                'line_name', 'brand', 'sku', 'product_name', 'invoice_display',
+                'line_name', 'brand', 'sale_type', 'sku', 'product_name', 'invoice_display',
                 'quantity', 'total_net', 'total_cost', 'cost_known', 'active'))
 
         if mode == 'merge':
@@ -603,8 +606,8 @@ class AnalyticsSalesSync(models.AbstractModel):
                         continue  # Preserve existing stable IDs when sheet omits them.
                     # Un corte sin modelo no debe borrar el dato que ya entregó otra API.
                     # No se modifica la identidad de la línea ni su clave por añadir el modelo.
-                    if key == 'modelo' and not value:
-                        continue
+                    if key in ('modelo', 'sale_type') and not value:
+                        continue  # Una API sin Tipoventa no borra el dato de otra API.
                     before = prior[key]
                     if key in ('company_id', 'local_id') and before:
                         before = before.id

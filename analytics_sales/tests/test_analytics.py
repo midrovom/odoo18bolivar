@@ -129,6 +129,35 @@ class TestAnalyticsSalesDashboard(TransactionCase):
         with self.assertRaises(AccessError):
             action.with_user(self.user_store).with_company(self.company).run()
 
+    def test_tipoventa_usd_graph_obeys_store_scope_and_line_filter(self):
+        """Graph must never aggregate Tipoventa from unauthorized stores."""
+        move = self.env['analytics.sales.move'].sudo()
+        common = {
+            'company_id': self.company.id, 'source_kind': 'historico',
+            'date': '2026-11-15', 'line_name': 'CELULARES',
+            'sku': 'SKU-PYJ', 'product_name': 'Celular prueba',
+            'quantity': 1, 'sale_type': 'PYJ',
+        }
+        move.create(dict(common, source_key='PYJ-TIENDA-A-DC',
+                         local_id=self.shop_a.id, document_type='DC',
+                         document_number='DC-A', total_net=40))
+        move.create(dict(common, source_key='PYJ-TIENDA-A-DE',
+                         local_id=self.shop_a.id, document_type='DE',
+                         document_number='DE-A', total_net=5))
+        move.create(dict(common, source_key='PYJ-TIENDA-B-DC',
+                         local_id=self.shop_b.id, document_type='DC',
+                         document_number='DC-B', total_net=999))
+        filters = {'scope': 'all', 'date_from': '2026-11-01',
+                   'date_to': '2026-11-30', 'line': 'CELULARES'}
+        admin = self.env['analytics.sales.dashboard'].get_dashboard(filters)
+        store = self.env['analytics.sales.dashboard'].with_user(self.user_store).get_dashboard(filters)
+        admin_pyj = {r['name']: r for r in admin['rankings']['sale_types']}['PYJ']
+        store_pyj = {r['name']: r for r in store['rankings']['sale_types']}['PYJ']
+        self.assertEqual(admin_pyj['sales'], 1034)
+        self.assertEqual(store_pyj['sales'], 35)
+        self.assertEqual(store['metrics']['sales'], 35)
+        self.assertNotIn('cost', store_pyj)
+
     def test_store_scope_unique_invoices_no_costs(self):
         dashboard = self.env['analytics.sales.dashboard'].with_user(self.user_store).with_company(self.company)
         d = dashboard.get_dashboard({'date_from': '2026-11-01', 'date_to': '2026-11-30'})
