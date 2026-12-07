@@ -182,7 +182,7 @@
         </article>
       </section>
       <section class="as-metrics" aria-label="Indicadores principales">
-        <t t-foreach="cards" t-as="k" t-key="k.key"><article t-att-class="'as-card accent-' + k.accent"><div class="as-card-title"><span t-esc="k.label"/><span class="as-card-icon" t-esc="k.key === 'sales' ? '↗' : (k.key === 'fa_only_invoices' || k.key === 'dc_invoices') ? '▤' : k.key === 'credit_notes' ? '↩' : '◇'"/></div><strong class="as-card-value" t-esc="k.val"/><small t-esc="k.detail"/></article></t>
+        <t t-foreach="cards" t-as="k" t-key="k.key"><article t-att-class="'as-card accent-' + k.accent"><div class="as-card-title"><span t-esc="k.label"/><span class="as-card-icon" t-esc="k.key === 'sales' ? '↗' : (k.key === 'fa_only_invoices' || k.key === 'dc_invoices') ? '▤' : k.key === 'credit_notes' ? '↩' : '◇'"/></div><strong class="as-card-value" t-esc="k.val"/><small t-if="k.detail" t-esc="k.detail"/></article></t>
       </section>
       <div class="as-grid-main as-section">
         <article class="as-panel"><div class="as-panel-head"><div><h2>Evolución de ventas netas</h2><p>Ventas FA y DC y devoluciones DE, según período y filtros.</p></div><span class="as-tag">USD</span></div>

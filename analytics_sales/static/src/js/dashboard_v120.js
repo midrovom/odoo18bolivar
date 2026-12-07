@@ -170,11 +170,11 @@ class AnalyticsSalesDashboard extends Component {
         const goal = this.goalProgress;
         const list = [
             {key:'goal_target', label:'Meta', val:goal.available ? this.money(goal.target) : 'Sin meta', detail:goal.available ? 'Metas mensuales definidas en Administración.' : 'Sin meta disponible para esta consulta', accent:'mint'},
-            {key:'fa_only_invoices', label:'Facturas FA únicas', val:this.num(m.fa_only_invoices), detail:'Solo documentos FA, sin duplicar líneas', accent:'violet'},
-            {key:'fa_only_sales', label:'Facturado FA', val:this.money(m.fa_only_sales), detail:'Exclusivamente ventas de tipo FA', accent:'sky'},
+            {key:'fa_only_invoices', label:'Facturas FA únicas', val:this.num(m.fa_only_invoices), detail:'', accent:'violet'},
+            {key:'fa_only_sales', label:'Facturado FA', val:this.money(m.fa_only_sales), detail:'', accent:'sky'},
             {key:'de_sales', label:'Devuelto DE', val:this.money(m.de_sales), detail:'Importe de notas de devolución', accent:'pink'},
-            {key:'dc_invoices', label:'Facturas DC únicas', val:this.num(m.dc_invoices), detail:'Solo documentos DC, sin duplicar líneas', accent:'violet'},
-            {key:'dc_sales', label:'Facturado DC', val:this.money(m.dc_sales), detail:'Exclusivamente ventas de tipo DC', accent:'sky'},
+            {key:'dc_invoices', label:'Facturas DC únicas', val:this.num(m.dc_invoices), detail:'', accent:'violet'},
+            {key:'dc_sales', label:'Facturado DC', val:this.money(m.dc_sales), detail:'', accent:'sky'},
             {key:'sales', label:'Venta neta', val:this.money(m.sales), detail:'Ventas FA y DC menos devoluciones DE', accent:'mint'},
             {key:'units', label:'Unidades netas', val:this.num(m.units), detail:'Unidades FA y DC menos unidades DE', accent:'sky'},
             {key:'ticket', label:'Ticket promedio FA + DC', val:this.money(m.ticket), detail:'Ventas FA y DC / documentos únicos', accent:'amber'},
