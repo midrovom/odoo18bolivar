@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_multi_stock" model="ir.ui.view">
+        <field name="name">res.config.settings.website.multi.stock.warehouse</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="website_sale_stock.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@id='website_warehouse_setting']" position="after">
+                <div class="row mt16" id="website_multi_stock_warehouse_setting"
+                     groups="stock.group_stock_multi_warehouses">
+                    <label for="website_multi_stock_warehouse_ids" class="col-lg-3 o_light_label"/>
+                    <div class="col-lg-9">
+                        <field name="website_multi_stock_warehouse_ids" widget="many2many_tags"
+                               options="{'no_create': True, 'no_open': True}"
+                               placeholder="Seleccionar almacenes..."/>
+                        <div class="text-muted">
+                            Suma las existencias libres de los almacenes seleccionados.
+                            Si está vacío, se usa la configuración nativa.
+                        </div>
+                        <div class="text-muted">
+                            El campo Almacén original sigue definiendo el despacho.
+                            No se generan transferencias entre bodegas automáticamente.
+                        </div>
+                    </div>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>
