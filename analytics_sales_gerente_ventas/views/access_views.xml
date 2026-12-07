@@ -5,7 +5,7 @@
         <field name="model">analytics.sales.user.access</field>
         <field name="inherit_id" ref="analytics_sales.view_analytics_sales_user_access_form"/>
         <field name="arch" type="xml">
-            <xpath expr="//group[@string='Locales autorizados (campo nlocal del ERP)']/div" position="replace">
+            <xpath expr="//field[@name='local_ids']/following-sibling::div[1]" position="replace">
                 <div class="text-muted">Tienda, Supervisor y Gerente de ventas solo pueden consultar sus nlocal autorizados. Administrador puede consultar toda la compañía.</div>
             </xpath>
         </field>

@@ -28,3 +28,9 @@ No asignar adicionalmente `Analytics Sales / Administrador` al mismo usuario.
 
 Incluye tests de Odoo que comprueban el alcance por local, costos/rentabilidad y prohibición de accesos de administración.
 La prueba funcional debe realizarse en una instancia real de Odoo 18.
+
+
+## Corrección 18.0.1.0.1
+
+- Compatible con herencia de vistas en Odoo 18: la extensión del formulario de Usuarios y permisos se ancla al campo técnico `local_ids` en lugar del atributo traducible `string`.
+- Sin modificaciones a las reglas de alcance, rentabilidad o configuración del módulo principal.
