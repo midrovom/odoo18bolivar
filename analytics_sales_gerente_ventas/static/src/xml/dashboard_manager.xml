@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="analytics_sales_gerente_ventas.Dashboard" t-inherit="analytics_sales.Dashboard" t-inherit-mode="extension" owl="1">
+        <xpath expr="//div[@class='as-role-banner']/span[@t-else='']" position="before">
+            <span t-elif="isSalesManager">◈ <strong>Gerente de ventas:</strong> ventas, costos y rentabilidad de los locales nlocal asignados. Acceso de consulta.</span>
+        </xpath>
+        <xpath expr="//article[@t-if='isAdmin']" position="attributes">
+            <attribute name="t-if">canSeeProfit</attribute>
+        </xpath>
+        <xpath expr="//th[@t-if='isAdmin']" position="attributes">
+            <attribute name="t-if">canSeeProfit</attribute>
+        </xpath>
+        <xpath expr="//td[@t-if='isAdmin']" position="attributes">
+            <attribute name="t-if">canSeeProfit</attribute>
+        </xpath>
+        <xpath expr="//t[@t-esc=&quot;isAdmin ? 'Administración' : isSupervisor ? 'Supervisión' : 'Tu tienda'&quot;]" position="attributes">
+            <attribute name="t-esc">isAdmin ? 'Administración' : isSalesManager ? 'Gerente de ventas' : isSupervisor ? 'Supervisión' : 'Tu tienda'</attribute>
+        </xpath>
+        <xpath expr="//span[@t-esc=&quot;isStore ? 'Solo autorizado' : isAdmin ? 'Gerencia' : 'Supervisión'&quot;]" position="attributes">
+            <attribute name="t-esc">isStore ? 'Solo autorizado' : canSeeProfit ? 'Gerencia' : 'Supervisión'</attribute>
+        </xpath>
+        <xpath expr="//td[contains(., 'Exclusivo Administrador. Depende de costos disponibles y completos.')]" position="replace">
+            <td>Disponible para Administrador y Gerente de ventas, según los locales autorizados y la integridad de costos.</td>
+        </xpath>
+    </t>
+</templates>

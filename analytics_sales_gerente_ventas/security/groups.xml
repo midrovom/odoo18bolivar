@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="group_analytics_sales_gerente_ventas" model="res.groups">
+        <field name="name">Gerente de ventas</field>
+        <field name="category_id" ref="analytics_sales.module_category_analytics_sales"/>
+    </record>
+</odoo>

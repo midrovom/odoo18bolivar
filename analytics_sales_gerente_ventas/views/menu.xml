@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="analytics_sales.menu_analytics_sales_root" model="ir.ui.menu">
+        <field name="groups_id" eval="[(4, ref('analytics_sales_gerente_ventas.group_analytics_sales_gerente_ventas'))]"/>
+    </record>
+</odoo>
