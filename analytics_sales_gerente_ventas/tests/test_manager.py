@@ -101,3 +101,83 @@ class TestGerenteVentas(TransactionCase):
         result = self._dashboard()
         self.assertEqual(result['role'], 'supervisor')
         self.assertNotIn('profit', result['metrics'])
+
+    def test_bidirectional_establishments_and_standalone_locals(self):
+        """Establishments accelerate selection without requiring a link for every local."""
+        establishment = self.env['analytics.sales.establishment'].create({
+            'name': 'ESTABLECIMIENTO TEST GERENTE', 'company_id': self.company.id,
+            'local_ids': [(6, 0, [self.local_one.id, self.local_two.id])],
+        })
+        standalone = self.env['analytics.sales.local'].create({
+            'name': 'LOCAL SIN ESTABLECIMIENTO GERENTE', 'company_id': self.company.id,
+        })
+
+        # Choosing local_ids must show their establishment, without expanding
+        # the permission to the establishment's other locations.
+        self.profile.write({'local_ids': [(6, 0, [self.local_one.id, standalone.id])]})
+        self.assertEqual(self.profile.establishment_ids.ids, establishment.ids)
+        self.assertEqual(set(self.profile.local_ids.ids), {self.local_one.id, standalone.id})
+        self.assertEqual(self._dashboard()['metrics']['sales'], 250)
+
+        # Choosing the establishment is an explicit request for all its locals;
+        # the standalone local remains assigned.
+        self.profile.write({'establishment_ids': [(6, 0, establishment.ids)]})
+        self.assertEqual(set(self.profile.local_ids.ids),
+                         {self.local_one.id, self.local_two.id, standalone.id})
+        self.assertEqual(self._dashboard()['metrics']['sales'], 10249)
+
+        # Removing an establishment must not remove a standalone local.
+        self.profile.write({'establishment_ids': [(5, 0, 0)]})
+        self.assertFalse(self.profile.establishment_ids)
+        self.assertEqual(self.profile.local_ids.ids, standalone.ids)
+
+        # A manager can also be assigned solely to an ungrouped local.
+        self.profile.write({'local_ids': [(6, 0, [standalone.id])]})
+        self.assertEqual(self.profile.local_ids.ids, standalone.ids)
+        self.assertFalse(self.profile.establishment_ids)
+
+    def test_onchange_establishment_from_local_and_reverse(self):
+        establishment = self.env['analytics.sales.establishment'].create({
+            'name': 'ESTABLECIMIENTO ONCHANGE', 'company_id': self.company.id,
+            'local_ids': [(6, 0, [self.local_one.id, self.local_two.id])],
+        })
+        standalone = self.env['analytics.sales.local'].create({
+            'name': 'LOCAL SUELTO ONCHANGE', 'company_id': self.company.id,
+        })
+        form_record = self.env['analytics.sales.user.access'].new({
+            'company_id': self.company.id,
+            'role': 'gerente_ventas',
+            'local_ids': [(6, 0, [self.local_one.id, standalone.id])],
+        })
+        form_record._onchange_local_ids()
+        self.assertEqual(form_record.establishment_ids.ids, establishment.ids)
+        self.assertEqual(set(form_record.local_ids.ids), {self.local_one.id, standalone.id})
+        form_record._onchange_establishment_ids()
+        # A cascade triggered by the previous local selection must not grant
+        # all sibling locales without an explicit establishment selection.
+        self.assertEqual(set(form_record.local_ids.ids),
+                         {self.local_one.id, standalone.id})
+        form_record.establishment_ids = False
+        form_record._onchange_establishment_ids()
+        self.assertEqual(form_record.local_ids.ids, standalone.ids)
+        form_record.establishment_ids = establishment
+        form_record._onchange_establishment_ids()
+        self.assertEqual(set(form_record.local_ids.ids),
+                         {self.local_one.id, self.local_two.id, standalone.id})
+
+    def test_establishment_backfill_does_not_expand_locals(self):
+        establishment = self.env['analytics.sales.establishment'].create({
+            'name': 'ESTABLECIMIENTO BACKFILL', 'company_id': self.company.id,
+            'local_ids': [(6, 0, [self.local_one.id, self.local_two.id])],
+        })
+        # Bypass addon synchronization to reproduce a pre-upgrade profile.
+        self.env.cr.execute(
+            'DELETE FROM analytics_sales_access_establishment_rel WHERE access_id = %s',
+            (self.profile.id,),
+        )
+        self.profile.invalidate_recordset(['establishment_ids'])
+        self.assertFalse(self.profile.establishment_ids)
+        self.env['analytics.sales.user.access']._initialize_establishment_links()
+        self.profile.invalidate_recordset(['establishment_ids'])
+        self.assertEqual(self.profile.establishment_ids.ids, establishment.ids)
+        self.assertEqual(self.profile.local_ids.ids, self.local_one.ids)

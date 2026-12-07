@@ -34,3 +34,11 @@ La prueba funcional debe realizarse en una instancia real de Odoo 18.
 
 - Compatible con herencia de vistas en Odoo 18: la extensión del formulario de Usuarios y permisos se ancla al campo técnico `local_ids` en lugar del atributo traducible `string`.
 - Sin modificaciones a las reglas de alcance, rentabilidad o configuración del módulo principal.
+
+## Novedad 18.0.1.0.2 — Selección por establecimientos y locales
+
+- En el formulario de Usuarios y permisos se agrega **Establecimientos** (selección múltiple) antes de **Locales autorizados**. Solo muestra establecimientos de la compañía del perfil.
+- Seleccionar establecimientos completa sus locales vinculados. Seleccionar locales refleja los establecimientos ya creados. Elegir un local de un establecimiento no autoriza automáticamente sus otras tiendas.
+- Los locales que no pertenezcan a ningún establecimiento se pueden seleccionar, combinar con los anteriores y guardar sin restricciones adicionales.
+- Al actualizar el complemento, los perfiles antiguos reciben automáticamente las referencias informativas de establecimientos de sus locales, sin alterar sus asignaciones.
+- El acceso efectivo del gerente continúa basado exclusivamente en `local_ids`; el nuevo campo no amplía permisos ni modifica el dashboard.

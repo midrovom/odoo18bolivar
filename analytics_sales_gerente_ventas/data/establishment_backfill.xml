@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <function model="analytics.sales.user.access" name="_initialize_establishment_links"/>
+</odoo>
