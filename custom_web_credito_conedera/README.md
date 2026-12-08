@@ -479,3 +479,14 @@ Actualizar el módulo desde Aplicaciones después de reiniciar el servicio Odoo.
 - Se eliminó el botón duplicado en la cabecera del formulario de solicitudes.
 - El único botón inteligente **Actualizar solicitud** abre el mismo asistente para habilitar correcciones de datos, documentos y croquis.
 - Sigue limitado al grupo **Gestionar permisos de actualización del portal de crédito** y a expedientes con usuario de portal asociado.
+
+
+## Versión 18.0.1.8.60 – Validación de RUC contra SRI
+
+- Estructura de RUC ecuatoriano en portal y servidor (sin módulo 11 obsoleto para sociedades).
+- Al salir de los pasos 1 (si documento = RUC) y 2 (RUC del negocio), el portal consulta la existencia del número en el catastro del SRI, mediante el servidor Odoo.
+- Creación y cambio de RUC también se verifican antes de guardar desde backend/ORM/API.
+- La respuesta del servicio distingue registrado, no registrado y sin conexión/servicio no disponible. Cuando no se puede verificar no se afirma que el RUC es falso.
+- Para completar nuevas solicitudes se requiere comunicación del servidor Odoo al dominio `srienlinea.sri.gob.ec`; el servicio externo no es una API pública contractual y su disponibilidad/forma de respuesta puede cambiar.
+- Las solicitudes históricas no se invalidan por cambiar campos distintos al RUC.
+- Se comprueba la existencia, no el estado tributario (activo/suspendido).

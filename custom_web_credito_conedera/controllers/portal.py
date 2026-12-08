@@ -21,6 +21,7 @@ from odoo.addons.custom_web_hr_datos_candidatos.controllers.portal_signup import
 from odoo.exceptions import ValidationError
 from ..models.credit_identity import (
     valid_ecuador_mobile, valid_credit_identity, valid_ecuador_or_foreign_document, valid_ruc_length,
+    check_ruc_in_sri,
 )
 from odoo.http import request
 from werkzeug.exceptions import Forbidden, NotFound
@@ -641,6 +642,20 @@ class ConederaCreditPortal(http.Controller):
             'offline_company_id': company.id,
             'applicant_types': request.env['conedera.credit.applicant.type'].sudo().search([('active', '=', True)], order='sequence, name, id'),
         })
+
+    @http.route('/my/credito/validar-ruc', type='http', auth='user', website=True,
+                methods=['POST'], csrf=True, sitemap=False)
+    def credit_check_sri_ruc(self, ruc=None, **kwargs):
+        """Comprobar existencia real en el SRI antes de avanzar en la ficha.
+
+        El resultado no reemplaza el control server-side en create/write.
+        """
+        status, message = check_ruc_in_sri(_clean(ruc))
+        response = request.make_response(json.dumps({'status': status, 'message': message}),
+                                         headers=[('Content-Type', 'application/json; charset=utf-8'),
+                                                  ('Cache-Control', 'private, no-store'),
+                                                  ('X-Content-Type-Options', 'nosniff')])
+        return response
 
     @http.route('/my/credito/nueva', type='http', auth='user', website=True, methods=['GET'], sitemap=False)
     def new_credit_application(self, **kwargs):
@@ -1339,7 +1354,7 @@ class ConederaCreditPortal(http.Controller):
                 invalid_field_steps.append(2)
 
         if values.get('identification') and not valid_credit_identity(values['identification'], values.get('identification_type')):
-            errors.append(_('El documento del solicitante no corresponde al tipo elegido: cédula ecuatoriana válida (10), RUC numérico (13) o cédula extranjera numérica (10).'))
+            errors.append(_('Documento inválido: para cédula ecuatoriana se comprueba el dígito verificador; para RUC se requieren 13 dígitos numéricos y se confirma su existencia en el SRI; para cédula extranjera se requieren 10 dígitos.'))
         if values.get('spouse_identification') and not valid_ecuador_or_foreign_document(values['spouse_identification']):
             errors.append(_('La identificación del cónyuge debe tener 10 dígitos numéricos.'))
         for field_name, label in (
@@ -1353,7 +1368,7 @@ class ConederaCreditPortal(http.Controller):
                     '(cédula ecuatoriana o documento extranjero).'
                 ) % {'person': label})
         if values.get('business_ruc') and not valid_ruc_length(values['business_ruc']):
-            errors.append(_('El RUC del negocio debe tener exactamente 13 dígitos numéricos.'))
+            errors.append(_('RUC inválido'))
         for phone_name, label in (
             ('phone_fixed', _('Teléfono fijo')),
             ('business_phone', _('Teléfono de la empresa')),

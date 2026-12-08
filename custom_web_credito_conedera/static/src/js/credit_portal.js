@@ -95,6 +95,13 @@
             return false;
         }
 
+        function validRucStructure(value) {
+            // Solo el formato local; el servidor consulta la existencia en el SRI.
+            // No rechazar RUC registrados por algoritmos de verificación antiguos.
+            return /^[0-9]{13}$/.test(value);
+        }
+
+
         var identityType = document.getElementById('credit-identification-type');
         var applicantType = document.getElementById('credit-applicant-type');
         var lockedIdentityType = document.getElementById('credit-identification-type-locked');
@@ -152,9 +159,9 @@
             var message = '';
             if (kind === 'applicant') {
                 valid = valid || (type === 'cedula' ? validCedula(value) :
-                    type === 'ruc' ? /^[0-9]{13}$/.test(value) :
+                    type === 'ruc' ? validRucStructure(value) :
                     type === 'foreign' ? /^[0-9]{10}$/.test(value) : false);
-                message = 'Documento inválido. Cédula ecuatoriana: 10 dígitos y verificador; RUC: 13 dígitos; extranjera: 10 dígitos numéricos.';
+                message = type === 'ruc' ? 'RUC inválido' : 'Documento inválido. Verifique la cédula o identificación extranjera.';
                 input.maxLength = type === 'ruc' ? 13 : 10;
                 input.pattern = type === 'ruc' ? '[0-9]{13}' : '[0-9]{10}';
             } else if (kind === 'spouse' || kind === 'authorized_buyer' || kind === 'authorized_pickup') {
@@ -165,8 +172,8 @@
                     ? 'El documento del cónyuge debe tener 10 dígitos numéricos.'
                     : 'El documento de la persona autorizada debe tener exactamente 10 dígitos numéricos (cédula ecuatoriana o documento extranjero).';
             } else if (kind === 'business_ruc') {
-                valid = valid || /^[0-9]{13}$/.test(value);
-                message = 'El RUC del negocio debe contener exactamente 13 dígitos.';
+                valid = valid || validRucStructure(value);
+                message = 'RUC inválido';
             } else if (kind === 'mobile') {
                 valid = valid || /^[0-9]{10}$/.test(value);
                 message = 'El celular debe tener exactamente 10 dígitos numéricos.';
@@ -729,6 +736,73 @@
 
             window.creditWizardGoto = function (step) { showStep(step, false); };
 
+            // La estructura local no demuestra que el número existe.
+            // Consultar al SRI desde Odoo, nunca directamente desde el navegador.
+            var verifiedRucs = new Map();
+            var sriChecking = false;
+            async function verifyRucField(input) {
+                if (!input || !input.value.trim() || !validRucStructure(input.value.trim())) { return false; }
+                var ruc = input.value.trim();
+                if (verifiedRucs.get(ruc) === true) { return true; }
+                var statusEl = input.parentElement.querySelector('[data-credit-sri-status]');
+                if (!statusEl) {
+                    statusEl = document.createElement('div');
+                    statusEl.dataset.creditSriStatus = '1';
+                    statusEl.setAttribute('role', 'status');
+                    statusEl.className = 'small mt-1';
+                    input.parentElement.appendChild(statusEl);
+                }
+                statusEl.textContent = 'Consultando existencia del RUC en el SRI...';
+                statusEl.classList.remove('text-success', 'text-danger');
+                var result;
+                try {
+                    var token = wizard.querySelector('[name="csrf_token"]');
+                    var body = new URLSearchParams({ruc: ruc, csrf_token: token ? token.value : ''});
+                    var response = await fetch('/my/credito/validar-ruc', {
+                        method: 'POST', body: body, credentials: 'same-origin',
+                        headers: {'Accept': 'application/json'}, cache: 'no-store'
+                    });
+                    if (!response.ok) { throw new Error('Servicio no disponible'); }
+                    result = await response.json();
+                } catch (_error) {
+                    result = {status: 'unavailable', message: 'No se pudo consultar el SRI. Compruebe la conexión e intente nuevamente.'};
+                }
+                if (input.value.trim() !== ruc) { return false; }
+                var ok = result.status === 'valid';
+                statusEl.textContent = result.message || 'No se pudo verificar el RUC.';
+                statusEl.classList.add(ok ? 'text-success' : 'text-danger');
+                input.setCustomValidity(ok ? '' : statusEl.textContent);
+                if (ok) {
+                    verifiedRucs.set(ruc, true);
+                } else {
+                    input.reportValidity();
+                    input.focus();
+                }
+                return ok;
+            }
+            async function verifyRucsForStep(step) {
+                if (sriChecking) { return false; }
+                sriChecking = true;
+                if (nextButton) { nextButton.disabled = true; }
+                try {
+                    var fields = [];
+                    if (step === 1 && identityType && identityType.value === 'ruc') {
+                        fields.push(wizard.querySelector('[name="identification"]'));
+                    }
+                    if (step === 2) { fields.push(wizard.querySelector('[name="business_ruc"]')); }
+                    for (var i = 0; i < fields.length; i++) {
+                        if (fields[i] && !await verifyRucField(fields[i])) {
+                            showStep(step, true);
+                            return false;
+                        }
+                    }
+                    return true;
+                } finally {
+                    sriChecking = false;
+                    if (nextButton) { nextButton.disabled = false; }
+                }
+            }
+
             function validateStep(step) {
                 var panel = panels[step - 1];
                 if (!panel) { return true; }
@@ -746,6 +820,12 @@
                 var fields = panel.querySelectorAll('input, select, textarea');
                 for (var i = 0; i < fields.length; i++) {
                     var field = fields[i];
+                    // Un fallo temporal del SRI deja customValidity activo.
+                    // Revaluar el formato antes de permitir reintentar la consulta.
+                    if (field.dataset.creditId === 'business_ruc' ||
+                        (field.dataset.creditId === 'applicant' && identityType && identityType.value === 'ruc')) {
+                        identityValidation(field);
+                    }
                     if (!field.disabled && !field.checkValidity()) {
                         showStep(step, true);
                         // El input del croquis no se dibuja: el recuadro es
@@ -777,8 +857,10 @@
                 });
             }
             if (nextButton) {
-                nextButton.addEventListener('click', function () {
-                    if (validateStep(currentStep)) { showStep(currentStep + 1, true); }
+                nextButton.addEventListener('click', async function () {
+                    var step = currentStep;
+                    if (!validateStep(step)) { return; }
+                    if (await verifyRucsForStep(step)) { showStep(step + 1, true); }
                 });
             }
             wizard.addEventListener('submit', function (event) {

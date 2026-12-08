@@ -9,7 +9,7 @@ from odoo import api, fields, models, _
 from odoo.exceptions import ValidationError, AccessError, UserError
 from odoo.tools import email_normalize
 
-from .credit_identity import valid_ecuador_mobile, valid_credit_identity, valid_ecuador_or_foreign_document, valid_ruc_length
+from .credit_identity import valid_ecuador_mobile, valid_credit_identity, valid_ecuador_or_foreign_document, valid_ruc_length, check_ruc_in_sri
 
 _logger = logging.getLogger(__name__)
 
@@ -1064,6 +1064,23 @@ class ConederaCreditApplication(models.Model):
                             app.name, app.identification)
         return True
 
+    @staticmethod
+    def _validate_rucs_in_sri(values):
+        """Impedir crear/cambiar RUC no confirmado, también vía ORM/API.
+
+        Se comprueban solo los RUC provistos en este guardado. No volver a
+        consultar el SRI al cambiar otros datos de expedientes históricos.
+        """
+        numbers = set()
+        if values.get('identification_type') == 'ruc' and values.get('identification'):
+            numbers.add(str(values['identification']).strip())
+        if values.get('business_ruc'):
+            numbers.add(str(values['business_ruc']).strip())
+        for ruc in sorted(numbers):
+            status, message = check_ruc_in_sri(ruc)
+            if status != 'valid':
+                raise ValidationError(_('RUC inválido') if status == 'invalid' else message)
+
     @api.model_create_multi
     def create(self, vals_list):
         Stage = self.env['conedera.credit.stage']
@@ -1085,6 +1102,13 @@ class ConederaCreditApplication(models.Model):
                 raise ValidationError(_('Ya tiene una solicitud en trámite para esta empresa. Solo podrá registrar otra cuando la anterior esté aprobada o rechazada.'))
         seen_users = set()
         for vals in vals_list:
+            # Validación de existencia del RUC, además de estructura/formato.
+            # Para persona jurídica, el documento del solicitante es RUC.
+            if vals.get('applicant_type_id'):
+                selected_type = self.env['conedera.credit.applicant.type'].browse(vals['applicant_type_id'])
+                if selected_type.code == 'juridical' and vals.get('identification'):
+                    vals['identification_type'] = 'ruc'
+            self._validate_rucs_in_sri(vals)
             # El backend usa applicant_name como selector Many2one. El campo
             # partner_id queda sincronizado para mantener todas las relaciones.
             if 'applicant_name' in vals:
@@ -1153,6 +1177,22 @@ class ConederaCreditApplication(models.Model):
 
     def write(self, vals):
         self._check_reviewer_values(vals)
+        if {'business_ruc', 'identification', 'identification_type', 'applicant_type_id'} & set(vals):
+            for record in self:
+                updated = {}
+                if 'business_ruc' in vals and vals.get('business_ruc') and vals.get('business_ruc') != record.business_ruc:
+                    updated['business_ruc'] = vals['business_ruc']
+                document_type = vals.get('identification_type', record.identification_type)
+                applicant_type = self.env['conedera.credit.applicant.type'].browse(
+                    vals['applicant_type_id']) if vals.get('applicant_type_id') else record.applicant_type_id
+                if applicant_type.code == 'juridical':
+                    document_type = 'ruc'
+                number = vals.get('identification', record.identification)
+                if document_type == 'ruc' and number and (
+                        number != record.identification or record.identification_type != 'ruc'):
+                    updated['identification_type'] = 'ruc'
+                    updated['identification'] = number
+                self._validate_rucs_in_sri(updated)
         protected_consents = (
             'declaration_accepted', 'prior_commercial_relationship_accepted',
             'electronic_service_accepted', 'credit_bureau_authorized',
@@ -1345,7 +1385,7 @@ class ConederaCreditApplication(models.Model):
             if record.identification and not valid_credit_identity(record.identification.strip(), record.identification_type):
                 raise ValidationError(_('El documento del solicitante no cumple la validación del tipo seleccionado.'))
             if record.business_ruc and not valid_ruc_length(record.business_ruc.strip()):
-                raise ValidationError(_('El RUC del negocio debe tener exactamente 13 dígitos numéricos.'))
+                raise ValidationError(_('RUC inválido'))
             if record.mobile and not valid_ecuador_mobile(record.mobile.strip()):
                 raise ValidationError(_('El celular debe tener exactamente 10 dígitos numéricos.'))
             if record.spouse_identification and not valid_ecuador_or_foreign_document(record.spouse_identification.strip()):
