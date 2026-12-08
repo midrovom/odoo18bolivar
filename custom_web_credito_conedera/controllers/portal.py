@@ -1293,6 +1293,24 @@ class ConederaCreditPortal(http.Controller):
             errors.append(_('Adjunte una imagen del croquis en el paso 5 (PNG, JPG o WEBP).'))
         values['vehicle_ids'] = self._vehicle_commands(post, errors)
         values['declaration_accepted'] = post.get('declaration_accepted') in ('on', '1', 'true', 'yes')
+        electronic_consent_posted = post.get('electronic_service_accepted') in ('on', '1', 'true', 'yes')
+        # La casilla es independiente. No retirar consentimientos históricos
+        # ni exigir retroactivamente una nueva aceptación en solicitudes anteriores.
+        if not application:
+            values['electronic_service_accepted'] = electronic_consent_posted
+        elif electronic_consent_posted:
+            # Registrar una nueva aceptación solo si aún no existía o si se
+            # modificó el correo pactado para citaciones.
+            new_email = (values.get('applicant_email') or '').strip().lower()
+            old_email = (application.electronic_service_email or application.applicant_email or '').strip().lower()
+            if not application.electronic_service_accepted or new_email != old_email:
+                values['electronic_service_accepted'] = True
+                values['electronic_service_email'] = (values.get('applicant_email') or '').strip()
+                values['electronic_service_accepted_at'] = fields.Datetime.now()
+        elif application.electronic_service_accepted and (
+                (values.get('applicant_email') or '').strip().lower() !=
+                (application.electronic_service_email or application.applicant_email or '').strip().lower()):
+            errors.append(_('Debe aceptar expresamente el nuevo correo como domicilio electrónico para citaciones (Art. 55.1 del COGEP).'))
         # Las cinco autorizaciones adicionales pertenecen a versiones anteriores.
         # No las solicitar ni modificarlas: conservar el historial ya aceptado.
         company = application.company_id if application else self._credit_website_company()
@@ -1374,8 +1392,12 @@ class ConederaCreditPortal(http.Controller):
             errors.append(_('Ingrese un correo válido para el propietario o representante.'))
         if not values['declaration_accepted']:
             errors.append(_('Debe aceptar la declaración y autorización general para enviar la solicitud.'))
+        if not application and not values['electronic_service_accepted']:
+            errors.append(_('Debe aceptar expresamente la citación en el domicilio electrónico (Art. 55.1 del COGEP) para enviar la solicitud.'))
         if errors:
-            invalid_terms = not values['declaration_accepted']
+            invalid_terms = (not values['declaration_accepted'] or
+                             (not application and not values['electronic_service_accepted']) or
+                             any('domicilio electrónico' in error.lower() for error in errors))
             if invalid_field_steps:
                 step = min(invalid_field_steps)
             elif any('croquis' in err.lower() or 'ubicación ' in err.lower() for err in errors):

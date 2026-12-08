@@ -326,6 +326,8 @@ class ConederaCreditApplication(models.Model):
     declaration_accepted = fields.Boolean(string='Declaración y autorización general aceptada', required=True, default=False, tracking=True)
     prior_commercial_relationship_accepted = fields.Boolean(string='Acepta cláusula de relación comercial previa', default=False, tracking=True)
     electronic_service_accepted = fields.Boolean(string='Acepta citación telemática (Art. 55.1 COGEP)', default=False, tracking=True)
+    electronic_service_email = fields.Char(string='Domicilio electrónico pactado para citaciones (COGEP 55.1)', readonly=True, copy=False)
+    electronic_service_accepted_at = fields.Datetime(string='Aceptación de domicilio electrónico (COGEP 55.1)', readonly=True, copy=False)
     credit_bureau_authorized = fields.Boolean(string='Autoriza consulta de score en cualquier buró/plataforma autorizada', default=False, tracking=True)
     company_signature_stamp_acknowledged = fields.Boolean(string='Conoce requisito de firma y sello de CONEDERA', default=False, tracking=True)
     additional_financial_documents_accepted = fields.Boolean(string='Acepta entregar declaraciones IVA/renta y certificado bancario', default=False, tracking=True)
@@ -1084,7 +1086,7 @@ class ConederaCreditApplication(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         Stage = self.env['conedera.credit.stage']
-        required_consents = ('declaration_accepted',)
+        required_consents = ('declaration_accepted', 'electronic_service_accepted')
         # Bloqueo por usuario, comprobación por pareja (usuario, empresa).
         # Un cliente puede solicitar crédito en dos empresas distintas, pero
         # solo tener una solicitud pendiente en cada empresa.
@@ -1121,7 +1123,7 @@ class ConederaCreditApplication(models.Model):
                 if not user_id:
                     raise ValidationError(_('La solicitud web requiere una sesión de usuario.'))
                 if not all(vals.get(field) for field in required_consents):
-                    raise ValidationError(_('Para guardar una nueva solicitud debe aceptar la declaración y autorización general.'))
+                    raise ValidationError(_('Para enviar una solicitud nueva debe aceptar la declaración general y la autorización de domicilio electrónico del Art. 55.1 del COGEP.'))
                 vals['credit_origin'] = 'portal'
                 # El contacto NO proviene de un valor enviado por el navegador.
                 vals['partner_id'] = self._credit_partner_record(
@@ -1154,6 +1156,9 @@ class ConederaCreditApplication(models.Model):
             vals['documents_unlocked'] = bool(stage and stage.is_approved)
             if vals.get('declaration_accepted'):
                 vals['declaration_date'] = fields.Datetime.now()
+            if vals.get('electronic_service_accepted') and vals.get('applicant_email'):
+                vals['electronic_service_email'] = vals['applicant_email'].strip()
+                vals['electronic_service_accepted_at'] = fields.Datetime.now()
         records = super().create(vals_list)
         for record in records:
             if record.stage_id:
@@ -1267,6 +1272,10 @@ class ConederaCreditApplication(models.Model):
                     raise ValidationError(_('Solo la etapa Aprobada puede habilitar el ingreso de documentos.'))
         if values.get('declaration_accepted'):
             values.setdefault('declaration_date', fields.Datetime.now())
+        if values.get('electronic_service_accepted') and values.get('applicant_email'):
+            # Refrescar el correo y la fecha solo cuando exista una nueva aceptación expresa.
+            values.setdefault('electronic_service_email', values['applicant_email'].strip())
+            values.setdefault('electronic_service_accepted_at', fields.Datetime.now())
         result = super().write(values)
         if {'signed_application_attachment_ids', 'signed_verification_attachment_ids'}.intersection(values):
             for application in self:

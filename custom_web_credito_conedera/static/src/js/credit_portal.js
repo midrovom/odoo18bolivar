@@ -715,6 +715,28 @@
             }
 
             window.creditWizardGoto = function (step) { showStep(step, false); };
+            // Art. 55.1 COGEP: mostrar el correo concreto pactado para citaciones.
+            var creditEmailInput = wizard.querySelector('[name="applicant_email"]');
+            var electronicEmailPreview = wizard.querySelector('[data-credit-electronic-email]');
+            var electronicConsentCheckbox = wizard.querySelector('[name="electronic_service_accepted"]');
+            function refreshElectronicEmail() {
+                var currentEmail = creditEmailInput ? creditEmailInput.value.trim() : '';
+                if (electronicEmailPreview) {
+                    electronicEmailPreview.textContent = currentEmail || 'Complete su correo electrónico en el paso 1';
+                }
+                if (electronicConsentCheckbox && electronicConsentCheckbox.checked &&
+                    electronicConsentCheckbox.dataset.originalEmail &&
+                    currentEmail.toLowerCase() !== electronicConsentCheckbox.dataset.originalEmail.toLowerCase()) {
+                    // No reutilizar una aceptación anterior para una dirección distinta.
+                    electronicConsentCheckbox.checked = false;
+                }
+            }
+            if (creditEmailInput) {
+                creditEmailInput.addEventListener('input', refreshElectronicEmail);
+                creditEmailInput.addEventListener('change', refreshElectronicEmail);
+            }
+            refreshElectronicEmail();
+
 
             // La estructura local no demuestra que el número existe.
             // Consultar al SRI desde Odoo, nunca directamente desde el navegador.
@@ -844,8 +866,8 @@
                 });
             }
             wizard.addEventListener('submit', function (event) {
-                // Check all six pages, including the single declaration
-                // checkbox on the final page.
+                // Check all six pages, including the independent legal
+                // acceptance checkboxes on the final page.
                 for (var step = 1; step <= panels.length; step++) {
                     if (!validateStep(step)) {
                         event.preventDefault();
