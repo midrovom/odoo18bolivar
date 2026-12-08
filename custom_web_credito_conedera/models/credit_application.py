@@ -1084,11 +1084,7 @@ class ConederaCreditApplication(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         Stage = self.env['conedera.credit.stage']
-        required_consents = (
-            'declaration_accepted', 'prior_commercial_relationship_accepted',
-            'electronic_service_accepted', 'credit_bureau_authorized',
-            'company_signature_stamp_acknowledged', 'additional_financial_documents_accepted',
-        )
+        required_consents = ('declaration_accepted',)
         # Bloqueo por usuario, comprobación por pareja (usuario, empresa).
         # Un cliente puede solicitar crédito en dos empresas distintas, pero
         # solo tener una solicitud pendiente en cada empresa.
@@ -1125,7 +1121,7 @@ class ConederaCreditApplication(models.Model):
                 if not user_id:
                     raise ValidationError(_('La solicitud web requiere una sesión de usuario.'))
                 if not all(vals.get(field) for field in required_consents):
-                    raise ValidationError(_('Para guardar una nueva solicitud debe aceptar la declaración general y todas las condiciones adicionales.'))
+                    raise ValidationError(_('Para guardar una nueva solicitud debe aceptar la declaración y autorización general.'))
                 vals['credit_origin'] = 'portal'
                 # El contacto NO proviene de un valor enviado por el navegador.
                 vals['partner_id'] = self._credit_partner_record(

@@ -347,7 +347,7 @@
             });
         }
 
-        // Vista previa inmediata del croquis en el paso 3 del formulario.
+        // Vista previa inmediata del croquis en el paso 5 del formulario.
         // El archivo se muestra localmente; solo se guarda cuando se envía la solicitud.
         var historySketchFile = document.getElementById('credit-review-sketch-file');
         var historySketchPreview = document.getElementById('credit-review-sketch-preview');
@@ -670,7 +670,7 @@
             });
         }
 
-        // Datos identificativos del paso 3: se reutilizan los del paso 1.
+        // Datos identificativos del paso 5: se reutilizan los del paso 1.
         if (creditForm) {
             [['[name="identification"]', 'credit-sketch-identification'],
              ['[name="applicant_name"]', 'credit-sketch-name']].forEach(function (pair) {
@@ -685,7 +685,7 @@
             });
         }
 
-        // Seis pasos: croquis integrado como paso 3.
+        // Seis pasos: croquis integrado como paso 5.
         // El permiso exclusivo de croquis muestra ese MISMO paso del formulario,
         // y el servidor no permite editar otros apartados con ese permiso.
         var wizard = document.querySelector('form.credit-form[data-credit-wizard="1"]');
@@ -695,10 +695,10 @@
             var panels = Array.from(wizard.querySelectorAll('.credit-step-panel[data-credit-step]'));
             var indicators = Array.from(wizard.querySelectorAll('[data-credit-step-indicator]'));
             if (sketchOnly) {
-                panels = panels.filter(function (panel) { return panel.dataset.creditStep === '3'; });
-                indicators = indicators.filter(function (indicator) { return indicator.dataset.creditStepIndicator === '3'; });
+                panels = panels.filter(function (panel) { return panel.dataset.creditStep === '5'; });
+                indicators = indicators.filter(function (indicator) { return indicator.dataset.creditStepIndicator === '5'; });
                 wizard.querySelectorAll('[data-credit-step-indicator]').forEach(function (indicator) {
-                    if (indicator.dataset.creditStepIndicator !== '3') { indicator.style.display = 'none'; }
+                    if (indicator.dataset.creditStepIndicator !== '5') { indicator.style.display = 'none'; }
                 });
                 var progressText = wizard.querySelector('.credit-wizard-progress p');
                 if (progressText) { progressText.textContent = 'Corrección autorizada: complete únicamente ubicación y croquis.'; }
@@ -864,8 +864,8 @@
                 });
             }
             wizard.addEventListener('submit', function (event) {
-                // Check all pages, including the declaration and ALL the
-                // additional consent checkboxes on the final page.
+                // Check all six pages, including the single declaration
+                // checkbox on the final page.
                 for (var step = 1; step <= panels.length; step++) {
                     if (!validateStep(step)) {
                         event.preventDefault();

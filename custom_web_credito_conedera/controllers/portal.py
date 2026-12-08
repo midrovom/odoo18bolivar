@@ -62,7 +62,7 @@ PORTAL_REQUIRED_BUSINESS = (
     ('representative_email', 'Correo del representante legal'),
     ('activity_start_date', 'Fecha de inicio de actividades'),
     ('business_local_type', 'Tipo de local'),
-    ('monthly_sales', 'Ventas mensuales'),
+    ('monthly_sales', 'Promedio Ventas Mensuales'),
     ('social_capital', 'Capital social'),
     ('invoice_email', 'Correo para facturas'),
     ('assets_amount', 'Activos'),
@@ -1134,7 +1134,7 @@ class ConederaCreditPortal(http.Controller):
         if errors:
             form_values = self._application_to_form(application)
             form_values.update({name: post.get(name, '') for name in LOCATION_CLIENT_FIELDS})
-            return self._render_application_form(form_values, errors, start_step=3,
+            return self._render_application_form(form_values, errors, start_step=5,
                                                  application=application, sketch_only=True)
         try:
             with request.env.cr.savepoint():
@@ -1153,7 +1153,7 @@ class ConederaCreditPortal(http.Controller):
                 application.sudo().message_post(body=_('El solicitante actualizó la ubicación y el croquis desde el formulario integrado.'))
         except (ValidationError, ValueError) as exc:
             return self._render_application_form(self._application_to_form(application), [str(exc)],
-                                                 start_step=3, application=application, sketch_only=True)
+                                                 start_step=5, application=application, sketch_only=True)
         return request.redirect('/my/credito/%s?updated=1' % application.id)
 
     @http.route('/my/credito/<int:application_id>/editar', type='http', auth='user', website=True, methods=['GET'], sitemap=False)
@@ -1163,7 +1163,7 @@ class ConederaCreditPortal(http.Controller):
             return self._render_application_form(self._application_to_form(application), application=application)
         if self._can_edit_integrated_sketch(application):
             return self._render_application_form(self._application_to_form(application),
-                                                 start_step=3, application=application, sketch_only=True)
+                                                 start_step=5, application=application, sketch_only=True)
         raise Forbidden(_('No tiene permiso para modificar esta solicitud o ya tiene una decisión registrada.'))
 
     @http.route('/my/credito/<int:application_id>/actualizar', type='http', auth='user', website=True, methods=['POST'], sitemap=False)
@@ -1273,7 +1273,7 @@ class ConederaCreditPortal(http.Controller):
         if housing_code and not housing_record:
             errors.append(_('Seleccione un tipo de vivienda válido.'))
         values['housing_type_id'] = housing_record.id or False
-        # Paso 3: ubicación y croquis integrados, persistidos en la misma solicitud.
+        # Paso 5: ubicación y croquis integrados, persistidos en la misma solicitud.
         for field_name in LOCATION_CLIENT_FIELDS:
             value = _clean(post.get(field_name))
             if len(value) > (500 if field_name == 'verification_reference' else 280):
@@ -1290,18 +1290,11 @@ class ConederaCreditPortal(http.Controller):
             values['verification_sketch'] = sketch
             values['verification_sketch_filename'] = sketch_filename
         elif not (application and application.verification_sketch):
-            errors.append(_('Adjunte una imagen del croquis en el paso 3 (PNG, JPG o WEBP).'))
+            errors.append(_('Adjunte una imagen del croquis en el paso 5 (PNG, JPG o WEBP).'))
         values['vehicle_ids'] = self._vehicle_commands(post, errors)
         values['declaration_accepted'] = post.get('declaration_accepted') in ('on', '1', 'true', 'yes')
-        consent_fields = [
-            ('prior_commercial_relationship_accepted', _('Debe aceptar la cláusula sobre la relación comercial previa y su valor probatorio.')),
-            ('electronic_service_accepted', _('Debe aceptar la cláusula de citación telemática propuesta conforme al Art. 55.1 del COGEP.')),
-            ('credit_bureau_authorized', _('Debe autorizar por separado la consulta de su score e historial crediticio.')),
-            ('company_signature_stamp_acknowledged', _('Debe confirmar que conoce el requisito de firma y sello del representante legal de CONEDERA S.A.')),
-            ('additional_financial_documents_accepted', _('Debe aceptar la entrega de los documentos financieros adicionales solicitados.')),
-        ]
-        for field_name, _message in consent_fields:
-            values[field_name] = post.get(field_name) in ('on', '1', 'true', 'yes')
+        # Las cinco autorizaciones adicionales pertenecen a versiones anteriores.
+        # No las solicitar ni modificarlas: conservar el historial ya aceptado.
         company = application.company_id if application else self._credit_website_company()
         reference_minimums = request.env['conedera.credit.reference.policy'].minimums_for_company(company)
         values['reference_ids'] = self._reference_commands(post, errors, reference_minimums)
@@ -1333,16 +1326,16 @@ class ConederaCreditPortal(http.Controller):
             ], limit=1)
         if relationship not in ('yes', 'no'):
             errors.append(_('Indique si tiene relación de dependencia (Sí / No).'))
-            invalid_field_steps.append(4)
+            invalid_field_steps.append(3)
         if relationship == 'yes':
             if not employer_record:
                 errors.append(_('Seleccione un tipo de empleador válido.'))
-                invalid_field_steps.append(4)
+                invalid_field_steps.append(3)
             values['employment_employer_type_id'] = employer_record.id or False
             for field, label in PORTAL_EMPLOYMENT_FIELDS:
                 if not _clean(post.get(field)):
                     errors.append(_('Actividad en relación de dependencia: complete %(field)s.') % {'field': label})
-                    invalid_field_steps.append(4)
+                    invalid_field_steps.append(3)
         else:
             values['employment_employer_type_id'] = False
             for field, _label in PORTAL_EMPLOYMENT_FIELDS:
@@ -1383,22 +1376,19 @@ class ConederaCreditPortal(http.Controller):
             errors.append(_('Ingrese un correo válido para el propietario o representante.'))
         if not values['declaration_accepted']:
             errors.append(_('Debe aceptar la declaración y autorización general para enviar la solicitud.'))
-        for field_name, message in consent_fields:
-            if not values[field_name]:
-                errors.append(message)
         if errors:
-            invalid_terms = not values['declaration_accepted'] or any(not values[key] for key, _message in consent_fields)
+            invalid_terms = not values['declaration_accepted']
             if invalid_field_steps:
                 step = min(invalid_field_steps)
             elif any('croquis' in err.lower() or 'ubicación ' in err.lower() for err in errors):
-                step = 3
+                step = 5
             elif any('referencia comercial' in err.lower() or 'referencias comerciales' in err.lower()
                      or 'referencia(s) comercial' in err.lower() for err in errors):
-                step = 5
+                step = 4
             elif any('referencia personal' in err.lower() or 'referencia bancaria' in err.lower()
                      or 'referencia(s) personal' in err.lower() or 'referencia(s) bancaria' in err.lower()
                      for err in errors):
-                step = 5
+                step = 4
             else:
                 step = 6 if invalid_terms else 1
             return self._render_application_form(post, errors, start_step=step, application=application)
