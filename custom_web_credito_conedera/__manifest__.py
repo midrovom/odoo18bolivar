@@ -1,6 +1,6 @@
 {
     'name': 'Portal de Solicitudes de Crédito CONEDERA',
-    'version': '18.0.1.8.80',
+    'version': '18.0.1.8.81',
     'summary': 'Registro verificado, solicitudes de crédito, etapas e ingreso documental para CONEDERA S.A.',
     'description': '''My CompanyC
 Portal de solicitudes de crédito CONEDERA S.A. para Odoo 18.

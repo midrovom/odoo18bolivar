@@ -9,6 +9,7 @@ from . import credit_reference
 from . import credit_vehicle
 from . import credit_documents
 from . import credit_document_line
+from . import credit_financial_document
 from . import credit_stage_history
 from . import mail_server
 from . import credit_access_wizard

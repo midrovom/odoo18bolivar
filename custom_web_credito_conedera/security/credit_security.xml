@@ -44,6 +44,12 @@
         <field name="groups" eval="[(4, ref('custom_web_credito_conedera.group_credit_manager')), (4, ref('custom_web_credito_conedera.group_credit_administrator'))]"/>
         <field name="domain_force">[('application_id.company_id', 'in', company_ids)]</field>
     </record>
+    <record id="rule_credit_financial_document_multi_company" model="ir.rule">
+        <field name="name">Crédito: documentos financieros de empresas permitidas</field>
+        <field name="model_id" ref="model_conedera_credit_financial_document"/>
+        <field name="groups" eval="[(4, ref('custom_web_credito_conedera.group_credit_manager')), (4, ref('custom_web_credito_conedera.group_credit_administrator'))]"/>
+        <field name="domain_force">[('application_id.company_id', 'in', company_ids)]</field>
+    </record>
     <record id="rule_credit_documents_multi_company" model="ir.rule">
         <field name="name">Crédito: documentos de empresas permitidas</field>
         <field name="model_id" ref="model_conedera_credit_documents"/>

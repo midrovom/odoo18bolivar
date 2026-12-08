@@ -193,6 +193,20 @@ class ConederaCreditApplication(models.Model):
         'conedera.credit.reference', 'application_id',
         string='Referencias personales', domain=[('reference_type', '=', 'personal')],
     )
+    # PDF financieros del paso 4, independientes de los documentos posteriores
+    # a la aprobación. No tienen límite de cantidad ni sustituyen los ya cargados.
+    financial_document_ids = fields.One2many(
+        'conedera.credit.financial.document', 'application_id',
+        string='Documentos financieros de referencias', copy=False)
+    tax_declaration_document_ids = fields.One2many(
+        'conedera.credit.financial.document', 'application_id',
+        string='Declaraciones IVA e Impuesto a la Renta',
+        domain=[('document_type', '=', 'tax')], copy=False)
+    bank_certificate_document_ids = fields.One2many(
+        'conedera.credit.financial.document', 'application_id',
+        string='Certificados bancarios',
+        domain=[('document_type', '=', 'bank')], copy=False)
+
     bank_reference_ids = fields.One2many(
         'conedera.credit.reference', 'application_id',
         string='Referencias bancarias', domain=[('reference_type', '=', 'bank')],
