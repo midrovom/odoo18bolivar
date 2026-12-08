@@ -209,7 +209,7 @@
                     <section class="card credit-section-card mb-4">
                         <div class="card-header">Certificados bancarios de los últimos 6 meses</div>
                         <div class="card-body">
-                            <p class="mb-3">Adjunte los certificados bancarios correspondientes a los últimos 6 meses. Puede cargar todos los PDF que necesite.</p>
+                            <p class="mb-3">Adjunte los certificados bancarios correspondientes a los últimos 6 meses.</p>
                             <div class="credit-upload-field">
                                 <div class="credit-document-dropzone" role="button" tabindex="0"
                                      data-credit-document-dropzone="1" data-required="0" data-minimum="0"
