@@ -235,26 +235,6 @@
             adjustSpouse();
         }
 
-        // La visa permanece visible. El tiempo de residencia solo aparece si
-        // se contesta Sí a la visa de trabajo.
-        if (creditForm) {
-            var visa = creditForm.querySelector('[name="foreign_work_visa"]');
-            var residence = creditForm.querySelector('[name="foreign_residence_time"]');
-            var residenceWrap = creditForm.querySelector('.credit-foreign-residence');
-            function adjustForeignFields() {
-                var visaYes = visa && visa.value === 'yes';
-                if (residenceWrap) { residenceWrap.hidden = !visaYes; }
-                if (residence) {
-                    residence.required = visaYes;
-                    residence.disabled = !visaYes;
-                }
-                if (visa) { visa.required = Boolean(identityType && identityType.value === 'foreign'); }
-            }
-            if (visa) { visa.addEventListener('change', adjustForeignFields); }
-            if (identityType) { identityType.addEventListener('change', adjustForeignFields); }
-            adjustForeignFields();
-        }
-
         // Mínimo definido por empresa en Configuración > Mínimos de referencias.
         function refreshReferenceRequirements(body) {
             var min = Number(body.dataset.minReferences || 1);

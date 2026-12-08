@@ -1308,14 +1308,12 @@ class ConederaCreditPortal(http.Controller):
                         else _clean(post.get(field_name))):
                     errors.append(_('El campo %(field)s es obligatorio.') % {'field': label})
                     invalid_field_steps.append(step)
-        if values.get('identification_type') == 'foreign' and not values.get('foreign_work_visa'):
-            errors.append(_('Indique si tiene visa de trabajo.'))
+        # Visa de trabajo: elegir Sí o No es obligatorio para todos los
+        # solicitantes. El tiempo de residencia siempre es opcional, incluso
+        # cuando se elige Sí, y nunca se borra por elegir No.
+        if values.get('foreign_work_visa') not in ('yes', 'no'):
+            errors.append(_('Indique si tiene visa de trabajo (Sí o No).'))
             invalid_field_steps.append(1)
-        if values.get('foreign_work_visa') == 'yes' and not values.get('foreign_residence_time'):
-            errors.append(_('Indique el tiempo de residencia cuando la visa de trabajo es Sí.'))
-            invalid_field_steps.append(1)
-        if values.get('foreign_work_visa') != 'yes':
-            values['foreign_residence_time'] = False
         relationship = _clean(post.get('employment_relationship'))
         employer_type = _clean(post.get('employment_employer_type_id'))
         employer_record = request.env['conedera.credit.employer.type'].sudo()
