@@ -182,7 +182,7 @@
                     <section class="card credit-section-card mb-4">
                         <div class="card-header">Declaraciones de IVA e Impuesto a la Renta</div>
                         <div class="card-body">
-                            <p class="mb-3">Adjunte las últimas 6 declaraciones del IVA y la declaración del Impuesto a la Renta del año anterior. Puede cargar varios documentos PDF, sin límite en la cantidad de archivos.</p>
+                            <p class="mb-3">Adjunte las últimas 6 declaraciones del IVA y la declaración del Impuesto a la Renta del año anterior.</p>
                             <div class="credit-upload-field">
                                 <div class="credit-document-dropzone" role="button" tabindex="0"
                                      data-credit-document-dropzone="1" data-required="0" data-minimum="0"
