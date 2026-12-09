@@ -209,7 +209,7 @@
                     <section class="card credit-section-card mb-4">
                         <div class="card-header">Certificados bancarios de los últimos 6 meses</div>
                         <div class="card-body">
-                            <p class="mb-3">Adjunte los certificados bancarios correspondientes a los últimos 6 meses.</p>
+                            <p class="mb-3">Adjunte los certificados bancarios correspondientes a los últimos 6 meses. Puede cargar todos los PDF que necesite.</p>
                             <div class="credit-upload-field">
                                 <div class="credit-document-dropzone" role="button" tabindex="0"
                                      data-credit-document-dropzone="1" data-required="0" data-minimum="0"
@@ -430,7 +430,11 @@
                                 </form>
                             </div>
                             <div class="modal-body p-4">
-                                <p class="text-muted">Enviamos automáticamente un código de seis dígitos a <strong t-esc="credit_pending_signup.get('email') or ''"/>. Ingréselo para terminar el registro.</p>
+                                <!-- Mostrar un correo parcialmente oculto. La sesión conserva el correo completo para el OTP. -->
+                                <t t-set="credit_otp_email" t-value="credit_pending_signup.get('email') or ''"/>
+                                <t t-set="credit_otp_email_parts" t-value="credit_otp_email.rsplit('@', 1)"/>
+                                <t t-set="credit_otp_masked_email" t-value="(credit_otp_email_parts[0][:3] + '***@' + credit_otp_email_parts[1]) if len(credit_otp_email_parts) == 2 else '***'"/>
+                                <p class="text-muted">Enviamos automáticamente un código de seis dígitos a <strong t-esc="credit_otp_masked_email"/>. Ingréselo para terminar el registro.</p>
                                 <t t-if="credit_pending_signup.get('otp_error')"><div class="alert alert-danger rounded-3" role="alert" t-esc="credit_pending_signup.get('otp_error')"/></t>
                                 <div id="credit-otp-countdown" class="alert alert-light border text-center mb-3" t-att-data-expires-at="credit_pending_signup.get('expires', 0)">
                                     <span id="credit-otp-waiting">Puede reenviar el código en <strong id="credit-otp-time">03:00</strong>.</span>
