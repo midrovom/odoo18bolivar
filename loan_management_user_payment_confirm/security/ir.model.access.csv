@@ -1,3 +1,0 @@
-id,name,model_id/id,group_id/id,perm_read,perm_write,perm_create,perm_unlink
-access_loan_payment_confirmation_internal,loan.payment.confirmation.internal,model_loan_payment_confirmation,base.group_user,1,1,1,1
-access_loan_request_menu_bridge_internal,loan.request.menu.bridge.internal,model_loan_request_menu_bridge,base.group_user,1,1,1,0

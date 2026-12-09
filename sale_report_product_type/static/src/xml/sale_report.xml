@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="sale_report_product_type.SaleRankingReport"
+       t-inherit="sale_report.SaleRankingReport" t-inherit-mode="extension" owl="1">
+        <xpath expr="//th[normalize-space(.)='Vendedor']" position="before">
+            <th t-if="empresa.mostrar_tipo_producto">Localidad</th>
+        </xpath>
+        <xpath expr="//t[@t-foreach='empresa.vendedores']//td[t[@t-esc='v.vendedor']]" position="before">
+            <td t-if="empresa.mostrar_tipo_producto and v.localidad_rowspan"
+                t-att-rowspan="v.localidad_rowspan" class="text-start text-nowrap align-middle fw-bold">
+                <t t-esc="v.tipo_producto"/>
+            </td>
+        </xpath>
+        <xpath expr="//t[@t-foreach='empresa.vendedores']//td[@t-att-rowspan='empresa.vendedores.length']" position="attributes">
+            <attribute name="t-att-rowspan">empresa.mostrar_tipo_producto ? empresa.filas_detalle_localidad : empresa.vendedores.length</attribute>
+        </xpath>
+        <xpath expr="//t[@t-foreach='empresa.vendedores']/tr" position="after">
+            <tr t-if="empresa.mostrar_tipo_producto and v.subtotal_localidad" class="table-info fw-bold">
+                <td colspan="2" class="text-start">Total <t t-esc="v.subtotal_localidad.etiqueta"/></td>
+                <td class="text-end">$ <t t-esc="v.subtotal_localidad.costo_fmt"/></td>
+                <td class="text-end">$ <t t-esc="v.subtotal_localidad.ventas_fmt"/></td>
+                <td class="text-end">$ <t t-esc="v.subtotal_localidad.rentabilidad_fmt"/></td>
+                <td class="text-end"><t t-esc="v.subtotal_localidad.utilidad"/>%</td>
+                <td class="text-end">$ <t t-esc="v.subtotal_localidad.ptarjeta_fmt"/></td>
+            </tr>
+        </xpath>
+        <xpath expr="//tr[td/strong[normalize-space(.)='Totales']]/td[1]" position="attributes">
+            <attribute name="t-att-colspan">empresa.mostrar_tipo_producto ? 2 : 1</attribute>
+        </xpath>
+    </t>
+</templates>
