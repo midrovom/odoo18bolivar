@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_website_form_conedera_privacidad" model="ir.ui.view">
+        <field name="name">website.form.conedera.privacidad.por.sitio</field>
+        <field name="model">website</field>
+        <field name="inherit_id" ref="website.view_website_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='domain']" position="after">
+                <group name="conedera_privacidad_por_sitio" string="Política de privacidad del sitio web">
+                    <field name="conedera_credit_privacy"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

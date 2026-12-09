@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Herencia de la página global original. No se reemplaza ni modifica el módulo base. -->
+    <template id="page_terminos_conedera_credito_por_sitio"
+              name="CONEDERA: política crediticia según sitio web"
+              inherit_id="custom_web_hr_datos_candidatos.page_terminos_condiciones"
+              priority="90">
+
+        <!-- Ocultar solo el aviso original cuando ESTE sitio tenga la opción habilitada. -->
+        <xpath expr="//div[contains(concat(' ', normalize-space(@class), ' '), ' terminos-condiciones ')]/div[contains(concat(' ', normalize-space(@class), ' '), ' card ')]"
+               position="attributes">
+            <attribute name="t-if">not request.website.sudo().conedera_credit_privacy</attribute>
+        </xpath>
+
+        <!-- En el mismo lugar, mostrar la declaración de crédito en el sitio seleccionado. -->
+        <xpath expr="//div[contains(concat(' ', normalize-space(@class), ' '), ' terminos-condiciones ')]/div[contains(concat(' ', normalize-space(@class), ' '), ' card ')]"
+               position="before">
+            <div t-if="request.website.sudo().conedera_credit_privacy" class="card shadow-sm p-4">
+                <t t-set="conedera_website_company"
+                   t-value="request.website.sudo().company_id.name or request.env.company.name"/>
+                <h3 class="mb-4">POLÍTICA DE PRIVACIDAD Y AUTORIZACIÓN CREDITICIA</h3>
+
+                <p style="text-align: justify;" class="mb-3">
+                    AUTORIZO EXPRESA E IRREVOCABLEMENTE A <t t-out="conedera_website_company"/>
+                    PARA QUE OBTENGA CUANTAS VECES LO REQUIERA, Y DE CUALQUIER FUENTE DE INFORMACION
+                    INCLUIDO BUROS DE CREDITO, INFORMACION HISTORICA CREDITICIA RELACIONADA CON EL
+                    COMPORTAMINETO DE MIS CUENTAS, OPERACIONES, ETC. Y EN GENERAL SOBRE EL CUMPLIMIENTO
+                    DE LAS OBLIGACIONES E INFORMACION REFERENTE A LOS ACTIVOS, PASIVOS Y CONTINGENTES.
+                </p>
+
+                <p style="text-align: justify;" class="mb-3">
+                    ASI MISMO DECLARO QUE <t t-out="conedera_website_company"/> QUEDE EXPRESAMENTE
+                    AUTORIZADA PARA QUE EN CUALQUIER MOMENTO PUEDA UTILIZAR, TRANSFERIR O ENTREGAR
+                    AQUELLA INFORMACION A AUTORIDADES COMPETENTES, ORGANISMOS DE CONTROL, BUROS DE
+                    INFORMACION CREDITICIA U OTRAS ENTIDADES AUTORIZADAS. DECLARO BAJO JURAMENTO QUE
+                    TODA LA INFORMACION PROPORCIONADA EN LA SOLICITUD ES VERDADERA Y EXACTA.
+                    <t t-out="conedera_website_company"/> PODRA REALIZAR LAS VERIFICACIONES QUE
+                    ESTIME OPORTUNAS SOBRE LA INFORMACION AQUI DETALLADA.
+                </p>
+
+                <p style="text-align: justify;" class="mb-3">
+                    ASI MISMO ACEPTO CONOCER QUE EL DOMICILIO FISCAL PRINCIPAL DE
+                    <t t-out="conedera_website_company"/> ES LA CIUDAD DE GUAYAQUIL POR LO CUAL
+                    ME COMPROMETO AL PAGO EN DICHA CIUDAD PARA CUALQUIER EFECTO LEGAL QUE SE LLEGARA
+                    A REALIZAR EN CASO DEL NO CUMPLIMIENTO DE LA DEUDA.
+                </p>
+
+                <p style="text-align: justify;" class="mb-3">
+                    DECLARACION Y AUTORIZACION : EL SOLICITANTE DECLARA QUE TODA LA INFORMACIÓN
+                    SUMINISTRADA ES VERDADERA Y, EN CASO DE INCUMPLIMIENTO DE LA OBLIGACIÓN SOLICITADA,
+                    AUTORIZA A <t t-out="conedera_website_company"/> A TOMAR BIENES DE PROPIEDAD
+                    DEL FIRMANTE COMO ELEMENTO DE RECUPERACION HASTA OBTENER LA CANCELACION TOTAL DE
+                    LA OPERACION QUE PODRA SER DECLARADA DE PLAZO VENCIDO EL IMCUMPLIMIENTO DE UNA
+                    SOLA CUOTA DE ACUERDO A LAS NORMAS LEGALES VIGENTES.
+                </p>
+
+                <p style="text-align: justify;" class="mb-0">
+                    <strong>Art. 55.1.- Citación por boletas en el domicilio electrónico.-</strong>
+                    A las personas naturales o jurídicas que hayan pactado expresamente en un contrato
+                    un domicilio electrónico para citaciones se les citará en las direcciones de correo
+                    electrónico. La citación se realizará conforme las reglas de la citación telemática
+                    previstas a continuación del numeral 3 del tercer párrafo del artículo 55.
+                </p>
+            </div>
+        </xpath>
+    </template>
+</odoo>
