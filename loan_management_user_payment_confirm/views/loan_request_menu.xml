@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Menu entry returns the native action unchanged for Managers and other
+         profiles.  Only a pure User profile receives the extra UI domain.
+         Crucially, this is NOT a record rule: payment-center must retain read
+         access to generated/disbursed loans for those users. -->
+    <record id="action_loan_request_by_profile" model="ir.actions.server">
+        <field name="name">Solicitud de plan</field>
+        <field name="model_id" ref="model_loan_request_menu_bridge"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+action = env['ir.actions.actions']._for_xml_id('advanced_loan_management.loan_request_action')
+if (env.user.has_group('advanced_loan_management.loan_management_group_user')
+        and not env.user.has_group('advanced_loan_management.loan_management_group_manager')
+        and not env.user.has_group('loan_management_visibility.loan_management_group_disbursed_viewer')):
+    action['domain'] = [('create_uid', '=', env.uid), ('state', '!=', 'disbursed')]
+]]></field>
+    </record>
+    <record id="advanced_loan_management.loan_management_request" model="ir.ui.menu">
+        <field name="action" eval="'ir.actions.server,%s' % ref('action_loan_request_by_profile')"/>
+    </record>
+</odoo>

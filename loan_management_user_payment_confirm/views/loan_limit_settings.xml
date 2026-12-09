@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_res_config_settings_loan_user_limit" model="ir.ui.view">
+        <field name="name">res.config.settings.loan.user.limit</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="advanced_loan_management.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="(//setting[@id='loan_product_setting' or @name='loan_product_setting'] | //block[@id='loan_product_setting' or @name='loan_product_setting']/setting[last()] | //div[@id='loan_product_setting'] | //app[@name='advanced_loan_management' or @name='loan_management']//setting[not(//*[@id='loan_product_setting' or @name='loan_product_setting'])])[last()]" position="after">
+                <setting id="loan_user_limit_setting"
+                         string="Préstamos simultáneos por cliente y usuario"
+                         help="Establezca cuántos préstamos activos puede mantener un mismo usuario para un mismo cliente. Se aplica al crear y confirmar solicitudes."
+                         groups="advanced_loan_management.loan_management_group_manager">
+                    <field name="max_active_loans_per_partner_user" class="oe_inline"/>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- La entrada Configuración debe abrir directamente los parámetros de
+         Gestión de planes, sin un paso intermedio por Ajustes. La acción
+         nativa de configuración se reutiliza para conservar todos los ajustes. -->
+    <record id="advanced_loan_management.loan_management_conf" model="ir.ui.menu">
+        <field name="action" eval="'ir.actions.act_window,%s' % ref('advanced_loan_management.res_config_settings_action')"/>
+    </record>
+    <!-- Evitar la entrada redundante Configuración > Ajustes sin borrar
+         ningún menú ni el registro de la acción del módulo nativo. -->
+    <record id="advanced_loan_management.loan_management_settings" model="ir.ui.menu">
+        <field name="active" eval="False"/>
+    </record>
+</odoo>
