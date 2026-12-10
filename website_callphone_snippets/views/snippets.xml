@@ -1,0 +1,651 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<odoo>
+  <template id="s_cp_hero" name="Portada animada">
+    <section class="cp-block s_cp_hero" data-name="Portada animada" data-snippet="s_cp_hero">
+      <div class="hero">
+        <div class="wrap">
+          <div class="hero-grid">
+            <div>
+              <div class="eyebrow">Portal de soluciones tecnológicas</div>
+              <h1>Soluciones que impulsan tu trabajo</h1>
+              <p>Solicita cambios, reporta mejoras y da seguimiento a tus desarrollos desde un solo lugar. Transformamos tus ideas en soluciones tecnológicas.</p>
+              <div class="actions">
+                <a class="btn primary" href="/web">Abrir Odoo →</a>
+                <a class="btn secondary" href="/web">Consultar en Odoo →</a>
+              </div>
+              <p class="helper">Explora la demostración interactiva o accede a Odoo con tu usuario autorizado.</p>
+            </div>
+            <div class="hero-art">
+              <img alt="Ilustración de un equipo colaborando en un panel de gestión de desarrollos" height="512" src="/website_callphone_snippets/static/src/img/hero.webp" width="838"/>
+              <div class="float-card float-top">
+                <span class="float-icon">✓</span>
+                <div>
+                  <b>Flujo organizado</b>
+                  <small>De la idea a la solución</small>
+                </div>
+              </div>
+              <div class="float-card float-bottom">
+                <span class="mini-bars">
+                  <i/>
+                  <i/>
+                  <i/>
+                  <i/>
+                </span>
+                <div>
+                  <b>Seguimiento visual</b>
+                  <small>6 etapas de desarrollo</small>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </template>
+  <template id="s_cp_highlights" name="Ventajas rápidas">
+    <section class="cp-block s_cp_highlights" data-name="Ventajas rápidas" data-snippet="s_cp_highlights">
+      <div class="cp-highlights">
+        <div class="wrap">
+          <div class="highlights">
+            <article class="highlight">
+              <img alt="" height="128" src="/website_callphone_snippets/static/src/img/recurso-cc10da4d2a2a.webp" width="128"/>
+              <div>
+                <h3>Solicitud sencilla</h3>
+                <p>Crea y envía tus requerimientos de forma rápida y sin complicaciones.</p>
+              </div>
+            </article>
+            <article class="highlight">
+              <img alt="" height="128" src="/website_callphone_snippets/static/src/img/recurso-3c897ea889e8.webp" width="128"/>
+              <div>
+                <h3>Seguimiento en tiempo real</h3>
+                <p>Consulta el estado registrado de tus solicitudes en cada etapa del proceso.</p>
+              </div>
+            </article>
+            <article class="highlight">
+              <img alt="" height="128" src="/website_callphone_snippets/static/src/img/recurso-f418d8024477.webp" width="128"/>
+              <div>
+                <h3>Comunicación centralizada</h3>
+                <p>Conserva el historial y la comunicación de tus requerimientos.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+  </template>
+  <template id="s_cp_services" name="Soluciones Bento">
+    <section class="cp-block s_cp_services" data-name="Soluciones Bento" data-snippet="s_cp_services">
+      <div class="section tint">
+        <div class="wrap">
+          <div class="head">
+            <div class="eyebrow">Nuestras soluciones</div>
+            <h2>¿Qué necesitas desarrollar?</h2>
+            <p>Encuentra la solución que mejor se adapta a tus necesidades y a los procesos de tu empresa.</p>
+          </div>
+          <div class="services">
+            <article class="service">
+              <span class="iconbox">
+                <img alt="" class="icon" height="26" loading="lazy" src="/website_callphone_snippets/static/src/img/recurso-b049205d486f.svg" width="26"/>
+              </span>
+              <h3>Nuevos desarrollos</h3>
+              <p>Crea nuevas funcionalidades y herramientas adaptadas a tus operaciones.</p>
+              <a class="textbtn" href="/web">Abrir Odoo →</a>
+            </article>
+            <article class="service">
+              <span class="iconbox">
+                <img alt="" class="icon" height="26" loading="lazy" src="/website_callphone_snippets/static/src/img/recurso-1f6e641a193c.svg" width="26"/>
+              </span>
+              <h3>Cambios y mejoras</h3>
+              <p>Optimiza las funcionalidades y los procesos de tus sistemas actuales.</p>
+              <a class="textbtn" href="/web">Abrir Odoo →</a>
+            </article>
+            <article class="service">
+              <span class="iconbox">
+                <img alt="" class="icon" height="26" loading="lazy" src="/website_callphone_snippets/static/src/img/recurso-3cebdcc5bce4.svg" width="26"/>
+              </span>
+              <h3>Reportes y consultas</h3>
+              <p>Solicita información e indicadores para tomar mejores decisiones.</p>
+              <a class="textbtn" href="/web">Abrir Odoo →</a>
+            </article>
+            <article class="service">
+              <span class="iconbox">
+                <img alt="" class="icon" height="26" loading="lazy" src="/website_callphone_snippets/static/src/img/recurso-e14696c7d29a.svg" width="26"/>
+              </span>
+              <h3>Integraciones</h3>
+              <p>Conecta aplicaciones, plataformas y sistemas empresariales.</p>
+              <a class="textbtn" href="/web">Abrir Odoo →</a>
+            </article>
+            <article class="service">
+              <span class="iconbox">
+                <img alt="" class="icon" height="26" loading="lazy" src="/website_callphone_snippets/static/src/img/recurso-8dff0cd43a4f.svg" width="26"/>
+              </span>
+              <h3>Automatización de procesos</h3>
+              <p>Reduce tareas manuales mediante mejoras y nuevos desarrollos.</p>
+              <a class="textbtn" href="/web">Abrir Odoo →</a>
+            </article>
+            <article class="service">
+              <span class="iconbox">
+                <img alt="" class="icon" height="26" loading="lazy" src="/website_callphone_snippets/static/src/img/recurso-7a52a049e3ec.svg" width="26"/>
+              </span>
+              <h3>Otros requerimientos</h3>
+              <p>Comparte tus ideas y necesidades tecnológicas con nuestro equipo.</p>
+              <a class="textbtn" href="/web">Abrir Odoo →</a>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+  </template>
+  <template id="s_cp_process" name="Proceso animado">
+    <section class="cp-block s_cp_process" data-name="Proceso animado" data-snippet="s_cp_process">
+      <div class="section">
+        <div class="wrap">
+          <div class="head">
+            <div class="eyebrow">Así trabajamos</div>
+            <h2>De tu idea a una solución</h2>
+            <p>Te acompañamos durante cada etapa del proceso de desarrollo.</p>
+          </div>
+          <div class="steps">
+            <article class="step">
+              <div class="step-circle">
+                <img alt="" class="icon" height="26" loading="lazy" src="/website_callphone_snippets/static/src/img/recurso-c9adc94e5bd0.svg" width="26"/>
+                <span class="step-number">1</span>
+              </div>
+              <h3>Solicitado</h3>
+              <p>Registra tu requerimiento y describe el resultado esperado.</p>
+            </article>
+            <article class="step">
+              <div class="step-circle">
+                <img alt="" class="icon" height="26" loading="lazy" src="/website_callphone_snippets/static/src/img/recurso-6df7929d099d.svg" width="26"/>
+                <span class="step-number">2</span>
+              </div>
+              <h3>Revisión</h3>
+              <p>Sistemas analiza la necesidad y su alcance.</p>
+            </article>
+            <article class="step">
+              <div class="step-circle">
+                <img alt="" class="icon" height="26" loading="lazy" src="/website_callphone_snippets/static/src/img/recurso-c5ba943ba1ba.svg" width="26"/>
+                <span class="step-number">3</span>
+              </div>
+              <h3>Aprobado</h3>
+              <p>Se asigna un responsable y se estiman las horas.</p>
+            </article>
+            <article class="step">
+              <div class="step-circle">
+                <img alt="" class="icon" height="26" loading="lazy" src="/website_callphone_snippets/static/src/img/recurso-b049205d486f.svg" width="26"/>
+                <span class="step-number">4</span>
+              </div>
+              <h3>Desarrollo</h3>
+              <p>El equipo trabaja en la solución.</p>
+            </article>
+            <article class="step">
+              <div class="step-circle">
+                <img alt="" class="icon" height="26" loading="lazy" src="/website_callphone_snippets/static/src/img/recurso-c2145d4a186e.svg" width="26"/>
+                <span class="step-number">5</span>
+              </div>
+              <h3>Pruebas</h3>
+              <p>Valida el resultado o solicita ajustes.</p>
+            </article>
+            <article class="step">
+              <div class="step-circle">
+                <img alt="" class="icon" height="26" loading="lazy" src="/website_callphone_snippets/static/src/img/recurso-c5ba943ba1ba.svg" width="26"/>
+                <span class="step-number">6</span>
+              </div>
+              <h3>Terminado</h3>
+              <p>Registra tu conformidad y finaliza la solicitud.</p>
+            </article>
+          </div>
+          <p class="process-note">Si necesitas ajustes durante las pruebas, puedes devolver la solicitud a Desarrollo. El equipo de Sistemas también puede cancelar una solicitud que no continúe.</p>
+        </div>
+      </div>
+    </section>
+  </template>
+  <template id="s_cp_workspace" name="Gestión de solicitudes">
+    <section class="cp-block s_cp_workspace" data-name="Gestión de solicitudes" data-snippet="s_cp_workspace">
+      <div class="section tint">
+        <div class="wrap workspace">
+          <div class="workspace-art">
+            <img alt="Vista ilustrativa de un panel de solicitudes con estados y accesos rápidos" height="510" loading="lazy" src="/website_callphone_snippets/static/src/img/workspace.svg" width="720"/>
+          </div>
+          <div>
+            <div class="eyebrow">Tu espacio de trabajo</div>
+            <h2>Todo lo que necesitas, en un solo lugar</h2>
+            <p>Gestiona tus requerimientos de principio a fin en Solicitudes ERP.</p>
+            <div class="quick-list">
+              <div class="quick">
+                <span class="iconbox">
+                  <img alt="" class="icon" height="26" loading="lazy" src="/website_callphone_snippets/static/src/img/recurso-c9adc94e5bd0.svg" width="26"/>
+                </span>
+                <div>
+                  <h3>Crear una solicitud</h3>
+                  <p>Registra una nueva necesidad tecnológica.</p>
+                </div>
+              </div>
+              <div class="quick">
+                <span class="iconbox">
+                  <img alt="" class="icon" height="26" loading="lazy" src="/website_callphone_snippets/static/src/img/recurso-1e3957db431b.svg" width="26"/>
+                </span>
+                <div>
+                  <h3>Consultar mis solicitudes</h3>
+                  <p>Revisa el estado de tus requerimientos.</p>
+                </div>
+              </div>
+              <div class="quick">
+                <span class="iconbox">
+                  <img alt="" class="icon" height="26" loading="lazy" src="/website_callphone_snippets/static/src/img/recurso-4ad8a08c90a9.svg" width="26"/>
+                </span>
+                <div>
+                  <h3>Compartir información</h3>
+                  <p>Adjunta documentos, imágenes y capturas.</p>
+                </div>
+              </div>
+              <div class="quick">
+                <span class="iconbox">
+                  <img alt="" class="icon" height="26" loading="lazy" src="/website_callphone_snippets/static/src/img/recurso-c2145d4a186e.svg" width="26"/>
+                </span>
+                <div>
+                  <h3>Validar desarrollos</h3>
+                  <p>Realiza pruebas y confirma tu conformidad.</p>
+                </div>
+              </div>
+              <div class="quick">
+                <span class="iconbox">
+                  <img alt="" class="icon" height="26" loading="lazy" src="/website_callphone_snippets/static/src/img/recurso-101628554186.svg" width="26"/>
+                </span>
+                <div>
+                  <h3>Comunicarte con Sistemas</h3>
+                  <p>Mantén el historial de conversaciones y avances.</p>
+                </div>
+              </div>
+            </div>
+            <div class="actions">
+              <a class="btn primary" href="/web">Consultar en Odoo →</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </template>
+  <template id="s_cp_dashboard" name="Centro de control (ejemplo)">
+    <section class="cp-block s_cp_dashboard" data-name="Centro de control (ejemplo)" data-snippet="s_cp_dashboard">
+      <div class="section control-section">
+        <div class="wrap">
+          <div class="head">
+            <div class="eyebrow">Tu espacio digital</div>
+            <h2>Mi centro de control</h2>
+            <p>Organiza tus solicitudes y consulta su avance desde Odoo.</p>
+          </div>
+          <div class="console">
+            <aside class="console-side">
+              <div class="console-brand">
+                <span class="console-logo">C</span>
+                <div>
+                  <b>Mi espacio</b>
+                  <small>Callphone ERP</small>
+                </div>
+              </div>
+              <div class="cp-side-preview">
+                <b>▦ Resumen</b>
+                <span>☷ Solicitudes</span>
+                <span>▣ Calendario</span>
+              </div>
+              <div class="side-bottom">
+                <span class="sample">Vista ilustrativa</span>
+                <small>Sin conexión a datos reales</small>
+              </div>
+            </aside>
+            <div class="console-main">
+              <div class="dashhead">
+                <div>
+                  <h3>Resumen de actividad</h3>
+                  <p>Ejemplo visual · Datos ficticios</p>
+                </div>
+                <a class="btn primary small" href="/web">Abrir Odoo →</a>
+              </div>
+              <div class="metrics2">
+                <div class="metric2">
+                  <i>▦</i>
+                  <b>24</b>
+                  <span>Solicitudes</span>
+                </div>
+                <div class="metric2">
+                  <i>◇</i>
+                  <b>6</b>
+                  <span>En desarrollo</span>
+                </div>
+                <div class="metric2">
+                  <i>☷</i>
+                  <b>3</b>
+                  <span>En pruebas</span>
+                </div>
+                <div class="metric2">
+                  <i>✓</i>
+                  <b>15</b>
+                  <span>Otras etapas</span>
+                </div>
+              </div>
+              <div class="console-grid">
+                <div class="inner-card">
+                  <h3>Distribución por estado</h3>
+                  <div class="ring-row">
+                    <div class="ring" style="background:conic-gradient(#873c94 0 25%,#d8a356 25% 37.5%,#249c82 37.5% 100%)">
+                      <div>
+                        <strong>24</strong>
+                        <small>Solicitudes</small>
+                      </div>
+                    </div>
+                    <div class="ring-legend">
+                      <span><i style="background:#873c94"/>Desarrollo</span>
+                      <span><i style="background:#d8a356"/>Pruebas</span>
+                      <span><i style="background:#249c82"/>Otras etapas</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="inner-card">
+                  <h3>Actividad reciente</h3>
+                  <div class="recent-row">
+                    <span>◇</span>
+                    <div>
+                      <b>Reporte de ventas</b>
+                      <small>En desarrollo · Ejemplo</small>
+                    </div>
+                  </div>
+                  <div class="recent-row">
+                    <span>☷</span>
+                    <div>
+                      <b>Mejora de facturación</b>
+                      <small>En pruebas · Ejemplo</small>
+                    </div>
+                  </div>
+                  <div class="recent-row">
+                    <span>✓</span>
+                    <div>
+                      <b>Integración ERP</b>
+                      <small>Terminado · Ejemplo</small>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="control-note">Representación del futuro portal. Consulta tus solicitudes reales desde Odoo con un usuario autorizado.</p>
+        </div>
+      </div>
+    </section>
+  </template>
+  <template id="s_cp_news" name="Soluciones en acción">
+    <section class="cp-block s_cp_news" data-name="Soluciones en acción" data-snippet="s_cp_news">
+      <div class="section">
+        <div class="wrap">
+          <div class="head">
+            <div class="eyebrow">Innovación continua</div>
+            <h2>Soluciones en acción</h2>
+            <p>Ejemplos de áreas donde la tecnología transforma el trabajo diario.</p>
+          </div>
+          <div class="news-grid">
+            <article class="news">
+              <div class="news-art sales-art">
+                <div class="mini-window">
+                  <div class="window-head">● ● ● <span>Ventas</span></div>
+                  <div class="mini-chart">
+                    <i style="--h:32%"/>
+                    <i style="--h:58%"/>
+                    <i style="--h:45%"/>
+                    <i style="--h:76%"/>
+                    <i style="--h:63%"/>
+                    <i style="--h:91%"/>
+                  </div>
+                  <div class="mini-line"/>
+                </div>
+                <span class="art-label">↗ Inteligencia comercial</span>
+              </div>
+              <div class="news-body">
+                <h3>Análisis de ventas</h3>
+                <p>Indicadores, metas y rendimiento comercial.</p>
+                <a class="textbtn" href="/web">Abrir Odoo →</a>
+              </div>
+            </article>
+            <article class="news">
+              <div class="news-art logistics-art">
+                <div class="package-stack">
+                  <div>□</div>
+                  <div>□</div>
+                  <div>□</div>
+                </div>
+                <div class="route-line">
+                  <span>✓</span>
+                  <span>✓</span>
+                  <span>➜</span>
+                </div>
+                <span class="art-label">Logística digital</span>
+              </div>
+              <div class="news-body">
+                <h3>Gestión de despachos</h3>
+                <p>Visibilidad de entregas y operaciones.</p>
+                <a class="textbtn" href="/web">Abrir Odoo →</a>
+              </div>
+            </article>
+            <article class="news">
+              <div class="news-art finance-art">
+                <div class="finance-paper">
+                  <b>Balance</b>
+                  <div>
+                    <i/>
+                    <span>Ingresos</span>
+                  </div>
+                  <div>
+                    <i/>
+                    <span>Costos</span>
+                  </div>
+                  <div>
+                    <i/>
+                    <span>Gastos</span>
+                  </div>
+                  <strong>Σ</strong>
+                </div>
+                <span class="art-label">Finanzas y control</span>
+              </div>
+              <div class="news-body">
+                <h3>Reportes financieros</h3>
+                <p>Información organizada para la toma de decisiones.</p>
+                <a class="textbtn" href="/web">Abrir Odoo →</a>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+  </template>
+  <template id="s_cp_resources" name="Herramientas y ayuda">
+    <section class="cp-block s_cp_resources" data-name="Herramientas y ayuda" data-snippet="s_cp_resources">
+      <div class="section tint">
+        <div class="wrap">
+          <div class="head">
+            <div class="eyebrow">Herramientas y ayuda</div>
+            <h2>Encuentra lo que necesitas</h2>
+          </div>
+          <div class="resource-grid">
+            <article class="resource">
+              <span class="resource-icon">▦</span>
+              <h3>Aplicaciones empresariales</h3>
+              <p>Abre Odoo y accede a los módulos habilitados para tu usuario.</p>
+              <a class="btn primary access" href="/web">Abrir Odoo ↗</a>
+            </article>
+            <article class="resource">
+              <span class="resource-icon">◎</span>
+              <h3>Centro de conocimiento</h3>
+              <p>Guías rápidas para registrar y validar solicitudes.</p>
+              <span class="neutral-status">Próximamente</span>
+            </article>
+            <article class="resource">
+              <span class="resource-icon">◈</span>
+              <h3>Asistente de requerimientos</h3>
+              <p>Identifica el tipo de solicitud adecuado con una guía interactiva.</p>
+              <span class="neutral-status">Próximamente</span>
+            </article>
+            <article class="resource">
+              <span class="resource-icon">◉</span>
+              <h3>Estado de servicios</h3>
+              <p>Monitorización real no conectada en esta versión.</p>
+              <span class="neutral-status">● Sin datos de disponibilidad</span>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+  </template>
+  <template id="s_cp_benefits" name="Beneficios">
+    <section class="cp-block s_cp_benefits" data-name="Beneficios" data-snippet="s_cp_benefits">
+      <div class="section tint">
+        <div class="wrap">
+          <div class="head">
+            <div class="eyebrow">Una mejor forma de trabajar</div>
+            <h2>Beneficios de nuestra plataforma</h2>
+            <p>Más organización, claridad y colaboración para tu empresa.</p>
+          </div>
+          <div class="benefits">
+            <article class="benefit">
+              <span class="iconbox">
+                <img alt="" class="icon" height="26" loading="lazy" src="/website_callphone_snippets/static/src/img/recurso-c19d201e430f.svg" width="26"/>
+              </span>
+              <h3>Transparencia</h3>
+              <p>Conoce el estado de cada requerimiento.</p>
+            </article>
+            <article class="benefit">
+              <span class="iconbox">
+                <img alt="" class="icon" height="26" loading="lazy" src="/website_callphone_snippets/static/src/img/recurso-3454634937e2.svg" width="26"/>
+              </span>
+              <h3>Trazabilidad</h3>
+              <p>Conserva el historial de cada solicitud.</p>
+            </article>
+            <article class="benefit">
+              <span class="iconbox">
+                <img alt="" class="icon" height="26" loading="lazy" src="/website_callphone_snippets/static/src/img/recurso-0c5e95321f8f.svg" width="26"/>
+              </span>
+              <h3>Acceso controlado</h3>
+              <p>Acceso según los permisos de usuario.</p>
+            </article>
+            <article class="benefit">
+              <span class="iconbox">
+                <img alt="" class="icon" height="26" loading="lazy" src="/website_callphone_snippets/static/src/img/recurso-13c20a29aecd.svg" width="26"/>
+              </span>
+              <h3>Control de tiempos</h3>
+              <p>Consulta fechas requeridas y avances.</p>
+            </article>
+            <article class="benefit">
+              <span class="iconbox">
+                <img alt="" class="icon" height="26" loading="lazy" src="/website_callphone_snippets/static/src/img/recurso-ae63a1f0cacc.svg" width="26"/>
+              </span>
+              <h3>Trabajo colaborativo</h3>
+              <p>Comunicación entre usuarios y desarrolladores.</p>
+            </article>
+            <article class="benefit">
+              <span class="iconbox">
+                <img alt="" class="icon" height="26" loading="lazy" src="/website_callphone_snippets/static/src/img/recurso-dcb2681d265a.svg" width="26"/>
+              </span>
+              <h3>Mejora continua</h3>
+              <p>Transforma necesidades en soluciones.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+  </template>
+  <template id="s_cp_faq" name="Preguntas frecuentes">
+    <section class="cp-block s_cp_faq" data-name="Preguntas frecuentes" data-snippet="s_cp_faq">
+      <div class="section">
+        <div class="wrap">
+          <div class="head">
+            <div class="eyebrow">Estamos para ayudarte</div>
+            <h2>Preguntas frecuentes</h2>
+            <p>Encuentra respuestas sobre el proceso de solicitudes.</p>
+          </div>
+          <div class="faq">
+            <details>
+              <summary>¿Qué tipo de solicitudes puedo realizar?</summary>
+              <p>Nuevos desarrollos, cambios o mejoras, reportes o consultas, integraciones y otros requerimientos. Las automatizaciones se pueden registrar como desarrollo o mejora.</p>
+            </details>
+            <details>
+              <summary>¿Cómo puedo conocer el estado de mi solicitud?</summary>
+              <p>Ingresa a Odoo con un usuario autorizado y abre Solicitudes ERP → Solicitudes. El sistema te muestra los registros a los que tienes acceso.</p>
+            </details>
+            <details>
+              <summary>¿Puedo adjuntar imágenes y documentos?</summary>
+              <p>Sí. En Odoo puedes utilizar los archivos y capturas de la solicitud para complementar la descripción.</p>
+            </details>
+            <details>
+              <summary>¿Puedo modificar una solicitud después de enviarla?</summary>
+              <p>El solicitante puede editar sus datos mientras la solicitud permanece en estado Solicitado, según sus permisos.</p>
+            </details>
+            <details>
+              <summary>¿Qué sucede si el desarrollo necesita ajustes?</summary>
+              <p>En la etapa de Pruebas, el solicitante puede devolver el requerimiento a Desarrollo para que se realicen los ajustes.</p>
+            </details>
+            <details>
+              <summary>¿Cuándo finaliza una solicitud?</summary>
+              <p>Cuando el solicitante o un administrador registra la conformidad en la etapa de Pruebas. También existe el estado Cancelado para solicitudes que no continúan.</p>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+  </template>
+  <template id="s_cp_cta" name="Llamada a la acción">
+    <section class="cp-block s_cp_cta" data-name="Llamada a la acción" data-snippet="s_cp_cta">
+      <div class="cta-section">
+        <div class="wrap">
+          <div class="cta">
+            <span class="iconbox">
+              <img alt="" class="icon" height="26" loading="lazy" src="/website_callphone_snippets/static/src/img/recurso-7a52a049e3ec.svg" width="26"/>
+            </span>
+            <h2>Tu próxima gran idea comienza aquí</h2>
+            <p>Cuéntanos qué necesitas mejorar. Nuestro equipo de desarrollo está preparado para transformar tus requerimientos en soluciones tecnológicas.</p>
+            <div class="actions">
+              <a class="btn primary" href="/web">Abrir Odoo →</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </template>
+  <template id="callphone_snippets" inherit_id="website.snippets" name="Bloques Callphone">
+    <xpath expr="//t[@id='installed_snippets_hook']" position="after">
+      <t snippet-group="callphone" t-snippet="website.s_snippet_group" string="Callphone" t-thumbnail="/website_callphone_snippets/static/src/img/thumbs/group.svg"/>
+    </xpath>
+    <t t-snippet="website.s_banner" position="before">
+      <t t-snippet="website_callphone_snippets.s_cp_hero" string="Portada animada" group="callphone" t-thumbnail="/website_callphone_snippets/static/src/img/thumbs/hero.svg">
+        <keywords>callphone, Portada animada</keywords>
+      </t>
+      <t t-snippet="website_callphone_snippets.s_cp_highlights" string="Ventajas rápidas" group="callphone" t-thumbnail="/website_callphone_snippets/static/src/img/thumbs/highlights.svg">
+        <keywords>callphone, Ventajas rápidas</keywords>
+      </t>
+      <t t-snippet="website_callphone_snippets.s_cp_services" string="Soluciones Bento" group="callphone" t-thumbnail="/website_callphone_snippets/static/src/img/thumbs/services.svg">
+        <keywords>callphone, Soluciones Bento</keywords>
+      </t>
+      <t t-snippet="website_callphone_snippets.s_cp_process" string="Proceso animado" group="callphone" t-thumbnail="/website_callphone_snippets/static/src/img/thumbs/process.svg">
+        <keywords>callphone, Proceso animado</keywords>
+      </t>
+      <t t-snippet="website_callphone_snippets.s_cp_workspace" string="Gestión de solicitudes" group="callphone" t-thumbnail="/website_callphone_snippets/static/src/img/thumbs/workspace.svg">
+        <keywords>callphone, Gestión de solicitudes</keywords>
+      </t>
+      <t t-snippet="website_callphone_snippets.s_cp_dashboard" string="Centro de control (ejemplo)" group="callphone" t-thumbnail="/website_callphone_snippets/static/src/img/thumbs/dashboard.svg">
+        <keywords>callphone, Centro de control (ejemplo)</keywords>
+      </t>
+      <t t-snippet="website_callphone_snippets.s_cp_news" string="Soluciones en acción" group="callphone" t-thumbnail="/website_callphone_snippets/static/src/img/thumbs/news.svg">
+        <keywords>callphone, Soluciones en acción</keywords>
+      </t>
+      <t t-snippet="website_callphone_snippets.s_cp_resources" string="Herramientas y ayuda" group="callphone" t-thumbnail="/website_callphone_snippets/static/src/img/thumbs/resources.svg">
+        <keywords>callphone, Herramientas y ayuda</keywords>
+      </t>
+      <t t-snippet="website_callphone_snippets.s_cp_benefits" string="Beneficios" group="callphone" t-thumbnail="/website_callphone_snippets/static/src/img/thumbs/benefits.svg">
+        <keywords>callphone, Beneficios</keywords>
+      </t>
+      <t t-snippet="website_callphone_snippets.s_cp_faq" string="Preguntas frecuentes" group="callphone" t-thumbnail="/website_callphone_snippets/static/src/img/thumbs/faq.svg">
+        <keywords>callphone, Preguntas frecuentes</keywords>
+      </t>
+      <t t-snippet="website_callphone_snippets.s_cp_cta" string="Llamada a la acción" group="callphone" t-thumbnail="/website_callphone_snippets/static/src/img/thumbs/cta.svg">
+        <keywords>callphone, Llamada a la acción</keywords>
+      </t>
+    </t>
+  </template>
+</odoo>
