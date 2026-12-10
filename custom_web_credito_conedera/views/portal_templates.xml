@@ -434,7 +434,7 @@
                                 <t t-set="credit_otp_email" t-value="credit_pending_signup.get('email') or ''"/>
                                 <t t-set="credit_otp_email_parts" t-value="credit_otp_email.rsplit('@', 1)"/>
                                 <t t-set="credit_otp_masked_email" t-value="(credit_otp_email_parts[0][:3] + '***@' + credit_otp_email_parts[1]) if len(credit_otp_email_parts) == 2 else '***'"/>
-                                <p class="text-muted">Enviamos automáticamente un código de seis dígitos a <strong t-esc="credit_otp_masked_email"/>. Ingréselo para terminar el registro.</p>
+                                <p class="text-muted">Se envió un código a la siguiente dirección de correo: <strong t-esc="credit_otp_masked_email"/>.</p>
                                 <t t-if="credit_pending_signup.get('otp_error')"><div class="alert alert-danger rounded-3" role="alert" t-esc="credit_pending_signup.get('otp_error')"/></t>
                                 <div id="credit-otp-countdown" class="alert alert-light border text-center mb-3" t-att-data-expires-at="credit_pending_signup.get('expires', 0)">
                                     <span id="credit-otp-waiting">Puede reenviar el código en <strong id="credit-otp-time">03:00</strong>.</span>
@@ -453,7 +453,7 @@
                                     <input type="hidden" name="action" value="resend"/>
                                     <button class="btn btn-outline-primary w-100" type="submit">Reenviar código</button>
                                 </form>
-                                <p class="small text-muted mt-3 mb-0">Si no ve el mensaje, revise la carpeta de correo no deseado. La cuenta se creará después de validar el código vigente.</p>
+                                <p class="small text-muted mt-3 mb-0">Si no ve el mensaje, revise la carpeta de correo no deseado.</p>
                             </div>
                         </div>
                     </div>
