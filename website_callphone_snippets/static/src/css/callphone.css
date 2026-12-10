@@ -351,3 +351,35 @@
 @media (prefers-reduced-motion:reduce){.cp-block *,.cp-block *:before,.cp-block *:after{animation:none!important;transition:none!important}
 .cp-block .reveal-ready .reveal{opacity:1;transform:none}}
 .cp-block{color:var(--ink);background:var(--page);font-family:Inter,Segoe UI,Arial,sans-serif;line-height:1.6;font-size:16px;min-width:0}.cp-block .wrap{max-width:var(--max);margin-inline:auto}.cp-block .btn.primary{background:var(--purple);color:#fff;border-color:transparent}.cp-block .btn.secondary{background:#fff;color:var(--purple);border-color:#d8c5df}.cp-block .textbtn{display:inline-block}.cp-block .cp-highlights{padding:22px 0 48px}.cp-block .cp-highlights .highlights{margin-top:0}.cp-block .cp-side-preview{display:grid;gap:10px;color:#d3e2f1;font-size:.9rem}.cp-block .cp-side-preview>*{padding:8px;border-radius:6px}.cp-block .cp-side-preview b{background:#ffffff16}.cp-block img{object-fit:contain}.cp-block .hero{overflow:hidden}.cp-block .service p,.cp-block .resource p{min-width:0}.cp-block .float-card{pointer-events:none}.cp-block .control-section>.wrap>.head p{color:#d5e1f1}.cp-block .control-section .control-note{color:#d5e1f1}@media(max-width:850px){.cp-block .cp-side-preview{display:flex;flex-wrap:wrap;gap:5px}.cp-block .cp-highlights{padding:15px 0 35px}}
+
+
+/* Ecosistema y licenciamiento Android/iOS */
+.cp-block .hero-art.ecosystem-art{max-width:702px;width:100%;margin-inline:auto;background:transparent;overflow:hidden;border-radius:24px;box-shadow:var(--shadow)}
+.cp-block .hero-art.ecosystem-art>img{width:100%;height:auto;box-shadow:none;border-radius:0;display:block}
+.cp-block .hero p.hero-license{font-size:1rem;margin:-8px 0 23px;line-height:1.55}
+.cp-block .hero-license strong{color:var(--accent);font-weight:700}
+.cp-block.cp-license-section .eyebrow{margin-bottom:16px}
+.cp-block .license-card{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,.55fr);align-items:center;gap:40px;padding:38px;border:1px solid var(--line);border-radius:24px;background:linear-gradient(125deg,var(--surface),var(--soft));box-shadow:var(--shadow)}
+.cp-block .license-card h2{font-size:clamp(1.9rem,3.1vw,2.95rem)}
+.cp-block .license-card em{font-style:normal;color:var(--purple)}
+.cp-block .license-card p{max-width:650px;margin-top:17px}
+.cp-block .phone-art{width:220px;max-width:100%;margin:auto;padding:8px;background:#13283f;border:3px solid #62718a;border-radius:37px;box-shadow:0 18px 35px #162e4e25}
+.cp-block .phone-screen{min-height:340px;border-radius:25px;background:linear-gradient(145deg,#fff,#f5eaf5);color:#18344d;padding:30px 14px 20px;text-align:center;position:relative;display:flex;align-items:center;flex-direction:column;gap:13px}
+.cp-block .phone-notch{position:absolute;top:8px;left:30%;width:40%;height:12px;background:#13283f;border-radius:12px}
+.cp-block .phone-screen small{font-weight:800;font-size:.72rem;align-self:flex-start}
+.cp-block .phone-screen .corp-icon{display:grid;place-items:center;width:76px;height:76px;margin-top:10px;border-radius:18px;color:#9b568b;background:#f0d9ec}
+.cp-block .phone-screen .corp-icon svg{width:45px;height:45px}
+.cp-block .phone-screen h3{color:#18344d}
+.cp-block .phone-screen p{font-size:.77rem;color:#56657a;margin:0}
+.cp-block .phone-pill{background:#9b568b;color:#fff;padding:8px 12px;border-radius:9px;font-size:.75rem}
+@media(max-width:850px){
+.cp-block .license-card{grid-template-columns:1fr;gap:28px;padding:25px}
+.cp-block .hero-art.ecosystem-art{max-width:660px}
+}
+@media(max-width:480px){
+.cp-block .license-card{padding:22px 16px}
+.cp-block .phone-art{width:195px}
+.cp-block .phone-screen{min-height:300px}
+.cp-block .hero p.hero-license{font-size:.94rem}
+}
+.cp-block .license-card > div{min-width:0}

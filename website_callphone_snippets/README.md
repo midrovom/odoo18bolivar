@@ -1,9 +1,18 @@
 # Callphone 2.0 — Bloques visuales para Odoo 18
 
-Instale el addon como módulo técnico normal. No es un tema. No crea ni modifica páginas, menús, cabeceras, pies, ni rutas. En el sitio web elegido, abra Editar > Bloques > Callphone y arrastre los bloques deseados. Guarde. Pruebe primero en una copia de la página o una página nueva no publicada. Los bloques están disponibles en el editor de todos los sitios de la base, pero sus estilos solo afectan los bloques insertados.
+Versión 18.0.2.0.0. Actualización del addon website_callphone_snippets (mismo nombre técnico). Depende únicamente de website. No es un tema. No crea ni modifica páginas, menús, cabeceras, pies ni rutas.
 
-Los once bloques reutilizan el HTML Callphone 2.0 y sus imágenes locales. La portada y ventajas están separadas. Los iconos y las ilustraciones se guardan en static/src/img. Las tarjetas, fondos, animaciones CSS y preguntas frecuentes están incluidos. El dashboard es una ilustración con datos ficticios; no consulta solicitudes. Los enlaces abren /web, acceso general de Odoo; personalícelos en el editor si corresponde. Guías, asistente y monitorización quedan pendientes. El modo oscuro global, formulario, buscador, calendario y notificaciones del prototipo no se instalan en esta versión visual; requieren otra implementación con seguridad y datos reales. No se incluyen controladores ni permisos de ERP.
+## Cambios
 
-Los textos e imágenes se pueden editar mediante las herramientas habituales; la estructura de cuadrícula y los estilos se mantienen por CSS, no se exponen opciones visuales avanzadas personalizadas. El registro usa los mismos puntos de extensión que el Theme Prime 18 examinado. Validación estática realizada; instalar y probar con el editor real antes de producción.
+- Portada con la imagen del ecosistema tecnológico y mención al licenciamiento Android/iOS.
+- Nuevo snippet independiente Licenciamiento Android/iOS, con ilustración de celular y miniatura en la categoría Callphone.
+- Se retiran los enlaces directos /web de los bloques. El acceso a Odoo se gestiona en el encabezado o pie que tenga configurado el sitio.
+- Se conservan los once identificadores originales y todos sus recursos previos, más el nuevo bloque.
 
-No desinstale mientras existan bloques publicados que dependan de los recursos de este addon. Retire primero los bloques o sustituya sus recursos.
+## Actualización
+
+Sustituya la carpeta del addon, reinicie Odoo y actualice el módulo. Abra Editar > Bloques > Callphone. Los snippets ya insertados son copias almacenadas en las páginas de Odoo: para actualizar su contenido, sustituya la portada y los bloques antiguos con botones, o edítelos manualmente. Arrastre el nuevo bloque de licenciamiento donde prefiera y guarde. No se modifica automáticamente ninguna página existente.
+
+Los estilos están limitados a cp-block. Los bloques están disponibles en todos los sitios. El dashboard sigue siendo ilustrativo, con datos ficticios. Este addon no implementa encabezado, pie, modo oscuro global, controladores ni permisos de ERP. No se debe instalar otro addon que registre la misma colección de snippets si se quiere evitar bloques duplicados. No desinstale addons de los que dependan páginas publicadas sin migrar antes sus recursos.
+
+Validación estática de XML, manifiesto, imágenes y registros; pendiente prueba en una instancia activa de Odoo 18.

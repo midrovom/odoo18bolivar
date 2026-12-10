@@ -9,33 +9,10 @@
               <div class="eyebrow">Portal de soluciones tecnológicas</div>
               <h1>Soluciones que impulsan tu trabajo</h1>
               <p>Solicita cambios, reporta mejoras y da seguimiento a tus desarrollos desde un solo lugar. Transformamos tus ideas en soluciones tecnológicas.</p>
-              <div class="actions">
-                <a class="btn primary" href="/web">Abrir Odoo →</a>
-                <a class="btn secondary" href="/web">Consultar en Odoo →</a>
-              </div>
-              <p class="helper">Explora la demostración interactiva o accede a Odoo con tu usuario autorizado.</p>
+              <p class="hero-license">También ofrecemos <strong>licenciamiento Android/iOS</strong> para impulsar la comercialización y gestión de dispositivos.</p>
             </div>
-            <div class="hero-art">
-              <img alt="Ilustración de un equipo colaborando en un panel de gestión de desarrollos" height="512" src="/website_callphone_snippets/static/src/img/hero.webp" width="838"/>
-              <div class="float-card float-top">
-                <span class="float-icon">✓</span>
-                <div>
-                  <b>Flujo organizado</b>
-                  <small>De la idea a la solución</small>
-                </div>
-              </div>
-              <div class="float-card float-bottom">
-                <span class="mini-bars">
-                  <i/>
-                  <i/>
-                  <i/>
-                  <i/>
-                </span>
-                <div>
-                  <b>Seguimiento visual</b>
-                  <small>6 etapas de desarrollo</small>
-                </div>
-              </div>
+            <div class="hero-art ecosystem-art">
+              <img alt="Ecosistema tecnológico de Callphone: software a medida, chatbots y automatización, dashboards inteligentes, licencias Android/iOS e integración de soluciones." height="495" src="/website_callphone_snippets/static/src/img/ecosystem.webp" width="702"/>
             </div>
           </div>
         </div>
@@ -89,7 +66,6 @@
               </span>
               <h3>Nuevos desarrollos</h3>
               <p>Crea nuevas funcionalidades y herramientas adaptadas a tus operaciones.</p>
-              <a class="textbtn" href="/web">Abrir Odoo →</a>
             </article>
             <article class="service">
               <span class="iconbox">
@@ -97,7 +73,6 @@
               </span>
               <h3>Cambios y mejoras</h3>
               <p>Optimiza las funcionalidades y los procesos de tus sistemas actuales.</p>
-              <a class="textbtn" href="/web">Abrir Odoo →</a>
             </article>
             <article class="service">
               <span class="iconbox">
@@ -105,7 +80,6 @@
               </span>
               <h3>Reportes y consultas</h3>
               <p>Solicita información e indicadores para tomar mejores decisiones.</p>
-              <a class="textbtn" href="/web">Abrir Odoo →</a>
             </article>
             <article class="service">
               <span class="iconbox">
@@ -113,7 +87,6 @@
               </span>
               <h3>Integraciones</h3>
               <p>Conecta aplicaciones, plataformas y sistemas empresariales.</p>
-              <a class="textbtn" href="/web">Abrir Odoo →</a>
             </article>
             <article class="service">
               <span class="iconbox">
@@ -121,7 +94,6 @@
               </span>
               <h3>Automatización de procesos</h3>
               <p>Reduce tareas manuales mediante mejoras y nuevos desarrollos.</p>
-              <a class="textbtn" href="/web">Abrir Odoo →</a>
             </article>
             <article class="service">
               <span class="iconbox">
@@ -129,8 +101,37 @@
               </span>
               <h3>Otros requerimientos</h3>
               <p>Comparte tus ideas y necesidades tecnológicas con nuestro equipo.</p>
-              <a class="textbtn" href="/web">Abrir Odoo →</a>
             </article>
+          </div>
+        </div>
+      </div>
+    </section>
+  </template>
+  <template id="s_cp_licenses" name="Licenciamiento Android/iOS">
+    <section class="cp-block s_cp_licenses cp-license-section" data-name="Licenciamiento Android/iOS" data-snippet="s_cp_licenses">
+      <div class="section">
+        <div class="wrap">
+          <div class="eyebrow">Soluciones comerciales para tu operación</div>
+          <div class="license-card">
+            <div>
+              <h2>Licenciamiento Android/iOS<br/><em>para hacer crecer tu negocio.</em></h2>
+              <p>Soluciones de licenciamiento que impulsan la comercialización, activación y administración de dispositivos, con alternativas para ventas a crédito y acompañamiento operativo para tu negocio.</p>
+            </div>
+            <div aria-label="Ilustración de gestión de licencias" class="phone-art">
+              <div class="phone-screen">
+                <div class="phone-notch"/>
+                <small>CALLPHONE</small>
+                <span class="corp-icon mobile">
+                  <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewBox="0 0 24 24">
+                    <rect height="20" rx="3" width="14" x="5" y="2"/>
+                    <path d="M10 5h4m-3 14h2"/>
+                  </svg>
+                </span>
+                <h3>Gestión de licencias<br/>Android/iOS</h3>
+                <p>Comercializa, activa y administra dispositivos de forma simple.</p>
+                <span class="phone-pill">Licenciamiento digital</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -258,9 +259,6 @@
                 </div>
               </div>
             </div>
-            <div class="actions">
-              <a class="btn primary" href="/web">Consultar en Odoo →</a>
-            </div>
           </div>
         </div>
       </div>
@@ -300,7 +298,6 @@
                   <h3>Resumen de actividad</h3>
                   <p>Ejemplo visual · Datos ficticios</p>
                 </div>
-                <a class="btn primary small" href="/web">Abrir Odoo →</a>
               </div>
               <div class="metrics2">
                 <div class="metric2">
@@ -386,7 +383,8 @@
             <article class="news">
               <div class="news-art sales-art">
                 <div class="mini-window">
-                  <div class="window-head">● ● ● <span>Ventas</span></div>
+                  <div class="window-head">● ● ● <span>Ventas</span>
+                  </div>
                   <div class="mini-chart">
                     <i style="--h:32%"/>
                     <i style="--h:58%"/>
@@ -402,7 +400,6 @@
               <div class="news-body">
                 <h3>Análisis de ventas</h3>
                 <p>Indicadores, metas y rendimiento comercial.</p>
-                <a class="textbtn" href="/web">Abrir Odoo →</a>
               </div>
             </article>
             <article class="news">
@@ -422,7 +419,6 @@
               <div class="news-body">
                 <h3>Gestión de despachos</h3>
                 <p>Visibilidad de entregas y operaciones.</p>
-                <a class="textbtn" href="/web">Abrir Odoo →</a>
               </div>
             </article>
             <article class="news">
@@ -448,7 +444,6 @@
               <div class="news-body">
                 <h3>Reportes financieros</h3>
                 <p>Información organizada para la toma de decisiones.</p>
-                <a class="textbtn" href="/web">Abrir Odoo →</a>
               </div>
             </article>
           </div>
@@ -468,8 +463,7 @@
             <article class="resource">
               <span class="resource-icon">▦</span>
               <h3>Aplicaciones empresariales</h3>
-              <p>Abre Odoo y accede a los módulos habilitados para tu usuario.</p>
-              <a class="btn primary access" href="/web">Abrir Odoo ↗</a>
+              <p>Accede desde el botón del encabezado a los módulos habilitados para tu usuario.</p>
             </article>
             <article class="resource">
               <span class="resource-icon">◎</span>
@@ -600,9 +594,6 @@
             </span>
             <h2>Tu próxima gran idea comienza aquí</h2>
             <p>Cuéntanos qué necesitas mejorar. Nuestro equipo de desarrollo está preparado para transformar tus requerimientos en soluciones tecnológicas.</p>
-            <div class="actions">
-              <a class="btn primary" href="/web">Abrir Odoo →</a>
-            </div>
           </div>
         </div>
       </div>
@@ -621,6 +612,9 @@
       </t>
       <t t-snippet="website_callphone_snippets.s_cp_services" string="Soluciones Bento" group="callphone" t-thumbnail="/website_callphone_snippets/static/src/img/thumbs/services.svg">
         <keywords>callphone, Soluciones Bento</keywords>
+      </t>
+      <t t-snippet="website_callphone_snippets.s_cp_licenses" string="Licenciamiento Android/iOS" group="callphone" t-thumbnail="/website_callphone_snippets/static/src/img/thumbs/licenses.svg">
+        <keywords>callphone, licencias, Android, iOS, licenciamiento, dispositivos</keywords>
       </t>
       <t t-snippet="website_callphone_snippets.s_cp_process" string="Proceso animado" group="callphone" t-thumbnail="/website_callphone_snippets/static/src/img/thumbs/process.svg">
         <keywords>callphone, Proceso animado</keywords>
