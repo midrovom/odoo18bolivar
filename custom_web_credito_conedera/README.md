@@ -498,3 +498,7 @@ Actualizar el módulo desde Aplicaciones después de reiniciar el servicio Odoo.
 - Se guarda texto, versión, identidad, empresa y fecha de aceptación por separado. No se convierten aceptaciones históricas en nuevas. Las solicitudes internas pueden imprimir el anexo para firma.
 - El PDF principal incluye un anexo al final; la opción de descarga independiente está disponible en el asistente y el menú Imprimir. El reporte de verificación individual permanece intacto. No se modifica el aviso de privacidad de otros módulos.
 - Una aceptación en el portal no equivale por sí sola a firma electrónica certificada.
+
+### 18.0.1.8.98 — Restauración del PDF original
+- Sustituye el anexo independiente de las versiones 18.0.1.8.95–97: la autorización crediticia vuelve al recuadro original de términos de la solicitud, antes de la declaración general y del Art. 55.1, sin títulos adicionales.
+- Se restauran las tres opciones de impresión originales. Se mantienen las aceptaciones registradas y el formulario web de la versión 18.0.1.8.97.

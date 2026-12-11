@@ -34,7 +34,7 @@
                             <field name="credit_bureau_accepted_user_id" readonly="1"/>
                             <field name="credit_bureau_consent_version" readonly="1"/>
                         </group>
-                        <div class="text-muted" invisible="credit_bureau_accepted_at">Sin aceptación específica del portal registrada. Puede descargar el anexo para recabar la firma del solicitante.</div>
+                        <div class="text-muted" invisible="credit_bureau_accepted_at">Sin aceptación específica del portal registrada. Puede descargar la solicitud de crédito para recabar la firma del solicitante.</div>
                         <group><field name="credit_bureau_accepted_text" readonly="1" nolabel="1"/></group>
                     </page>
                     <page string="Propietario o representante">
