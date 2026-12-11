@@ -167,8 +167,13 @@
                 var body = form.querySelector('[data-credit-reference-body="' + kind + '"]');
                 for (var j = body ? body.children.length : 0; j < target && add; j++) { add.click(); }
             });
+            var versionField = form.elements.namedItem('credit_bureau_version');
+            var savedConsentVersion = record.entries.find(function (entry) { return entry.name === 'credit_bureau_version'; });
             var fileGroups = {};
             record.entries.forEach(function (entry) {
+                // Nunca restaurar una casilla aceptada con un texto anterior.
+                if (entry.name === 'credit_bureau_version') { return; }
+                if (entry.name === 'credit_bureau_authorized' && (!versionField || !savedConsentVersion || savedConsentVersion.value !== versionField.value)) { return; }
                 // La fecha de solicitud siempre es la asignada por el servidor.
                 if (entry.name === 'application_date') { return; }
                 var field = form.elements.namedItem(entry.name);

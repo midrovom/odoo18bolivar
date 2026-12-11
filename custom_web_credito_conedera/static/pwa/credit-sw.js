@@ -3,7 +3,7 @@
  * Las solicitudes se identifican por UUID y siempre se validan en Odoo.
  */
 'use strict';
-const CACHE = 'credit-safe-static-v1887-references';
+const CACHE = 'credit-safe-static-v1895-bureau-consent';
 const BASE = '/custom_web_credito_conedera/static/';
 const STATIC = [
     BASE + 'pwa/offline-shell.html',

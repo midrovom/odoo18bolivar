@@ -9,9 +9,10 @@ class ConederaCreditPrintWizard(models.TransientModel):
     application_id = fields.Many2one(
         'conedera.credit.application', string='Solicitud', required=True, readonly=True)
     report_choice = fields.Selection([
-        ('application', 'Solo solicitud de crédito'),
+        ('application', 'Solicitud de crédito y anexo de autorización'),
         ('verification', 'Solo verificación de ubicación del negocio'),
-        ('both', 'Solicitud y verificación en un solo PDF'),
+        ('both', 'Solicitud, verificación y autorización en un solo PDF'),
+        ('bureau', 'Solo autorización de consulta crediticia'),
     ], required=True, default='both', string='Documento a descargar')
 
     def action_download(self):
@@ -24,6 +25,7 @@ class ConederaCreditPrintWizard(models.TransientModel):
             'application': 'action_report_credit_application_only',
             'verification': 'action_report_credit_verification_only',
             'both': 'action_report_credit_application',
+            'bureau': 'action_report_credit_bureau_consent',
         }
         if self.report_choice not in report_ids:
             raise UserError(_('Seleccione un documento válido.'))

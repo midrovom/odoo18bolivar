@@ -11,6 +11,8 @@ from odoo.tools import email_normalize
 
 from .credit_identity import valid_ecuador_mobile, valid_credit_identity, valid_ecuador_or_foreign_document, valid_ruc_length, check_ruc_in_sri
 
+from .credit_bureau_consent import CONSENT_VERSION, BUREAU_LABEL, credit_bureau_consent_text
+
 _logger = logging.getLogger(__name__)
 
 # Mantiene las claves existentes en la base de datos; las combinaciones nuevas
@@ -342,7 +344,46 @@ class ConederaCreditApplication(models.Model):
     electronic_service_accepted = fields.Boolean(string='Acepta citación telemática (Art. 55.1 COGEP)', default=False, tracking=True)
     electronic_service_email = fields.Char(string='Domicilio electrónico pactado para citaciones (COGEP 55.1)', readonly=True, copy=False)
     electronic_service_accepted_at = fields.Datetime(string='Aceptación de domicilio electrónico (COGEP 55.1)', readonly=True, copy=False)
-    credit_bureau_authorized = fields.Boolean(string='Autoriza consulta de score en cualquier buró/plataforma autorizada', default=False, tracking=True)
+    credit_bureau_authorized = fields.Boolean(string='Autoriza consulta de historial y score crediticio', default=False, tracking=True, copy=False)
+    credit_bureau_accepted_at = fields.Datetime(string='Fecha de aceptación específica (portal)', readonly=True, copy=False)
+    credit_bureau_accepted_text = fields.Text(string='Texto aceptado de autorización crediticia', readonly=True, copy=False)
+    credit_bureau_consent_version = fields.Char(string='Versión de autorización crediticia', readonly=True, copy=False)
+    credit_bureau_accepted_name = fields.Char(string='Nombre al aceptar consulta crediticia', readonly=True, copy=False)
+    credit_bureau_accepted_identification = fields.Char(string='Documento al aceptar consulta crediticia', readonly=True, copy=False)
+    credit_bureau_accepted_business = fields.Char(string='Negocio al aceptar consulta crediticia', readonly=True, copy=False)
+    credit_bureau_accepted_company = fields.Char(string='Empresa autorizada al aceptar', readonly=True, copy=False)
+    credit_bureau_accepted_user_id = fields.Many2one('res.users', string='Cuenta que aceptó la consulta crediticia', readonly=True, copy=False, ondelete='set null')
+
+    _credit_bureau_evidence_fields = frozenset({
+        'credit_bureau_accepted_at', 'credit_bureau_accepted_text',
+        'credit_bureau_consent_version', 'credit_bureau_accepted_name',
+        'credit_bureau_accepted_identification', 'credit_bureau_accepted_business',
+        'credit_bureau_accepted_company', 'credit_bureau_accepted_user_id',
+    })
+
+    def _credit_bureau_snapshot(self, vals, company, user_id, record=None):
+        """Solo se llama después de una aceptación explícita del portal.
+        No reutilizar una aceptación de versiones antiguas como evidencia nueva.
+        """
+        def value(key):
+            return vals.get(key, record[key] if record else False) or False
+        return {
+            'credit_bureau_accepted_at': fields.Datetime.now(),
+            'credit_bureau_accepted_text': credit_bureau_consent_text(company.name),
+            'credit_bureau_consent_version': CONSENT_VERSION,
+            'credit_bureau_accepted_name': value('applicant_name_text'),
+            'credit_bureau_accepted_identification': value('identification'),
+            'credit_bureau_accepted_business': value('business_name'),
+            'credit_bureau_accepted_company': company.name,
+            'credit_bureau_accepted_user_id': user_id,
+        }
+
+    def _credit_bureau_report_text(self):
+        self.ensure_one()
+        return self.credit_bureau_accepted_text or credit_bureau_consent_text(self.company_id.name)
+
+    def _credit_bureau_provider_label(self):
+        return BUREAU_LABEL
     company_signature_stamp_acknowledged = fields.Boolean(string='Conoce requisito de firma y sello de CONEDERA', default=False, tracking=True)
     additional_financial_documents_accepted = fields.Boolean(string='Acepta entregar declaraciones IVA/renta y certificado bancario', default=False, tracking=True)
     declaration_date = fields.Datetime(string='Fecha de aceptación', readonly=True, copy=False)
@@ -1100,7 +1141,7 @@ class ConederaCreditApplication(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         Stage = self.env['conedera.credit.stage']
-        required_consents = ('declaration_accepted', 'electronic_service_accepted')
+        required_consents = ('declaration_accepted', 'electronic_service_accepted', 'credit_bureau_authorized')
         # Bloqueo por usuario, comprobación por pareja (usuario, empresa).
         # Un cliente puede solicitar crédito en dos empresas distintas, pero
         # solo tener una solicitud pendiente en cada empresa.
@@ -1114,6 +1155,8 @@ class ConederaCreditApplication(models.Model):
                 raise ValidationError(_('Ya tiene una solicitud en trámite para esta empresa. Solo podrá registrar otra cuando la anterior esté aprobada o rechazada.'))
         seen_users = set()
         for vals in vals_list:
+            if self._credit_bureau_evidence_fields.intersection(vals):
+                raise AccessError(_('La evidencia de autorización crediticia se genera únicamente al aceptar desde el portal.'))
             # Validación de existencia del RUC, además de estructura/formato.
             # Para persona jurídica, el documento del solicitante es RUC.
             if vals.get('applicant_type_id'):
@@ -1137,7 +1180,7 @@ class ConederaCreditApplication(models.Model):
                 if not user_id:
                     raise ValidationError(_('La solicitud web requiere una sesión de usuario.'))
                 if not all(vals.get(field) for field in required_consents):
-                    raise ValidationError(_('Para enviar una solicitud nueva debe aceptar la declaración general y la autorización de domicilio electrónico del Art. 55.1 del COGEP.'))
+                    raise ValidationError(_('Para enviar una solicitud nueva debe aceptar la declaración general, el Art. 55.1 del COGEP y la autorización específica de consulta crediticia.'))
                 vals['credit_origin'] = 'portal'
                 # El contacto NO proviene de un valor enviado por el navegador.
                 vals['partner_id'] = self._credit_partner_record(
@@ -1168,6 +1211,11 @@ class ConederaCreditApplication(models.Model):
                 raise ValidationError(_('La recepción de documentos solo puede ocurrir después de aprobar una solicitud existente.'))
             # El campo no puede habilitarse manualmente desde create/ORM.
             vals['documents_unlocked'] = bool(stage and stage.is_approved)
+            if from_portal and vals.get('credit_bureau_authorized'):
+                if not self.env.su or self.env.uid != user_id:
+                    raise AccessError(_('La autorización debe proceder de la sesión del solicitante.'))
+                company = self.env['res.company'].browse(vals.get('company_id') or self.env.company.id)
+                vals.update(self._credit_bureau_snapshot(vals, company, user_id))
             if vals.get('declaration_accepted'):
                 vals['declaration_date'] = fields.Datetime.now()
             if vals.get('electronic_service_accepted') and vals.get('applicant_email'):
@@ -1192,6 +1240,8 @@ class ConederaCreditApplication(models.Model):
 
     def write(self, vals):
         self._check_reviewer_values(vals)
+        if self._credit_bureau_evidence_fields.intersection(vals):
+            raise AccessError(_('La evidencia de autorización crediticia no se puede editar manualmente.'))
         if {'business_ruc', 'identification', 'identification_type', 'applicant_type_id'} & set(vals):
             for record in self:
                 updated = {}
@@ -1290,6 +1340,13 @@ class ConederaCreditApplication(models.Model):
             # Refrescar el correo y la fecha solo cuando exista una nueva aceptación expresa.
             values.setdefault('electronic_service_email', values['applicant_email'].strip())
             values.setdefault('electronic_service_accepted_at', fields.Datetime.now())
+        if self.env.context.get('credit_portal_submission') and values.get('credit_bureau_authorized'):
+            self.ensure_one()
+            if not self.credit_bureau_accepted_at:
+                if not self.env.su or self.env.uid != self.portal_user_id.id:
+                    raise AccessError(_('La autorización debe proceder de la sesión del solicitante.'))
+                values.update(self._credit_bureau_snapshot(
+                    values, self.company_id, self.portal_user_id.id, record=self))
         result = super().write(values)
         if {'signed_application_attachment_ids', 'signed_verification_attachment_ids'}.intersection(values):
             for application in self:

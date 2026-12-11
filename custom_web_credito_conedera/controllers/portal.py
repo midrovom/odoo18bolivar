@@ -23,6 +23,7 @@ from ..models.credit_identity import (
     valid_ecuador_mobile, valid_credit_identity, valid_ecuador_or_foreign_document, valid_ruc_length,
     check_ruc_in_sri,
 )
+from ..models.credit_bureau_consent import credit_bureau_consent_text, CONSENT_VERSION
 from odoo.http import request
 from werkzeug.exceptions import Forbidden, NotFound
 from werkzeug.utils import secure_filename
@@ -608,6 +609,8 @@ class ConederaCreditPortal(http.Controller):
                     'applicant_name': '', 'identification_type': 'cedula',
                     'applicant_email': request.env.user.email or request.env.user.login}
         defaults.update(form_values or {})
+        if defaults.get('credit_bureau_version') != CONSENT_VERSION:
+            defaults.pop('credit_bureau_authorized', None)
         # La fecha es informativa: ignorar borradores, errores y parámetros
         # reenviados por el navegador. Las correcciones conservan la fecha original.
         defaults['application_date'] = fields.Date.to_string(
@@ -623,6 +626,8 @@ class ConederaCreditPortal(http.Controller):
             reference_rows[typ] = range(1, row_count + 1)
         return request.render('custom_web_credito_conedera.portal_credit_application_form', {
             'form_values': defaults,
+            'credit_bureau_text': (application.credit_bureau_accepted_text if application and application.credit_bureau_accepted_at else credit_bureau_consent_text(company.name)),
+            'credit_bureau_version': CONSENT_VERSION,
             'errors': errors or [],
             'application': application,
             'existing_sketch': bool(application and application.verification_sketch),
@@ -979,6 +984,7 @@ class ConederaCreditPortal(http.Controller):
                      'electronic_service_accepted', 'credit_bureau_authorized',
                      'company_signature_stamp_acknowledged', 'additional_financial_documents_accepted'):
             values[term] = 'on' if application[term] else ''
+        values['credit_bureau_authorized'] = ''
         return values
 
     @http.route('/my/credito/acciones', type='http', auth='user', website=True, methods=['GET'], sitemap=False)
@@ -1320,8 +1326,19 @@ class ConederaCreditPortal(http.Controller):
                 (values.get('applicant_email') or '').strip().lower() !=
                 (application.electronic_service_email or application.applicant_email or '').strip().lower()):
             errors.append(_('Debe aceptar expresamente el nuevo correo como domicilio electrónico para citaciones (Art. 55.1 del COGEP).'))
-        # Las cinco autorizaciones adicionales pertenecen a versiones anteriores.
-        # No las solicitar ni modificarlas: conservar el historial ya aceptado.
+        # La aceptación de score es independiente; no usar el booleano histórico
+        # como evidencia de este texto. Una solicitud anterior puede aceptarlo
+        # al actualizarse, pero no se exige retroactivamente.
+        bureau_posted = post.get('credit_bureau_authorized') in ('on', '1', 'true', 'yes')
+        bureau_new_acceptance = bureau_posted and not (application and application.credit_bureau_accepted_at)
+        if bureau_new_acceptance and post.get('credit_bureau_version') != CONSENT_VERSION:
+            errors.append(_('Actualice el formulario y acepte nuevamente la autorización de consulta crediticia.'))
+            bureau_new_acceptance = False
+        if not application:
+            values['credit_bureau_authorized'] = bureau_new_acceptance
+        elif bureau_new_acceptance:
+            values['credit_bureau_authorized'] = True
+        # Las otras autorizaciones adicionales históricas se conservan.
         company = application.company_id if application else self._credit_website_company()
         reference_minimums = request.env['conedera.credit.reference.policy'].minimums_for_company(company)
         values['reference_ids'] = self._reference_commands(post, errors, reference_minimums)
@@ -1402,8 +1419,11 @@ class ConederaCreditPortal(http.Controller):
             errors.append(_('Debe aceptar la declaración y autorización general para enviar la solicitud.'))
         if not application and not values['electronic_service_accepted']:
             errors.append(_('Debe aceptar expresamente la citación en el domicilio electrónico (Art. 55.1 del COGEP) para enviar la solicitud.'))
+        if not application and not values['credit_bureau_authorized']:
+            errors.append(_('Debe aceptar la autorización específica de consulta crediticia para enviar la solicitud.'))
         if errors:
             invalid_terms = (not values['declaration_accepted'] or
+                             any('consulta crediticia' in error.lower() for error in errors) or
                              (not application and not values['electronic_service_accepted']) or
                              any('domicilio electrónico' in error.lower() for error in errors))
             if invalid_field_steps:

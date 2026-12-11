@@ -28,7 +28,7 @@
     </record>
 
     <record id="action_report_credit_application_only" model="ir.actions.report">
-        <field name="name">Solo solicitud de crédito</field>
+        <field name="name">Solicitud de crédito y anexo de autorización</field>
         <field name="model">conedera.credit.application</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">custom_web_credito_conedera.report_credit_application_only</field>
@@ -49,6 +49,23 @@
         <field name="paperformat_id" ref="paperformat_conedera_credit_application"/>
         <field name="print_report_name">'Verificacion_Ubicacion_%s' % (object.name or 'Credito')</field>
     </record>
+
+    <record id="action_report_credit_bureau_consent" model="ir.actions.report">
+        <field name="name">Autorización de consulta crediticia</field>
+        <field name="model">conedera.credit.application</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">custom_web_credito_conedera.report_credit_bureau_consent</field>
+        <field name="report_file">custom_web_credito_conedera.report_credit_bureau_consent</field>
+        <field name="binding_model_id" ref="model_conedera_credit_application"/>
+        <field name="binding_type">report</field>
+        <field name="paperformat_id" ref="paperformat_conedera_credit_application"/>
+        <field name="print_report_name">'Autorizacion_Consulta_Crediticia_%s' % (object.name or 'Credito')</field>
+    </record>
+    <template id="report_credit_bureau_consent">
+        <t t-call="custom_web_credito_conedera.report_credit_application_layout">
+            <t t-set="credit_pdf_mode" t-value="'bureau'"/>
+        </t>
+    </template>
 
     <template id="report_credit_application_document">
         <t t-call="custom_web_credito_conedera.report_credit_application_layout">
@@ -122,7 +139,23 @@
                 .conedera-print .verification-signatures { margin-top:5px; page-break-inside:avoid; }
                 .conedera-print .verification-signatures td { width:50%; border:0; padding:3px 12px 2px; text-align:center; vertical-align:bottom; }
 </style>
-                    <div t-if="not credit_pdf_mode or credit_pdf_mode in ('both', 'application')" class="page conedera-print" style="font-family:Arial,Helvetica,sans-serif; color:#141414; font-size:9px; line-height:1.24;">
+                    <!-- Anexo separable, también disponible como PDF independiente. -->
+                    <div t-if="not credit_pdf_mode or credit_pdf_mode in ('both', 'application', 'bureau')" class="page conedera-print" style="font-family:Arial,Helvetica,sans-serif; color:#141414; font-size:11px; line-height:1.5;">
+                        <table class="banner" style="width:100%; border-collapse:collapse; table-layout:fixed;">
+                            <tr><td style="width:24%; padding:8px; text-align:center; border:1px solid #222;"><img t-if="o.company_id.logo" t-att-src="image_data_uri(o.company_id.logo)" alt="Logotipo" style="max-width:128px; max-height:45px;"/><strong t-else="" t-esc="o.company_id.name"/></td><td style="padding:8px; text-align:center; border:1px solid #222; font-size:15px; font-weight:bold;">1. AUTORIZACIÓN PARA CONSULTA DE HISTORIAL Y SCORE CREDITICIO</td></tr>
+                        </table>
+                        <table style="width:100%; border-collapse:collapse; table-layout:fixed; margin-top:9px; font-size:11px;">
+                            <tr><td style="width:28%; font-weight:bold; padding:6px;">Empresa autorizada</td><td style="padding:6px;" t-esc="o.credit_bureau_accepted_company or o.company_id.name"/></tr>
+                            <tr><td style="font-weight:bold; padding:6px;">Solicitante</td><td style="padding:6px;" t-esc="o.credit_bureau_accepted_name if o.credit_bureau_accepted_at else (o.applicant_name_text or o.partner_id.name or '')"/></tr>
+                            <tr><td style="font-weight:bold; padding:6px;">C.C. / RUC</td><td style="padding:6px;" t-esc="o.credit_bureau_accepted_identification if o.credit_bureau_accepted_at else (o.identification or '')"/></tr>
+                            <tr><td style="font-weight:bold; padding:6px;">Negocio / empresa</td><td style="padding:6px;" t-esc="o.credit_bureau_accepted_business if o.credit_bureau_accepted_at else (o.business_name or '')"/></tr>
+                        </table>
+                        <div style="border:1px solid #222; margin-top:9px; padding:12px; font-size:11px; line-height:1.5; text-align:justify;" t-esc="o._credit_bureau_report_text()"/>
+                        <div style="margin-top:10px; font-size:10px;" t-if="o.credit_bureau_accepted_at"><strong>Aceptación expresa registrada en el portal:</strong> <span t-field="o.credit_bureau_accepted_at"/> · Versión: <span t-esc="o.credit_bureau_consent_version"/>. Esta constancia corresponde a los datos registrados al aceptar.</div>
+                        <div style="margin-top:10px; font-size:10px;" t-else="">Sin aceptación específica registrada en el portal. Documento para firma del solicitante.</div>
+                        <table class="signature-table" style="width:100%; margin-top:12px; page-break-inside:avoid;"><tr><td style="border:none; width:65%; text-align:center; padding:8px 12px;"><div style="height:85px; border-bottom:1px solid #222; margin-bottom:4px;"/><strong>FIRMA DEL SOLICITANTE</strong><div>C.C.No. ____________________</div></td><td style="border:none; text-align:center; padding:8px 12px; vertical-align:bottom;">Fecha: ____ / ____ / ______</td></tr></table>
+                    </div>
+                    <div t-if="not credit_pdf_mode or credit_pdf_mode in ('both', 'application')" class="page conedera-print" style="page-break-before:always; font-family:Arial,Helvetica,sans-serif; color:#141414; font-size:9px; line-height:1.24;">
                         <table class="banner" cellspacing="0" cellpadding="0" border="0" style="width:100% !important; border-collapse:collapse !important; border-spacing:0; table-layout:fixed; border:1px solid #222;"><tbody><tr style="page-break-inside:avoid;"><td class="banner-logo" width="24%" style="width:24% !important; border:1px solid #222 !important; padding:4px 5px; vertical-align:middle; text-align:center;"><img alt="Logotipo de la empresa" width="128" style="display:block !important; width:128px !important; max-width:128px !important; height:auto !important; max-height:35px !important; margin:0 auto !important;" t-if="o.company_id.logo" t-att-src="image_data_uri(o.company_id.logo)" t-att-alt="o.company_id.name or 'Empresa'"/>
                                 <strong t-else=""><span t-esc="o.company_id.name or 'Empresa'"/></strong>
                             </td><td class="banner-heading" width="76%" style="width:76% !important; border:1px solid #222 !important; padding:4px; vertical-align:middle; text-align:center;"><div class="banner-title" style="font-size:16px; font-weight:700;">SOLICITUD DE CRÉDITO</div>
@@ -186,11 +219,11 @@
                             <tr style="page-break-inside:avoid;">
                                 <td colspan="4" style="border:1px solid #222; padding:5px 4px 7px; vertical-align:top; text-align:justify; overflow-wrap:break-word; font-family:Arial,Helvetica,sans-serif; font-size:7.2px; font-weight:bold; line-height:1.35;">
                                     <div style="margin:0; padding:0;">
-                                        <div style="margin:0 0 0; padding:0;">AUTORIZO EXPRESA E IRREVOCABLEMENTE A <span t-esc="o.website_id.company_id.name if o.website_id and o.website_id.company_id else (o.company_id.name or 'la empresa')"/> PARA QUE OBTENGA CUANTAS VECES LO REQUIERA, Y DE CUALQUIER FUENTE DE INFORMACION INCLUIDO BUROS DE CREDITO, INFORMACION HISTORICA CREDITICIA RELACIONADA CON EL COMPORTAMINETO DE MIS CUENTAS, OPERACIONES, ETC. Y EN GENERAL SOBRE EL CUMPLIMIENTO DE LAS OBLIGACIONES E INFORMACION REFERENTE A LOS ACTIVOS, PASIVOS Y CONTINGENTES.</div>
-                                        <div style="margin:0 0 0; padding:0;">ASI MISMO DECLARO QUE <span t-esc="o.website_id.company_id.name if o.website_id and o.website_id.company_id else (o.company_id.name or 'la empresa')"/> QUEDE EXPRESAMENTE AUTORIZADA PARA QUE EN CUALQUIER MOMENTO PUEDA UTILIZAR, TRANSFERIR O ENTREGAR AQUELLA INFORMACION A AUTORIDADES COMPETENTES, ORGANISMOS DE CONTROL, BUROS DE INFORMACION CREDITICIA U OTRAS ENTIDADES AUTORIZADAS. DECLARO BAJO JURAMENTO QUE TODA LA INFORMACION PROPORCIONADA EN LA SOLICITUD ES VERDADERA Y EXACTA. <span t-esc="o.website_id.company_id.name if o.website_id and o.website_id.company_id else (o.company_id.name or 'la empresa')"/> PODRA REALIZAR LAS VERIFICACIONES QUE ESTIME OPORTUNAS SOBRE LA INFORMACION AQUI DETALLADA.</div>
+                                        <div style="margin:0; padding:0;">2. DECLARACIÓN Y AUTORIZACIÓN GENERAL</div>
+                                        <div style="margin:3px 0 0; padding:0;">ASI MISMO DECLARO QUE <span t-esc="o.website_id.company_id.name if o.website_id and o.website_id.company_id else (o.company_id.name or 'la empresa')"/> QUEDE EXPRESAMENTE AUTORIZADA PARA QUE EN CUALQUIER MOMENTO PUEDA UTILIZAR, TRANSFERIR O ENTREGAR AQUELLA INFORMACION A AUTORIDADES COMPETENTES, ORGANISMOS DE CONTROL U OTRAS ENTIDADES AUTORIZADAS. DECLARO BAJO JURAMENTO QUE TODA LA INFORMACION PROPORCIONADA EN LA SOLICITUD ES VERDADERA Y EXACTA. <span t-esc="o.website_id.company_id.name if o.website_id and o.website_id.company_id else (o.company_id.name or 'la empresa')"/> PODRA REALIZAR LAS VERIFICACIONES QUE ESTIME OPORTUNAS SOBRE LA INFORMACION AQUI DETALLADA.</div>
                                         <div style="margin:3px 0 0; padding:0;">ASI MISMO ACEPTO CONOCER QUE EL DOMICILIO FISCAL PRINCIPAL DE <span t-esc="o.website_id.company_id.name if o.website_id and o.website_id.company_id else (o.company_id.name or 'la empresa')"/> ES LA CIUDAD DE GUAYAQUIL POR LO CUAL ME COMPROMETO AL PAGO EN DICHA CIUDAD PARA CUALQUIER EFECTO LEGAL QUE SE LLEGARA A REALIZAR EN CASO DEL NO CUMPLIMIENTO DE LA DEUDA.</div>
                                         <div style="margin:3px 0 0; padding:0;">DECLARACION Y AUTORIZACION : EL SOLICITANTE DECLARA QUE TODA LA INFORMACIÓN SUMINISTRADA ES VERDADERA Y, EN CASO DE INCUMPLIMIENTO DE LA OBLIGACIÓN SOLICITADA, AUTORIZA A <span t-esc="o.website_id.company_id.name if o.website_id and o.website_id.company_id else (o.company_id.name or 'la empresa')"/> A TOMAR BIENES DE PROPIEDAD DEL FIRMANTE COMO ELEMENTO DE RECUPERACION HASTA OBTENER LA CANCELACION TOTAL DE LA OPERACION QUE PODRA SER DECLARADA DE PLAZO VENCIDO EL IMCUMPLIMIENTO DE UNA SOLA CUOTA DE ACUERDO A LAS NORMAS LEGALES VIGENTES.</div>
-                                        <div style="display:block; width:100%; margin:3px 0 0; padding:0; font-family:Arial,Helvetica,sans-serif !important; font-size:7.2px !important; font-weight:700 !important; font-style:normal !important; line-height:1.35 !important; letter-spacing:normal !important; text-align:justify !important; text-justify:inter-word; white-space:normal !important;"><span style="font-family:Arial,Helvetica,sans-serif !important; font-size:7.2px !important; font-weight:700 !important; font-style:normal !important; line-height:1.35 !important; letter-spacing:normal !important;">Art. 55.1.- Citación por boletas en el domicilio electrónico.- A las personas naturales o jurídicas que hayan pactado expresamente en un contrato un domicilio electrónico para citaciones se les citará en las direcciones de correo electrónico. La citación se realizará conforme las reglas de la citación telemática previstas a continuación del numeral 3 del tercer párrafo del artículo 55.</span></div>
+                                        <div style="display:block; width:100%; margin:3px 0 0; padding:0; font-family:Arial,Helvetica,sans-serif !important; font-size:7.2px !important; font-weight:700 !important; font-style:normal !important; line-height:1.35 !important; letter-spacing:normal !important; text-align:justify !important; text-justify:inter-word; white-space:normal !important;"><span style="font-family:Arial,Helvetica,sans-serif !important; font-size:7.2px !important; font-weight:700 !important; font-style:normal !important; line-height:1.35 !important; letter-spacing:normal !important;">3. Art. 55.1.- Citación por boletas en el domicilio electrónico.- A las personas naturales o jurídicas que hayan pactado expresamente en un contrato un domicilio electrónico para citaciones se les citará en las direcciones de correo electrónico. La citación se realizará conforme las reglas de la citación telemática previstas a continuación del numeral 3 del tercer párrafo del artículo 55.</span></div>
                                     </div>
                                 </td>
                             </tr>

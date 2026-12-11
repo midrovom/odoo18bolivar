@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "CONEDERA | Aviso de privacidad por sitio web",
-    "version": "18.0.1.0.0",
+    "version": "18.0.1.0.1",
     "category": "Website",
     "summary": "Política crediticia seleccionable por sitio, conservando el aviso de privacidad original.",
     "author": "CONEDERA",
