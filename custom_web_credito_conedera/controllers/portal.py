@@ -700,6 +700,13 @@ class ConederaCreditPortal(http.Controller):
                 if typ in ('commercial', 'personal') and raw_fields.get('phone') and not re.fullmatch(r'[0-9]+', raw_fields['phone']):
                     errors.append(_('Referencia %(tipo)s %(numero)s: el teléfono solo admite números.') % {
                         'tipo': type_names[typ], 'numero': number})
+                if typ == 'commercial':
+                    if raw_fields['since'] and not re.fullmatch(r'[1-9][0-9]{3}', raw_fields['since']):
+                        errors.append(_('Referencia comercial %s: Cliente desde debe ser un año de cuatro dígitos.') % number)
+                    if raw_fields['term'] and not re.fullmatch(r'[0-9]+', raw_fields['term']):
+                        errors.append(_('Referencia comercial %s: el plazo debe ser un número entero.') % number)
+                elif typ == 'bank' and raw_fields['account'] and not re.fullmatch(r'[0-9]+', raw_fields['account']):
+                    errors.append(_('Referencia bancaria %s: el número de cuenta solo admite números.') % number)
                 has_data = any(raw_fields.values())
                 required = number <= minimums[typ]
                 if not (has_data or required):

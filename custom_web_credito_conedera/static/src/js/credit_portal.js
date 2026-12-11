@@ -216,6 +216,45 @@
         }, true);
         document.querySelectorAll('[data-credit-phone="1"]').forEach(enforcePhoneDigits);
 
+        // Referencias numéricas: mantener los ceros iniciales y rechazar
+        // caracteres no numéricos sin convertir, por ejemplo, 12.5 en 125.
+        // Delegado: también funciona en las filas agregadas dinámicamente.
+        var referenceDigitsSelector = '[data-credit-reference-digits="1"]';
+        var referencePrevious = new WeakMap();
+        function isReferenceDigits(input) {
+            return input && input.matches && input.matches(referenceDigitsSelector);
+        }
+        function rememberReferenceDigits(input) {
+            if (/^[0-9]*$/.test(input.value)) {
+                referencePrevious.set(input, input.value);
+            } else {
+                referencePrevious.delete(input);
+            }
+        }
+        document.addEventListener('focusin', function (ev) {
+            if (isReferenceDigits(ev.target)) { rememberReferenceDigits(ev.target); }
+        }, true);
+        document.addEventListener('beforeinput', function (ev) {
+            if (!isReferenceDigits(ev.target)) { return; }
+            if (ev.data !== null && typeof ev.data === 'string' && /[^0-9]/.test(ev.data)) {
+                ev.preventDefault();
+            }
+        }, true);
+        document.addEventListener('paste', function (ev) {
+            if (!isReferenceDigits(ev.target) || !ev.clipboardData) { return; }
+            var text = ev.clipboardData.getData('text');
+            if (/[^0-9]/.test(text)) { ev.preventDefault(); }
+        }, true);
+        document.addEventListener('input', function (ev) {
+            var input = ev.target;
+            if (!isReferenceDigits(input)) { return; }
+            if (/^[0-9]*$/.test(input.value)) {
+                rememberReferenceDigits(input);
+            } else {
+                input.value = referencePrevious.get(input) || '';
+            }
+        }, true);
+
         // Estado civil configurable: decidir por código estable, nunca por el texto.
         var maritalSelect = creditForm && creditForm.querySelector('[name="marital_status_id"]');
         if (maritalSelect) {

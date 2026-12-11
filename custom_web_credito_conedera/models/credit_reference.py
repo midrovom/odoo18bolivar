@@ -56,3 +56,21 @@ class ConederaCreditReference(models.Model):
                 value = record[field_name] or ''
                 if value and not re.fullmatch(r'[0-9]+', value):
                     raise ValidationError(_('Los teléfonos de las referencias solo admiten números.'))
+
+    @api.constrains('customer_since')
+    def _check_customer_since_year(self):
+        for record in self:
+            if record.customer_since and not re.fullmatch(r'[1-9][0-9]{3}', record.customer_since):
+                raise ValidationError(_('Cliente desde debe ser un año de cuatro dígitos.'))
+
+    @api.constrains('term')
+    def _check_integer_term(self):
+        for record in self:
+            if record.term and not re.fullmatch(r'[0-9]+', record.term):
+                raise ValidationError(_('El plazo debe ser un número entero, sin letras ni decimales.'))
+
+    @api.constrains('account_number')
+    def _check_numeric_account_number(self):
+        for record in self:
+            if record.account_number and not re.fullmatch(r'[0-9]+', record.account_number):
+                raise ValidationError(_('El número de cuenta solo admite números.'))
