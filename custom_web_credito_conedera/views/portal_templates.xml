@@ -178,62 +178,6 @@
                     <section class="card credit-section-card mb-4"><div class="card-header">Referencias bancarias del negocio y/o personales</div><div class="card-body"><p class="small text-danger credit-reference-requirements">Obligatorio: mínimo <t t-esc="reference_minimums['bank']"/> referencia(s) bancarias completas, con todos sus datos.</p><div class="table-responsive"><table class="table credit-reference-table"><thead><tr><th>Banco / tarjeta de crédito</th><th>Número de cuenta</th><th>Fecha de apertura</th><th>Cuenta corriente o ahorros (tipo configurable)</th><th>Acción</th></tr></thead><tbody data-credit-reference-body="bank" data-max-references="30" t-att-data-min-references="reference_minimums['bank']"><t t-foreach="reference_rows['bank']" t-as="n"><tr class="credit-reference-row"><td><input class="form-control" t-att-name="'bank_name_%s' % n" t-att-value="form_values.get('bank_name_%s' % n) or ''"/></td><td><input class="form-control" t-att-name="'bank_account_%s' % n" t-att-value="form_values.get('bank_account_%s' % n) or ''"/></td><td><input class="form-control" type="date" t-att-name="'bank_opening_%s' % n" t-att-value="form_values.get('bank_opening_%s' % n) or ''"/></td><td><select class="form-select" t-att-name="'bank_type_%s' % n"><option value="">Seleccione...</option><t t-foreach="bank_account_types" t-as="account_type"><option t-att-value="account_type.id" t-att-selected="form_values.get('bank_type_%s' % n) == str(account_type.id)" t-esc="account_type.name"/></t></select></td><td><button t-if="n &gt; reference_minimums['bank']" type="button" class="btn btn-outline-danger btn-sm" data-credit-remove-reference="1">Quitar</button></td></tr></t></tbody></table></div><input type="hidden" t-att-name="'bank_count'" t-att-value="len(reference_rows['bank'])"/><button type="button" class="btn btn-outline-secondary btn-sm mt-2" data-credit-add-reference="bank">+ Agregar referencia</button></div></section>
 
 
-                    <!-- Anexos financieros del paso 4: categorías separadas, PDF múltiples. -->
-                    <section class="card credit-section-card mb-4">
-                        <div class="card-header">Declaraciones de IVA e Impuesto a la Renta</div>
-                        <div class="card-body">
-                            <p class="mb-3">Adjunte las últimas 6 declaraciones del IVA y la declaración del Impuesto a la Renta del año anterior.</p>
-                            <div class="credit-upload-field">
-                                <div class="credit-document-dropzone" role="button" tabindex="0"
-                                     data-credit-document-dropzone="1" data-required="0" data-minimum="0"
-                                     data-saved-count="0" data-allow-multiple="1"
-                                     aria-label="Adjuntar declaraciones de IVA e Impuesto a la Renta">
-                                    <input class="credit-document-file-input" type="file" id="financial_tax_pdfs"
-                                           name="financial_tax_pdfs" accept=".pdf,application/pdf" multiple="multiple"/>
-                                    <span class="credit-document-dropzone-icon" aria-hidden="true">⇧</span>
-                                    <span class="credit-document-dropzone-title">Arrastre los PDF aquí o haga clic para seleccionarlos</span>
-                                    <span class="credit-document-dropzone-hint">PDF · máximo 12 MB por archivo · puede agregar varios lotes</span>
-                                </div>
-                                <div class="credit-document-pending mt-2" aria-live="polite">
-                                    <div class="small fw-semibold">Archivos seleccionados: <span data-credit-document-count="1">0</span></div>
-                                    <ul class="credit-document-pending-list" data-credit-document-list="1"/>
-                                    <div class="credit-document-pending-error small text-danger d-none" role="alert" data-credit-document-error="1"/>
-                                </div>
-                                <div t-if="financial_tax_files" class="small text-success mt-2">
-                                    <strong>PDF registrados previamente:</strong>
-                                    <ul class="mb-0"><li t-foreach="financial_tax_files" t-as="doc"><t t-esc="doc.file_name"/></li></ul>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-                    <section class="card credit-section-card mb-4">
-                        <div class="card-header">Certificados bancarios de los últimos 6 meses</div>
-                        <div class="card-body">
-                            <p class="mb-3">Adjunte los certificados bancarios correspondientes a los últimos 6 meses. Puede cargar todos los PDF que necesite.</p>
-                            <div class="credit-upload-field">
-                                <div class="credit-document-dropzone" role="button" tabindex="0"
-                                     data-credit-document-dropzone="1" data-required="0" data-minimum="0"
-                                     data-saved-count="0" data-allow-multiple="1"
-                                     aria-label="Adjuntar certificados bancarios">
-                                    <input class="credit-document-file-input" type="file" id="financial_bank_pdfs"
-                                           name="financial_bank_pdfs" accept=".pdf,application/pdf" multiple="multiple"/>
-                                    <span class="credit-document-dropzone-icon" aria-hidden="true">⇧</span>
-                                    <span class="credit-document-dropzone-title">Arrastre los PDF aquí o haga clic para seleccionarlos</span>
-                                    <span class="credit-document-dropzone-hint">PDF · máximo 12 MB por archivo · puede agregar varios lotes</span>
-                                </div>
-                                <div class="credit-document-pending mt-2" aria-live="polite">
-                                    <div class="small fw-semibold">Archivos seleccionados: <span data-credit-document-count="1">0</span></div>
-                                    <ul class="credit-document-pending-list" data-credit-document-list="1"/>
-                                    <div class="credit-document-pending-error small text-danger d-none" role="alert" data-credit-document-error="1"/>
-                                </div>
-                                <div t-if="financial_bank_files" class="small text-success mt-2">
-                                    <strong>PDF registrados previamente:</strong>
-                                    <ul class="mb-0"><li t-foreach="financial_bank_files" t-as="doc"><t t-esc="doc.file_name"/></li></ul>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-
                     </div><div class="credit-step-panel" data-credit-step="5">
                       <div class="credit-wizard-panel-title mb-3"><h2 class="h5 mb-1">Paso 5 de 6 · Verificación ubicación del negocio y croquis</h2></div>
                       <section class="card credit-section-card mb-4">

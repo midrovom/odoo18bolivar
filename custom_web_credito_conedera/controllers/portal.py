@@ -139,35 +139,6 @@ def _parse_number(value, label, errors, integer=False):
 
 
 
-def _collect_financial_pdfs(errors):
-    """PDF financieros de paso 4: cantidad libre, tamaño individual máximo 12 MB."""
-    files = []
-    fields_to_categories = (
-        ('financial_tax_pdfs', 'tax', 'Declaraciones de IVA e Impuesto a la Renta'),
-        ('financial_bank_pdfs', 'bank', 'Certificados bancarios'),
-    )
-    for field_name, category, label in fields_to_categories:
-        for uploaded in request.httprequest.files.getlist(field_name):
-            if not uploaded or not uploaded.filename:
-                continue
-            filename = secure_filename(uploaded.filename)
-            if not filename or not filename.lower().endswith('.pdf'):
-                errors.append(_('%(label)s: solo se admiten archivos PDF.') % {'label': label})
-                continue
-            data = uploaded.read(MAX_FILE_SIZE + 1)
-            if not data or len(data) > MAX_FILE_SIZE:
-                errors.append(_('El archivo %(file)s está vacío o supera 12 MB.') % {'file': filename})
-                continue
-            if not data.startswith(b'%PDF-'):
-                errors.append(_('El archivo %(file)s no tiene contenido PDF válido.') % {'file': filename})
-                continue
-            files.append((0, 0, {
-                'document_type': category,
-                'file_name': filename,
-                'file_data': base64.b64encode(data).decode('ascii'),
-            }))
-    return files
-
 def _sketch_content(post, errors):
     """Aceptar croquis PNG/JPEG/WEBP, o el dibujo hecho en el navegador.
 
@@ -667,10 +638,6 @@ class ConederaCreditPortal(http.Controller):
             'vehicle_rows': range(1, vehicle_count + 1),
             'reference_rows': reference_rows,
             'reference_minimums': reference_minimums,
-            'financial_tax_files': (application.tax_declaration_document_ids.sorted('id')
-                                    if application else request.env['conedera.credit.financial.document']),
-            'financial_bank_files': (application.bank_certificate_document_ids.sorted('id')
-                                     if application else request.env['conedera.credit.financial.document']),
             'local_types': [('own', 'Propio'), ('rented', 'Alquilado'), ('family', 'Familiar'), ('mortgaged', 'Hipotecado')],
             'offline_user_id': request.env.user.id,
             'offline_website_id': request.website.id,
@@ -1352,14 +1319,6 @@ class ConederaCreditPortal(http.Controller):
         reference_minimums = request.env['conedera.credit.reference.policy'].minimums_for_company(company)
         values['reference_ids'] = self._reference_commands(post, errors, reference_minimums)
         invalid_field_steps = []
-        financial_error_count = len(errors)
-        financial_files = _collect_financial_pdfs(errors)
-        if len(errors) > financial_error_count:
-            invalid_field_steps.append(4)
-        if financial_files:
-            # One2many: (0,0) agrega, nunca borra los documentos anteriores.
-            values['financial_document_ids'] = financial_files
-
         # Reglas del formulario del portal. Comprobar el POST original para que
         # un importe 0 válido no sea confundido con un campo sin completar.
         for step, requirements in ((1, PORTAL_REQUIRED_OWNER), (2, PORTAL_REQUIRED_BUSINESS)):

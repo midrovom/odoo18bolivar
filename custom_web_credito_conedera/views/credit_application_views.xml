@@ -184,41 +184,6 @@
                         </field>
                     </page>
 
-                    <!-- Documentos financieros aportados en el paso 4, antes de aprobación. -->
-                    <page string="Declaraciones IVA / Renta">
-                        <field name="tax_declaration_document_ids" context="{'default_application_id': id, 'default_document_type': 'tax'}" nolabel="1" groups="custom_web_credito_conedera.group_credit_administrator">
-                            <list editable="bottom" string="Declaraciones de IVA e Impuesto a la Renta">
-                                <field name="document_type" column_invisible="True"/>
-                                <field name="file_name"/>
-                                <field name="file_data" filename="file_name" widget="binary"/>
-                                <field name="uploaded_at" readonly="1"/>
-                            </list>
-                        </field>
-                        <field name="tax_declaration_document_ids" readonly="1" nolabel="1" groups="custom_web_credito_conedera.group_credit_manager,!custom_web_credito_conedera.group_credit_administrator">
-                            <list create="0" edit="0" delete="0">
-                                <field name="file_name"/>
-                                <field name="file_data" filename="file_name" widget="binary"/>
-                                <field name="uploaded_at"/>
-                            </list>
-                        </field>
-                    </page>
-                    <page string="Certificados bancarios (6 meses)">
-                        <field name="bank_certificate_document_ids" context="{'default_application_id': id, 'default_document_type': 'bank'}" nolabel="1" groups="custom_web_credito_conedera.group_credit_administrator">
-                            <list editable="bottom" string="Certificados bancarios">
-                                <field name="document_type" column_invisible="True"/>
-                                <field name="file_name"/>
-                                <field name="file_data" filename="file_name" widget="binary"/>
-                                <field name="uploaded_at" readonly="1"/>
-                            </list>
-                        </field>
-                        <field name="bank_certificate_document_ids" readonly="1" nolabel="1" groups="custom_web_credito_conedera.group_credit_manager,!custom_web_credito_conedera.group_credit_administrator">
-                            <list create="0" edit="0" delete="0">
-                                <field name="file_name"/>
-                                <field name="file_data" filename="file_name" widget="binary"/>
-                                <field name="uploaded_at"/>
-                            </list>
-                        </field>
-                    </page>
                     <page string="Ingreso de documentos" invisible="not document_access_allowed">
                         <field name="document_ids" context="{'default_application_id': id}" readonly="1">
                             <list create="0" delete="0"><field name="required_document_uploaded"/><field name="required_document_total"/><field name="required_document_missing"/><field name="is_complete"/></list>
