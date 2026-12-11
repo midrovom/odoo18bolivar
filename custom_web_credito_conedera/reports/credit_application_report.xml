@@ -202,7 +202,6 @@
                             <td style="border:1px solid #222; padding:3px 5px; vertical-align:middle; line-height:1.19; overflow-wrap:break-word; border:none; padding:3px 10px 1px; text-align:center; vertical-align:bottom; width:50%;"><div class="signature-space" style="height:63px; border-bottom:1px solid #222; margin:0 7px 3px;"/><div><strong>FIRMA DEL SOLICITANTE</strong></div><div class="cr-tiny">C.C. / RUC: <span t-esc="o.identification or '-'"/></div></td>
                             <td style="border:1px solid #222; padding:3px 5px; vertical-align:middle; line-height:1.19; overflow-wrap:break-word; border:none; padding:3px 10px 1px; text-align:center; vertical-align:bottom; width:50%;"><div class="signature-space" style="height:63px; border-bottom:1px solid #222; margin:0 7px 3px;"/><div><strong>FIRMA DEL REPRESENTANTE LEGAL</strong></div><div class="cr-tiny">C.C.No.</div></td>
                         </tr></table>
-                        <div class="report-footer" style="text-align:right; font-size:6px; color:#777; margin-top:4px;">Solicitud <span t-esc="o.name"/> — Documento de uso interno <span t-esc="o.company_id.name or 'Empresa'"/></div>
                     </div>
 
                     <!-- Página de ubicación y verificación siguiendo la segunda hoja del formato CONEDERA. -->
