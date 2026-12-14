@@ -10,7 +10,7 @@ Complemento independiente del módulo **analytics_sales 18.0.1.1.94**.
 - Muestra los indicadores de venta, costos, utilidad, margen, rentabilidad por marca y comparativo de locales autorizados.
 - Mantiene el gráfico Tipoventa y considera DC como documento de venta FA según el módulo principal.
 - No se le concede el grupo Administrador, ni permisos de escritura sobre configuraciones, metas o APIs.
-- No aparecen menús de Administración ni botones de sincronización/importación; no se le entregan datos globales de bodegas.
+- No aparecen menús de Administración ni importación manual; el botón **Actualizar información** está disponible a todos los perfiles y vuelve a consultar solo sus locales. No se le entregan datos globales de bodegas.
 
 ## Instalación
 
@@ -42,3 +42,11 @@ La prueba funcional debe realizarse en una instancia real de Odoo 18.
 - Los locales que no pertenezcan a ningún establecimiento se pueden seleccionar, combinar con los anteriores y guardar sin restricciones adicionales.
 - Al actualizar el complemento, los perfiles antiguos reciben automáticamente las referencias informativas de establecimientos de sus locales, sin alterar sus asignaciones.
 - El acceso efectivo del gerente continúa basado exclusivamente en `local_ids`; el nuevo campo no amplía permisos ni modifica el dashboard.
+
+## Novedad 18.0.1.0.3 — Actualizar información para todos los perfiles
+
+- Muestra **Actualizar información** a Tienda, Supervisor, Gerente de ventas y Administrador.
+- La acción manual utiliza las tres APIs ya configuradas (anuales, mensuales y bodegas), igual que el botón original, para la compañía activa.
+- Solo se permite a usuarios internos con perfil Analytics Sales válido y locales autorizados según su rol. La validación se hace **antes** de ejecutar la importación con privilegios técnicos.
+- La respuesta a los perfiles distintos del administrador no incluye totales globales, IDs de APIs ni sus errores internos. Después de actualizar se recarga su dashboard con el mismo alcance y filtros.
+- No habilita Configuración API, Importar Excel, sincronizaciones individuales, metas ni administración de usuarios. No altera los cron automáticos.

@@ -5,6 +5,31 @@ import { patch } from '@web/core/utils/patch';
 const Dashboard = registry.category('actions').get('analytics_sales.Dashboard');
 
 patch(Dashboard.prototype, {
+    async onSync() {
+        if (this.isAdmin) return super.onSync();
+        if (!this.hasData || this.state.syncing ||
+            !['tienda', 'supervisor', 'gerente_ventas'].includes(this.state.data.role)) return;
+        this.state.syncing = true;
+        try {
+            const result = await this.orm.call('analytics.sales.sync', 'action_sync_now', []);
+            if (result.ok === false) {
+                this.notification.add('Algunas fuentes no se actualizaron. Consulte con el administrador.',
+                    {title: 'Actualización con errores', type: 'warning', sticky: true});
+            } else {
+                this.notification.add('Información actualizada.',
+                    {title: 'Actualización', type: 'success'});
+            }
+            // La consulta posterior conserva los filtros y el alcance
+            // de locales que el servidor autoriza para este perfil.
+            await this.loadData();
+        } catch (error) {
+            this.notification.add((error.data && error.data.message) || error.message ||
+                'No se pudo actualizar la información.',
+                {title: 'Error de actualización', type: 'danger', sticky: true});
+        } finally {
+            this.state.syncing = false;
+        }
+    },
     get isSalesManager() {
         return this.hasData && this.state.data.role === 'gerente_ventas';
     },

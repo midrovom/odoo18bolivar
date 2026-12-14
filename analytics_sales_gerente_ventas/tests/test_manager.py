@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from odoo.tests.common import TransactionCase
 from odoo.exceptions import AccessError
+from unittest.mock import patch
 
 
 class TestGerenteVentas(TransactionCase):
@@ -77,8 +78,18 @@ class TestGerenteVentas(TransactionCase):
     def test_manager_cannot_change_configuration(self):
         with self.assertRaises(AccessError):
             self.env['analytics.sales.security'].with_user(self.manager).with_company(self.company).check_admin()
+        # El botón Actualizar información está permitido, pero no las acciones
+        # individuales de sincronización ni la configuración de API.
+        sync = self.env['analytics.sales.sync'].with_user(self.manager).with_company(self.company)
+        with patch.object(type(sync), '_run', return_value={'rows': 3, 'created': 2, 'updated': 1}), \
+             patch.object(type(sync), '_run_warehouse', return_value={'rows': 2, 'created': 0, 'updated': 2}):
+            self.assertEqual(sync.action_sync_now(), {'ok': True})
         with self.assertRaises(AccessError):
-            self.env['analytics.sales.sync'].with_user(self.manager).with_company(self.company).action_sync_now()
+            sync.action_sync_annual_now()
+        with self.assertRaises(AccessError):
+            sync.action_sync_monthly_now()
+        with self.assertRaises(AccessError):
+            sync.action_sync_warehouses_now()
         with self.assertRaises(AccessError):
             self.env['analytics.sales.settings'].with_user(self.manager).with_company(self.company).action_open_saved()
         with self.assertRaises(AccessError):
@@ -88,6 +99,35 @@ class TestGerenteVentas(TransactionCase):
                 'role': 'gerente_ventas',
                 'local_ids': [(6, 0, [self.local_one.id])],
             })
+
+    def test_manual_refresh_available_to_every_profile(self):
+        sync = self.env['analytics.sales.sync'].with_user(self.manager).with_company(self.company)
+        with patch.object(type(sync), '_run', return_value={'rows': 5, 'created': 1, 'updated': 4}) as annual_monthly, \
+             patch.object(type(sync), '_run_warehouse', return_value={'rows': 1, 'updated': 1}) as warehouse:
+            for role in ('gerente_ventas', 'supervisor', 'tienda'):
+                self.profile.write({'role': role})
+                self.assertEqual(sync.action_sync_now(), {'ok': True})
+            self.assertEqual(annual_monthly.call_count, 6)
+            self.assertEqual(warehouse.call_count, 3)
+
+    def test_manual_refresh_does_not_expose_company_wide_counts_or_api_errors(self):
+        sync = self.env['analytics.sales.sync'].with_user(self.manager).with_company(self.company)
+        with patch.object(type(sync), '_run', return_value={
+            'error': 'API ID 999 (ventas_anuales): detalle interno', 'rows': 0,
+        }), patch.object(type(sync), '_run_warehouse', return_value={'rows': 40}):
+            self.assertEqual(sync.action_sync_now(), {'ok': False})
+
+    def test_manual_refresh_denied_without_profile(self):
+        stranger = self.env['res.users'].sudo().with_context(no_reset_password=True).create({
+            'name': 'Usuario sin acceso Analytics Sales',
+            'login': 'analytics_refresh_stranger_%s' % self.company.id,
+            'company_id': self.company.id,
+            'company_ids': [(6, 0, [self.company.id])],
+            'groups_id': [(6, 0, [self.env.ref('base.group_user').id])],
+        })
+        with self.assertRaises(AccessError):
+            self.env['analytics.sales.sync'].with_user(stranger).with_company(
+                self.company).action_sync_now()
 
     def test_manager_changes_follow_profile_assignment(self):
         self.profile.write({'local_ids': [(6, 0, [self.local_two.id])]})

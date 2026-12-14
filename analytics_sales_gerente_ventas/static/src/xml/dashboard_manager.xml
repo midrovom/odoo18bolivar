@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <t t-name="analytics_sales_gerente_ventas.Dashboard" t-inherit="analytics_sales.Dashboard" t-inherit-mode="extension" owl="1">
+        <xpath expr="//button[@t-on-click='onSync']" position="attributes">
+            <attribute name="t-if">hasData</attribute>
+        </xpath>
         <xpath expr="//div[@class='as-role-banner']/span[@t-else='']" position="before">
             <span t-elif="isSalesManager">◈ <strong>Gerente de ventas:</strong> ventas, costos y rentabilidad de los locales nlocal asignados. Acceso de consulta.</span>
         </xpath>
