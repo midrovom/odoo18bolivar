@@ -383,3 +383,32 @@
 .cp-block .hero p.hero-license{font-size:.94rem}
 }
 .cp-block .license-card > div{min-width:0}
+
+
+/* Facturación electrónica: bloque editable, colores y modo nocturno Callphone. */
+.cp-block .services .cp-service-billing{grid-column:1/-1;background:linear-gradient(135deg,var(--surface),var(--soft));min-height:0}
+.cp-block .cp-billing-card{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);align-items:center;gap:40px;padding:38px;border:1px solid var(--line);border-radius:24px;background:linear-gradient(125deg,var(--surface),var(--soft));box-shadow:var(--shadow)}
+.cp-block.s_cp_billing .eyebrow{margin-bottom:16px}
+.cp-block .cp-billing-card h2{font-size:clamp(1.9rem,3.1vw,2.95rem)}
+.cp-block .cp-billing-card em{font-style:normal;color:var(--accent)}
+.cp-block .cp-billing-copy>p{max-width:650px;margin-top:17px}
+.cp-block .cp-billing-features{display:grid;gap:12px;margin-top:22px;color:var(--ink)}
+.cp-block .cp-billing-features>div{display:flex;align-items:center;gap:10px}
+.cp-block .cp-billing-dot{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#d7eee5;color:#17684f;font-weight:700}
+.cp-block .cp-billing-visual{min-width:0;display:grid;justify-items:center;gap:20px}
+.cp-block .cp-billing-document{width:min(100%,320px);padding:22px;border:1px solid var(--line);border-radius:20px;background:var(--surface);box-shadow:var(--shadow);color:var(--ink)}
+.cp-block .cp-billing-dochead{display:flex;align-items:center;gap:12px}
+.cp-block .cp-billing-dochead small{font-size:.68rem;letter-spacing:.1em;color:var(--muted);font-weight:700}
+.cp-block .cp-billing-dochead h3{font-size:1.05rem;margin:2px 0;color:var(--navy)}
+.cp-block .cp-billing-example{font-size:.74rem;color:var(--muted);margin:14px 0}
+.cp-block .cp-billing-lines{display:grid;gap:8px;margin:0 0 18px}
+.cp-block .cp-billing-lines span{display:block;width:100%;height:6px;background:var(--line);border-radius:6px}
+.cp-block .cp-billing-lines span:nth-child(2){width:76%}
+.cp-block .cp-billing-lines span:nth-child(3){width:88%}
+.cp-block .cp-billing-docrow{display:flex;justify-content:space-between;gap:8px;padding:7px 0;color:var(--muted);font-size:.83rem}
+.cp-block .cp-billing-total{border-top:1px solid var(--line);color:var(--navy);font-weight:700;margin-top:6px}
+.cp-block .cp-billing-status{margin-top:12px;padding:8px;border-radius:9px;text-align:center;background:#d7eee5;color:#17684f;font-size:.83rem;font-weight:600}
+.cp-block .cp-billing-flow{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:7px;color:var(--accent);font-size:.75rem;font-weight:600}
+.cp-block .cp-billing-flow>span:nth-child(odd){border-radius:9px;background:var(--surface);border:1px solid var(--line);padding:6px 9px;color:var(--ink)}
+@media(max-width:850px){.cp-block .cp-billing-card{grid-template-columns:1fr;gap:28px;padding:25px}}
+@media(max-width:480px){.cp-block .cp-billing-card{padding:22px 16px}.cp-block .cp-billing-document{padding:16px}}

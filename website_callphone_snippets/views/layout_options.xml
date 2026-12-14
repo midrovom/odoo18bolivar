@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<odoo>
+  <record id="callphone_layout_options" model="ir.ui.view">
+    <field name="name">Callphone - Modo nocturno (selector nativo)</field>
+    <field name="key">website_callphone_snippets.callphone_layout_options</field><field name="type">qweb</field>
+    <field name="priority">90</field>
+    <field name="inherit_id" ref="website.snippet_options"/>
+    <field name="active" eval="True"/>
+    <field name="arch" type="xml">
+      <xpath expr="//we-select[@data-variable='header-template']/we-button[last()]" position="after">
+        <we-button title="Callphone - Modo nocturno" data-name="cp_header_opt" data-customize-website-views="website_callphone_snippets.template_header_callphone" data-customize-website-variable="'callphone'" data-img="/website_callphone_snippets/static/src/img/thumbs/header.svg" data-trigger="regular_header_visibility_opt"/>
+      </xpath>
+    </field>
+  </record>
+  <record id="callphone_footer_options" model="ir.ui.view">
+    <field name="name">Callphone - Pie de página (selector nativo)</field>
+    <field name="key">website_callphone_snippets.callphone_footer_options</field><field name="type">qweb</field>
+    <field name="priority">90</field>
+    <field name="inherit_id" ref="website.snippet_options"/>
+    <field name="active" eval="True"/>
+    <field name="arch" type="xml">
+      <xpath expr="//we-select[@data-variable='footer-template']/we-button[last()]" position="after">
+        <we-button title="Callphone - Pie de página" data-name="cp_footer_opt" data-customize-website-views="website_callphone_snippets.template_footer_callphone" data-customize-website-variable="'callphone'" data-img="/website_callphone_snippets/static/src/img/thumbs/footer.svg"/>
+      </xpath>
+    </field>
+  </record>
+</odoo>
