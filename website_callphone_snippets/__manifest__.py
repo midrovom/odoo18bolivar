@@ -1,5 +1,5 @@
 {'name': 'Callphone - Bloques de sitio web',
- 'version': '18.0.7.0.0',
+ 'version': '18.0.8.0.0',
  'category': 'Website/Website',
  'summary': 'Bloques Callphone 2.0, plantillas de encabezado y pie y modo nocturno',
  'author': 'Callphone',

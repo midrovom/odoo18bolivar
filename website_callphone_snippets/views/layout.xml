@@ -1,49 +1,95 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <odoo>
+  <template id="callphone_theme_button" name="Callphone - Selector de apariencia">
+    <button type="button" class="roundbtn cp-theme-toggle o_not_editable" title="Cambiar apariencia" aria-label="Activar modo oscuro" aria-pressed="false" contenteditable="false">
+      <span class="cp-moon" aria-hidden="true">☾</span>
+      <span class="cp-sun" aria-hidden="true">☀</span>
+    </button>
+  </template>
+  <template id="callphone_mobile_theme_button" inherit_id="website.template_header_mobile" name="Callphone - Selector nocturno movil" priority="95">
+    <xpath expr="//ul[hasclass('o_header_mobile_buttons_wrap')]" position="inside">
+      <li t-if="cp_callphone_mobile" class="nav-item o_not_editable">
+        <t t-call="website_callphone_snippets.callphone_theme_button"/>
+      </li>
+    </xpath>
+  </template>
   <template id="template_header_callphone" inherit_id="website.layout" name="Callphone - Encabezado con modo nocturno" active="False">
-    <xpath expr="//header" position="attributes"><attribute name="t-attf-class" add="o_no_autohide_menu cp-native-header" separator=" "/></xpath><xpath expr="//header//nav" position="replace"><nav id="cp-site-header" class="navbar cp-block cp-site-header" t-att-data-cp-website="website.id" data-name="Navbar" aria-label="Navegación principal" data-cp-layout="callphone">
-            <div class="wrap cp-navigation o_main_nav" id="o_main_nav">
-                <a class="brand" href="#cp-inicio" aria-label="Callphone inicio">Call<span>phone</span></a>
-                <div id="cp-site-nav" class="cp-site-nav">
-                    <a href="#cp-inicio">Inicio</a>
-                    <a href="#cp-soluciones">Soluciones</a>
-                    <a href="#cp-proceso">Proceso</a>
-
-                    <a href="#cp-recursos">Recursos</a>
-                    
-                </div>
-                
-                <div class="cp-tools">
-                    <button type="button" class="roundbtn cp-theme-toggle o_not_editable" title="Cambiar apariencia" aria-label="Activar modo oscuro" aria-pressed="false" contenteditable="false">
-                        <span class="cp-moon" aria-hidden="true">☾</span><span class="cp-sun" aria-hidden="true">☀</span>
-                    </button>
-                    <div class="cp-notifications">
-                        <button type="button" class="roundbtn cp-notify-toggle o_not_editable" title="Notificaciones" aria-label="Notificaciones" aria-expanded="false" aria-controls="cp-notify-panel" contenteditable="false">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
-                        </button>
-                        <div id="cp-notify-panel" class="cp-notify-panel" hidden="hidden"><h3>Notificaciones</h3><p>La conexión con las notificaciones de solicitudes aún no está habilitada.</p></div>
-                    </div>
-                    <button type="button" class="roundbtn cp-menu-toggle o_not_editable" aria-expanded="false" aria-controls="cp-site-nav" aria-label="Abrir menú" contenteditable="false">☰</button>
-                </div>
-            </div>
-        </nav>
+    <xpath expr="//header" position="attributes">
+      <attribute name="t-attf-class" add="o_no_autohide_menu cp-native-header" separator=" "/>
+    </xpath>
+    <xpath expr="//header//nav" position="replace">
+      <nav id="cp-site-header" class="navbar navbar-expand-lg navbar-light o_colored_level o_cc d-none d-lg-block cp-block cp-site-header" t-att-data-cp-website="website.id" data-name="Navbar" aria-label="Navegación principal" data-cp-layout="callphone">
+        <div class="wrap cp-navigation o_main_nav" id="o_main_nav">
+          <t t-call="website.placeholder_header_brand">
+            <t t-set="_link_class" t-valuef="me-3"/>
+          </t>
+          <t t-call="website.navbar_nav">
+            <t t-set="_nav_class" t-valuef="me-auto"/>
+            <t t-foreach="website.menu_id.child_id" t-as="submenu">
+              <t t-call="website.submenu">
+                <t t-set="item_class" t-valuef="nav-item"/>
+                <t t-set="link_class" t-valuef="nav-link"/>
+              </t>
+            </t>
+          </t>
+          <ul class="navbar-nav align-items-center gap-2 flex-shrink-0 justify-content-end cp-native-controls">
+            <t t-call="website.placeholder_header_search_box" t-nocache="The searchbox should not cache previous searches.">
+              <t t-set="_layout" t-valuef="modal"/>
+              <t t-set="_input_classes" t-valuef="border border-end-0 p-3"/>
+              <t t-set="_submit_classes" t-valuef="border border-start-0 px-4 bg-o-color-4"/>
+              <t t-set="_button_classes" t-valuef="o_navlink_background text-reset"/>
+            </t>
+            <t t-call="website.placeholder_header_text_element"/>
+            <t t-call="website.placeholder_header_social_links"/>
+            <t t-call="website.placeholder_header_language_selector">
+              <t t-set="_btn_class" t-value="_additional_btn_color or 'nav-link'"/>
+              <t t-set="_dropdown_menu_class" t-valuef="dropdown-menu-end"/>
+            </t>
+            <t t-call="portal.placeholder_user_sign_in">
+              <t t-set="_link_class" t-value="_additional_btn_color or 'o_nav_link_btn nav-link border px-3'"/>
+            </t>
+            <t t-call="portal.user_dropdown">
+              <t t-set="_user_name" t-value="True"/>
+              <t t-set="_item_class" t-valuef="dropdown"/>
+              <t t-set="_link_class" t-valuef="{{_additional_btn_color or 'nav-link'}} border-0"/>
+              <t t-set="_dropdown_menu_class" t-valuef="dropdown-menu-end"/>
+            </t>
+            <t t-call="website.placeholder_header_call_to_action"/>
+            <li class="nav-item o_not_editable">
+              <t t-call="website_callphone_snippets.callphone_theme_button"/>
+            </li>
+          </ul>
+        </div>
+      </nav>
+      <t t-call="website.template_header_mobile">
+        <t t-set="cp_callphone_mobile" t-value="True"/>
+      </t>
     </xpath>
   </template>
   <template id="template_footer_callphone" inherit_id="website.layout" name="Callphone - Pie de página" active="False">
     <xpath expr="//div[@id='footer']" position="replace">
-      <div id="footer" class="oe_structure oe_structure_solo" t-ignore="true" t-if="not no_footer"><section id="cp-site-footer" class="cp-block cp-site-footer" data-name="Pie de página Callphone" data-snippet="s_cp_footer">
-            <div class="footer">
-                <div class="wrap">
-                    <div class="footer-grid">
-                        <div><a class="brand" href="#cp-inicio">Call<span>phone</span></a><p>Soluciones tecnológicas que impulsan tu trabajo.</p></div>
-                        <nav class="footer-links" aria-label="Enlaces del pie de página"><a href="#cp-soluciones">Soluciones</a><a href="#cp-proceso">Proceso</a><a href="#cp-preguntas">Ayuda</a></nav>
-                    </div>
-                    <div class="copyright">Callphone · Portal de soluciones tecnológicas</div>
+      <div id="footer" class="oe_structure oe_structure_solo" t-ignore="true" t-if="not no_footer">
+        <section id="cp-site-footer" class="cp-block cp-site-footer" data-name="Pie de página Callphone" data-snippet="s_cp_footer">
+          <div class="footer">
+            <div class="wrap">
+              <div class="footer-grid">
+                <div>
+                  <a class="brand" href="#cp-inicio">Call<span>phone</span>
+                  </a>
+                  <p>Soluciones tecnológicas que impulsan tu trabajo.</p>
                 </div>
+                <nav class="footer-links" aria-label="Enlaces del pie de página">
+                  <a href="#cp-soluciones">Soluciones</a>
+                  <a href="#cp-proceso">Proceso</a>
+                  <a href="#cp-preguntas">Ayuda</a>
+                </nav>
+              </div>
+              <div class="copyright">Callphone · Portal de soluciones tecnológicas</div>
             </div>
-            <button type="button" class="roundbtn cp-scroll-top o_not_editable" title="Volver arriba" aria-label="Volver arriba" contenteditable="false">↑</button>
+          </div>
+          <button type="button" class="roundbtn cp-scroll-top o_not_editable" title="Volver arriba" aria-label="Volver arriba" contenteditable="false">↑</button>
         </section>
-    </div>
+      </div>
     </xpath>
   </template>
-  </odoo>
+</odoo>
