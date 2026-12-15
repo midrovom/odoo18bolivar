@@ -1,5 +1,9 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <odoo>
+    <!-- Update the existing variable by its original external ID, without duplicating it. -->
+    <record id="hr_recruitment_ec_contract.document_variable_salary" model="hr.ec.document.variable" forcecreate="0">
+        <field name="expression">object.ec_wage_integer_text if object._name == 'hr.contract' else object.wage</field>
+    </record>
     <data noupdate="1">
         <record id="document_variable_employee_job" model="hr.ec.document.variable">
             <field name="name">CARGO</field>
@@ -30,6 +34,11 @@
             <field name="name">CIUDAD</field>
             <field name="key">CIUDAD</field>
             <field name="expression">'Guayaquil'</field>
+        </record>
+        <record id="document_variable_salary_cents" model="hr.ec.document.variable">
+            <field name="name">CENTAVOS</field>
+            <field name="key">CENTAVOS</field>
+            <field name="expression">getattr(object, 'ec_wage_cents_text', '') or ''</field>
         </record>
     </data>
 </odoo>

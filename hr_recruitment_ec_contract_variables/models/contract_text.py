@@ -44,9 +44,25 @@ def _integer_words(number):
             return prefix + (" " + _integer_words(rest) if rest else "")
 
 
-def salary_to_text(value):
+def _salary_parts(value):
+    """Round once to currency precision, keeping both parts consistent."""
     amount = Decimal(str(value or 0)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     dollars, cents = divmod(int(abs(amount) * 100), 100)
+    return amount, dollars, cents
+
+
+def salary_integer_text(value):
+    amount, dollars, _ = _salary_parts(value)
+    return ("-" if amount < 0 else "") + str(dollars)
+
+
+def salary_cents_text(value):
+    _, _, cents = _salary_parts(value)
+    return "%02d/100" % cents
+
+
+def salary_to_text(value):
+    amount, dollars, _ = _salary_parts(value)
     words = _integer_words(dollars)
     if amount < 0:
         words = "MENOS " + words
@@ -56,7 +72,7 @@ def salary_to_text(value):
         suffix = "DÓLARES AMERICANOS DE LOS ESTADOS UNIDOS"
         if dollars and dollars % 10**6 == 0:
             suffix = "DE " + suffix
-    return words + " " + suffix + (", %02d/100" % cents if cents else "")
+    return words + " " + suffix
 
 
 def end_date_to_text(value):

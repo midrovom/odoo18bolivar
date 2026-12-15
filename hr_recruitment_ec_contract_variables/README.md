@@ -12,7 +12,9 @@ códigos fueron creados manualmente: podrían existir registros duplicados.
 
 Variables (usar con dobles llaves en las plantillas existentes):
 - CARGO: nombre del puesto del empleado (`employee_id.job_id.name`).
-- SALARIO_TEXTO: salario (`wage`) en letras, en USD; centavos como NN/100.
+- SALARIO: parte entera de `wage` en contratos, sin decimales.
+- SALARIO_TEXTO: parte entera de `wage` en letras, en USD, sin centavos.
+- CENTAVOS: parte decimal de `wage`, en formato NN/100 (incluido 00/100).
 - TERMINACION_CONTRATO: `date_end` del contrato, en texto; el módulo original
   lo copia del candidato o calcula su valor si el candidato no indicó fecha.
 - DIAS_PRUEBA: `trial_days` de la plantilla vinculada al contrato, en días.
@@ -31,3 +33,10 @@ mediante CSS localizado. Se conserva el color de texto del tema, un borde neutro
 y la funcionalidad de insercion. Actualizar esta extension y recargar el navegador.
 
 Version 18.0.1.2.0: nueva variable CIUDAD, con valor fijo Guayaquil.
+
+Version 18.0.1.3.0: separa las tres variables del salario. Actualiza solo la
+expresion del registro SALARIO original, por su ID externo, sin duplicarlo.
+Los importes se redondean a dos decimales solo para presentacion. No se modifica
+wage ni el contenido de plantillas existentes. Agregar CENTAVOS a las plantillas
+que deban mostrar la fraccion. Si se actualiza el modulo principal, actualizar
+tambien esta extension para reaplicar la expresion de SALARIO.

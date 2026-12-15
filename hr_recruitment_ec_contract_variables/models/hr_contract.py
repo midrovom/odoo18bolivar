@@ -1,6 +1,9 @@
 from odoo import api, fields, models
 
-from .contract_text import days_to_text, duration_to_days, end_date_to_text, salary_to_text
+from .contract_text import (
+    days_to_text, duration_to_days, end_date_to_text,
+    salary_to_text, salary_integer_text, salary_cents_text,
+)
 
 
 class HrContract(models.Model):
@@ -13,6 +16,16 @@ class HrContract(models.Model):
     )
     wage_text = fields.Char(
         string='Salario en texto',
+        compute='_compute_ec_wage_text',
+        store=False,
+    )
+    ec_wage_integer_text = fields.Char(
+        string='Salario entero (texto)',
+        compute='_compute_ec_wage_text',
+        store=False,
+    )
+    ec_wage_cents_text = fields.Char(
+        string='Centavos (texto)',
         compute='_compute_ec_wage_text',
         store=False,
     )
@@ -36,6 +49,8 @@ class HrContract(models.Model):
     def _compute_ec_wage_text(self):
         for rec in self:
             rec.wage_text = salary_to_text(rec.wage)
+            rec.ec_wage_integer_text = salary_integer_text(rec.wage)
+            rec.ec_wage_cents_text = salary_cents_text(rec.wage)
 
     @api.depends('ec_document_template_id', 'ec_document_template_id.trial_days',
                  'ec_document_template_id.duration_months')
