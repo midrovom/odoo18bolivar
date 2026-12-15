@@ -1,0 +1,27 @@
+# Recruitment EC - Variables dinámicas adicionales
+
+Extensión independiente para Odoo 18, diseñada para el módulo original
+`hr_recruitment_ec_contract` 18.0.1.1.0. No reemplaza ese módulo ni requiere
+modificar `hr_recruitment_ec_contract_date_filter` o `hr_recruitment_readonly_fields`.
+
+Instalación: copiar esta carpeta al addons_path, reiniciar Odoo, actualizar
+la lista de aplicaciones e instalar Recruitment EC - Variables dinámicas adicionales
+(quitar el filtro Aplicaciones si es necesario). No instalar encima de la variante
+18.0.1.2.0 del módulo principal que ya trae las cinco variables, ni si los mismos
+códigos fueron creados manualmente: podrían existir registros duplicados.
+
+Variables (usar con dobles llaves en las plantillas existentes):
+- CARGO: nombre del puesto del empleado (`employee_id.job_id.name`).
+- SALARIO_TEXTO: salario (`wage`) en letras, en USD; centavos como NN/100.
+- TERMINACION_CONTRATO: `date_end` del contrato, en texto; el módulo original
+  lo copia del candidato o calcula su valor si el candidato no indicó fecha.
+- DIAS_PRUEBA: `trial_days` de la plantilla vinculada al contrato, en días.
+- DURACION_MESES: `duration_months` de la plantilla; 12 = 362 días;
+  demás valores = 30 días por mes. No modifica fechas de contrato.
+
+Se oculta sequence en lista y formulario de plantillas por herencia de vistas.
+No se modifica el orden interno ni el contenido de plantillas o PDFs existentes.
+Los registros nuevos de variables usan noupdate para respetar ediciones posteriores.
+
+Pruebas incluidas: conversión de salarios, fechas y duración. Requiere verificar
+instalación y renderizado en una instancia Odoo 18 antes de producción.

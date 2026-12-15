@@ -1,0 +1,30 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<odoo>
+    <data noupdate="1">
+        <record id="document_variable_employee_job" model="hr.ec.document.variable">
+            <field name="name">CARGO</field>
+            <field name="key">CARGO</field>
+            <field name="expression">(object.job_id.name or '') if object._name == 'hr.employee' else ((object.employee_id.job_id.name or '') if getattr(object, 'employee_id', False) else '')</field>
+        </record>
+        <record id="document_variable_salary_text" model="hr.ec.document.variable">
+            <field name="name">SALARIO EN TEXTO</field>
+            <field name="key">SALARIO_TEXTO</field>
+            <field name="expression">getattr(object, 'wage_text', '') or ''</field>
+        </record>
+        <record id="document_variable_date_end_text" model="hr.ec.document.variable">
+            <field name="name">TERMINACIÓN DE CONTRATO</field>
+            <field name="key">TERMINACION_CONTRATO</field>
+            <field name="expression">getattr(object, 'date_end_text', '') or ''</field>
+        </record>
+        <record id="document_variable_trial_days" model="hr.ec.document.variable">
+            <field name="name">DÍAS DE PRUEBA</field>
+            <field name="key">DIAS_PRUEBA</field>
+            <field name="expression">getattr(object, 'ec_trial_days_text', '') or ''</field>
+        </record>
+        <record id="document_variable_duration_months" model="hr.ec.document.variable">
+            <field name="name">DURACIÓN MESES</field>
+            <field name="key">DURACION_MESES</field>
+            <field name="expression">getattr(object, 'ec_duration_days_text', '') or ''</field>
+        </record>
+    </data>
+</odoo>
