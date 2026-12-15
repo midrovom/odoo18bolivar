@@ -1,0 +1,6 @@
+/* Only the variable selector in recruitment document templates. */
+.o_variable_drag_list .badge.bg-info {
+    background-color: transparent !important;
+    color: inherit !important;
+    border: 1px solid var(--bs-border-color, #adb5bd);
+}
