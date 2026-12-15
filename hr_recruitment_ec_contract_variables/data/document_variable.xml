@@ -26,5 +26,10 @@
             <field name="key">DURACION_MESES</field>
             <field name="expression">getattr(object, 'ec_duration_days_text', '') or ''</field>
         </record>
+        <record id="document_variable_city" model="hr.ec.document.variable">
+            <field name="name">CIUDAD</field>
+            <field name="key">CIUDAD</field>
+            <field name="expression">'Guayaquil'</field>
+        </record>
     </data>
 </odoo>

@@ -29,3 +29,5 @@ instalación y renderizado en una instancia Odoo 18 antes de producción.
 Version 18.0.1.1.0: se elimina el fondo turquesa de las variables disponibles
 mediante CSS localizado. Se conserva el color de texto del tema, un borde neutro
 y la funcionalidad de insercion. Actualizar esta extension y recargar el navegador.
+
+Version 18.0.1.2.0: nueva variable CIUDAD, con valor fijo Guayaquil.
