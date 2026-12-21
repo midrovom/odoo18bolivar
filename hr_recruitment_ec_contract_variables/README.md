@@ -113,3 +113,12 @@ El margen derecho del papel de **Contrato EC** pasa de 5 a 8 mm en todas
 las hojas. A ese valor se suma la sangría del diseño de la compañía.
 Los otros tres márgenes, la alineación y la impresión sin pie se mantienen.
 Actualiza la extensión y vuelve a imprimir el contrato para ver el cambio.
+
+## Versión 18.0.1.9.0
+
+Solo aumenta el margen derecho de **Contrato EC**, de 8 a 14 mm.
+El izquierdo permanece en 14 mm, el superior en 19 mm y el inferior en
+32 mm. El texto dispone de 6 mm menos de ancho en cada página, por lo
+que pueden cambiar los saltos de línea. La alineación y el encabezado se
+conservan. Actualiza la extensión y vuelve a imprimir **Contrato EC**.
+Los PDF adjuntos existentes conservan sus márgenes originales.
