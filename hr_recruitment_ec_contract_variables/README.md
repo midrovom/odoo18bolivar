@@ -78,3 +78,31 @@ las alineaciones originales. El cuerpo del correo no se modifica.
 Actualiza la extensión desde Aplicaciones y recarga el navegador. El cambio
 se refleja en documentos nuevos o regenerados. Los archivos ya guardados
 conservan la presentación anterior hasta que se regeneren.
+
+## Versión 18.0.1.6.0
+
+Se actualiza únicamente el formato A4 de **Contrato EC**. Todas las hojas
+reservan 19 mm arriba y 32 mm abajo para el pie y la numeración. El área
+de texto comienza a unos 23 mm del borde izquierdo y termina a unos 14 mm
+del derecho con el diseño externo del PDF de referencia. Los márgenes de
+papel de 14 y 5 mm se suman a los 9 mm laterales que ya aporta ese diseño.
+Las distancias visibles pueden variar si cambia el diseño de la compañía
+o si la plantilla incluye sangrías o líneas vacías.
+
+Actualiza esta extensión. Para justificar el cuerpo, selecciona **Justificado**
+en **Plantillas → Documento → Alineación del texto** y guarda antes de generar
+el contrato. Si el texto guardado ya está justificado, basta con volver a
+imprimir **Contrato EC** para aplicar los márgenes. Los adjuntos anteriores
+no se sobrescriben al actualizar. La tipografía, las demás opciones de
+alineación y los otros informes conservan su configuración.
+
+## Versión 18.0.1.7.0
+
+El PDF de **Contrato EC** se imprime sin pie de página, línea divisoria ni
+numeración. Se mantienen el encabezado, los cuatro márgenes A4 y el texto
+de la plantilla, incluidas las firmas. El margen inferior de 32 mm queda
+libre. El cambio se limita a la acción de impresión de **Contrato EC**.
+
+Tras reiniciar Odoo y actualizar la extensión, vuelve a imprimir el contrato
+para obtener el PDF sin pie. Los archivos adjuntos guardados antes de la
+actualización conservan su contenido.
