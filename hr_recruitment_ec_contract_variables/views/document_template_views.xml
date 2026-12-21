@@ -20,4 +20,20 @@
             </xpath>
         </field>
     </record>
+    <record id="view_hr_ec_document_template_form_alignment" model="ir.ui.view">
+        <field name="name">hr.ec.document.template.form.alignment</field>
+        <field name="model">hr.ec.document.template</field>
+        <field name="inherit_id" ref="hr_recruitment_ec_contract.view_hr_ec_document_template_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='body_html']" position="replace">
+                <div class="o_ec_document_alignment">
+                    <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+                        <label for="ec_text_alignment" class="mb-0"/>
+                        <field name="ec_text_alignment" class="o_ec_alignment_choice w-auto mb-0" nolabel="1"/>
+                    </div>
+                    <div class="o_ec_document_body">$0</div>
+                </div>
+            </xpath>
+        </field>
+    </record>
 </odoo>

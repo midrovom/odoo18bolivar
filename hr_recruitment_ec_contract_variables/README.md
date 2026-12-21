@@ -56,3 +56,25 @@ Actualiza esta extensión y comprueba con un paquete de prueba en
 La actualización no altera el texto ni los PDF ya guardados. Reimprimir usa
 el texto anterior. Regenerar un paquete puede sustituir sus adjuntos y
 volver a aplicar los datos del candidato al contrato.
+
+## Versión 18.0.1.5.0
+
+En **Contratación EC → Plantillas**, abre la pestaña **Documento**. Usa
+**Alineación del texto** encima del editor y guarda la plantilla.
+
+- **Conservar formato** respeta el contenido del editor. Es el valor inicial
+  para las plantillas existentes y nuevas.
+- **Izquierda**, **Centrado**, **Derecha** y **Justificado** aplican la
+  alineación a los párrafos y las listas de todo el cuerpo del documento.
+  En modo justificado, la última línea de cada párrafo conserva su ancho natural.
+  Los encabezados y celdas de tabla con alineación propia la conservan.
+
+La elección es compartida por quienes usan esa plantilla. No hay que seleccionar
+el texto. La vista del editor en navegadores modernos muestra la alineación
+elegida. Al generar el documento se aplica a una copia del contenido después
+de sustituir las variables. Se puede volver a **Conservar formato** sin perder
+las alineaciones originales. El cuerpo del correo no se modifica.
+
+Actualiza la extensión desde Aplicaciones y recarga el navegador. El cambio
+se refleja en documentos nuevos o regenerados. Los archivos ya guardados
+conservan la presentación anterior hasta que se regeneren.

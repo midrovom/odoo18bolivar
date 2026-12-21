@@ -1,0 +1,20 @@
+/* Vista en vivo del cuerpo de la plantilla. No se escribe en el editor. */
+.o_ec_document_alignment:has(.o_ec_alignment_choice option:checked[value*="left"]) {
+    --ec-preview-alignment: left;
+}
+.o_ec_document_alignment:has(.o_ec_alignment_choice option:checked[value*="center"]) {
+    --ec-preview-alignment: center;
+}
+.o_ec_document_alignment:has(.o_ec_alignment_choice option:checked[value*="right"]) {
+    --ec-preview-alignment: right;
+}
+.o_ec_document_alignment:has(.o_ec_alignment_choice option:checked[value*="justify"]) {
+    --ec-preview-alignment: justify;
+}
+.o_ec_document_alignment:has(.o_ec_alignment_choice option:checked:is([value*="left"], [value*="center"], [value*="right"], [value*="justify"]))
+    .o_ec_document_body :is(.odoo-editor-editable, .o-we-editable, [contenteditable="true"]),
+.o_ec_document_alignment:has(.o_ec_alignment_choice option:checked:is([value*="left"], [value*="center"], [value*="right"], [value*="justify"]))
+    .o_ec_document_body :is(.odoo-editor-editable, .o-we-editable, [contenteditable="true"])
+    :is(div, p, li, blockquote, section, article, address, dd, dt):not(table *) {
+    text-align: var(--ec-preview-alignment) !important;
+}
