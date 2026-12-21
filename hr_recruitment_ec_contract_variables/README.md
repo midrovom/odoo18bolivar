@@ -106,3 +106,10 @@ libre. El cambio se limita a la acción de impresión de **Contrato EC**.
 Tras reiniciar Odoo y actualizar la extensión, vuelve a imprimir el contrato
 para obtener el PDF sin pie. Los archivos adjuntos guardados antes de la
 actualización conservan su contenido.
+
+## Versión 18.0.1.8.0
+
+El margen derecho del papel de **Contrato EC** pasa de 5 a 8 mm en todas
+las hojas. A ese valor se suma la sangría del diseño de la compañía.
+Los otros tres márgenes, la alineación y la impresión sin pie se mantienen.
+Actualiza la extensión y vuelve a imprimir el contrato para ver el cambio.
