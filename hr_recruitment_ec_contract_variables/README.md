@@ -40,3 +40,19 @@ Los importes se redondean a dos decimales solo para presentacion. No se modifica
 wage ni el contenido de plantillas existentes. Agregar CENTAVOS a las plantillas
 que deban mostrar la fraccion. Si se actualiza el modulo principal, actualizar
 tambien esta extension para reaplicar la expresion de SALARIO.
+
+## Versión 18.0.1.4.0
+
+- El formato A4 de **Contrato EC** reduce a 17 mm el margen superior en
+  todas las páginas. El diseño externo y la numeración se conservan.
+- En el contrato, `{{EMPRESA_NOMBRE}}` y `{{EMPRESA_RUC}}` se toman de
+  **Empresa Afiliada** del empleado. Si no hay afiliada se usa su **Compañía**
+  y el identificador fiscal de esa misma compañía. Los valores ausentes quedan
+  vacíos. Se resuelven tanto al inicio como en las firmas. La plantilla puede
+  usar `{{EMPRESA_NOMBRE}} con RUC {{EMPRESA_RUC}}`.
+
+Actualiza esta extensión y comprueba con un paquete de prueba en
+**Contratación EC → Paquetes de contratación → Generar / regenerar documentos**.
+La actualización no altera el texto ni los PDF ya guardados. Reimprimir usa
+el texto anterior. Regenerar un paquete puede sustituir sus adjuntos y
+volver a aplicar los datos del candidato al contrato.

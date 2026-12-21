@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Solo Contrato EC. El diseño externo ya aporta la sangría lateral. -->
+    <record id="paperformat_ec_contract" model="report.paperformat">
+        <field name="name">Contrato EC A4</field>
+        <field name="default" eval="False"/>
+        <field name="format">A4</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">17</field>
+        <field name="margin_bottom">32</field>
+        <field name="margin_left">0</field>
+        <field name="margin_right">0</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">3</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <record id="hr_recruitment_ec_contract.action_report_ec_contract"
+            model="ir.actions.report" forcecreate="0">
+        <field name="paperformat_id" ref="paperformat_ec_contract"/>
+    </record>
+</odoo>
