@@ -75,14 +75,14 @@
     display: table;
     table-layout: fixed;
     width: 100%;
-    height: 24mm;
+    height: 20mm;
 }
 .o_ec_signature_bottom {
     display: table-cell;
     vertical-align: bottom;
     padding-top: 6mm;
 }
-.o_ec_html_signature { margin-top: 18mm; }
+.o_ec_html_signature { margin-top: 34mm; }
 .o_ec_signatures {
     display: table;
     table-layout: fixed;
@@ -91,29 +91,21 @@
     break-inside: avoid;
 }
 .o_ec_signatures, .o_ec_signatures * {
-    font-size: 16px !important;
-    line-height: 1.16 !important;
+    font-size: 14px !important;
+    line-height: 1.2 !important;
+    text-align: left !important;
     word-wrap: break-word;
 }
 .o_ec_signatures .o_ec_signer {
     display: table-cell;
     vertical-align: top;
-    width: 47%;
+    width: 48%;
     white-space: normal;
 }
 .o_ec_signatures .o_ec_gap {
     display: table-cell;
-    width: 6%;
+    width: 4%;
 }
-.o_ec_signatures .o_ec_employer { text-align: left !important; }
-.o_ec_signatures .o_ec_worker { text-align: center !important; }
-.o_ec_signatures .o_ec_sign_rule {
-    width: 74%;
-    border-top: 1px solid #222 !important;
-    height: 1mm;
-}
-.o_ec_signatures .o_ec_worker .o_ec_sign_rule {
-    margin: 0 auto !important;
-}
+.o_ec_signatures .o_ec_employer { padding-left: 6mm !important; }
 .o_ec_signatures .o_ec_role { font-weight: bold !important; }
 .o_ec_signatures .o_ec_number { white-space: nowrap; }

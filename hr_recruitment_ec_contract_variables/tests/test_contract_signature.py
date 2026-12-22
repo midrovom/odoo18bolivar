@@ -28,16 +28,24 @@ class TestContractSignature(TestCase):
                 self.assertEqual(html.fromstring(body).text_content(), "Texto anterior.")
                 root = html.fromstring(signatures)
                 self.assertFalse(root.xpath(".//table | .//td"))
-                self.assertEqual(len(root.xpath('.//div[@class="o_ec_sign_rule"]')), 2)
-                self.assertEqual(root[0].xpath("./div/text()"), [
-                    "EL/LA EMPLEADOR/A", "Empresa & Asociados.", "0012345678001",
+                self.assertFalse(root.xpath('.//div[@class="o_ec_sign_rule"] | .//hr'))
+                self.assertEqual([line.text_content() for line in root[0]], [
+                    "EL/LA EMPLEADOR/A", "EMPRESA & ASOCIADOS.", "C.C 0012345678001",
                 ])
-                self.assertEqual(root[2].xpath("./div/text()"), [
-                    "EL/LA TRABAJADOR/A", "PÉREZ  LÓPEZ ANA MARÍA", "0012345678",
+                self.assertEqual([line.text_content() for line in root[2]], [
+                    "EL/LA TRABAJADOR/A", "PÉREZ  LÓPEZ ANA MARÍA", "C.C 0012345678",
                 ])
                 self.assertIn("o_ec_worker", root[2].classes)
                 self.assertEqual(root[2][-1].get("class"), "o_ec_number")
                 self.assertEqual(contract_print_parts(out), (body, signatures))
+
+    def test_no_highlights_in_signature(self):
+        src = "<p>" + "<br/>".join(self.rows) + "</p>"
+        _, signatures = contract_print_parts(src)
+        tree = html.fromstring(signatures)
+        self.assertFalse(tree.xpath(".//mark | .//span | .//*[@bgcolor] | .//*[@style]"))
+        self.assertNotIn("background", signatures)
+        self.assertNotIn("____", signatures)
 
     def test_nested_blocks_and_long_name(self):
         name = "DE LA TORRE " * 5 + "ANA MARÍA"
@@ -48,8 +56,8 @@ class TestContractSignature(TestCase):
         body, signatures = contract_print_parts(content)
         self.assertEqual(html.fromstring(body).text_content(), "Texto & firma")
         worker = html.fromstring(signatures)[2]
-        self.assertEqual(worker[-2].text, name)
-        self.assertEqual(worker[-1].text, "0012345678")
+        self.assertEqual(worker[-2].text_content(), name)
+        self.assertEqual(worker[-1].text_content(), "C.C 0012345678")
 
     def test_body_and_empty_company_id(self):
         self.rows[3] = "&nbsp;" * 100 + "0012345678"
@@ -57,7 +65,20 @@ class TestContractSignature(TestCase):
         body, signatures = contract_print_parts(src)
         self.assertIn("EL/LA TRABAJADOR/A con cédula 0012345678.", body)
         self.assertEqual(signatures.count("0012345678"), 1)
-        self.assertEqual(html.fromstring(signatures)[2][-1].text, "0012345678")
+        self.assertEqual(html.fromstring(signatures)[2][-1].text_content(), "C.C 0012345678")
+        self.assertFalse(html.fromstring(signatures)[0].xpath('./div[@class="o_ec_number"]'))
+
+    def test_labels_and_original_case_outside_signature(self):
+        self.rows[2] = "Compañía del Río S.A." + "&nbsp;" * 45 + "Muñoz Ana Lucía"
+        self.rows[3] = "RUC 0012345678001" + "&nbsp;" * 45 + "C.C 0012345678"
+        src = "<p>Muñoz Ana Lucía, con cédula 0012345678.</p><p>" + "<br>".join(self.rows) + "</p>"
+        body, signatures = contract_print_parts(src)
+        self.assertIn("Muñoz Ana Lucía, con cédula 0012345678.", body)
+        root = html.fromstring(signatures)
+        self.assertEqual(root[0][-2].text_content(), "COMPAÑÍA DEL RÍO S.A.")
+        self.assertEqual(root[0][-1].text_content(), "RUC 0012345678001")
+        self.assertEqual(root[2][-2].text_content(), "MUÑOZ ANA LUCÍA")
+        self.assertEqual(root[2][-1].text_content(), "C.C 0012345678")
 
     def test_do_not_replace_other_content(self):
         body = "<br>".join(self.rows)
@@ -78,14 +99,16 @@ class TestContractSignature(TestCase):
         body, signatures = contract_print_parts(src)
         self.assertNotIn("<table", body + signatures)
         self.assertIn("Última cláusula.", body)
-        self.assertEqual(html.fromstring(signatures)[2][-1].text, "0099881122")
+        self.assertEqual(html.fromstring(signatures)[2][-1].text_content(), "C.C 0099881122")
 
     def test_no_invented_data_for_standard_template(self):
         src = ('<p>Contrato</p><br/><table><tr><td>EMPLEADOR</td>'
                '<td></td><td>TRABAJADOR/A</td></tr></table>')
         body, signatures = contract_print_parts(src)
         self.assertNotIn("<table", body + signatures)
-        self.assertEqual(html.fromstring(signatures).text_content(), "EMPLEADORTRABAJADOR/A")
+        self.assertEqual(html.fromstring(signatures).xpath('.//div[@class="o_ec_role"]/text()'),
+                         ["EL/LA EMPLEADOR/A", "EL/LA TRABAJADOR/A"])
+        self.assertNotIn("C.C", signatures)
 
     def test_top_spacing_and_body_alignment(self):
         src = ('<div><p><br/></p><p>&nbsp;</p><h2>CONTRATO ESPECIAL</h2>'

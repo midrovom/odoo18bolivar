@@ -159,3 +159,26 @@ Sustituye la carpeta anterior de esta extensión por la nueva, reinicia
 Odoo, actualiza el módulo y vuelve a imprimir con **Contrato PDF**.
 Requiere la versión de wkhtmltopdf con Qt parcheado que admite cabeceras
 y pies HTML. Los documentos adjuntos existentes no se sobrescriben.
+
+## Versión 18.0.1.12.0
+
+En la última página del contrato, las firmas aparecen en dos columnas
+alineadas a la izquierda. Los rótulos **EL/LA EMPLEADOR/A** y
+**EL/LA TRABAJADOR/A** van en negrita, sin recuadro ni rayas. Los nombres
+se imprimen en mayúsculas. Los datos quedan en negro sobre el papel,
+sin resaltado de color.
+
+El rótulo **C.C** se añade a números sin etiqueta, también al RUC del
+empleador, como en la referencia. Si la plantilla ya indica C.C, RUC o
+pasaporte, se conserva ese texto. Se mantienen los ceros iniciales.
+No se sustituyen los valores guardados ni se añaden nombres o números
+cuando la plantilla contiene únicamente los rótulos de las firmas.
+
+El papel de Contrato EC reserva 52 mm en la parte inferior. El bloque
+de firmas utiliza unos 17 mm de esa reserva en la última hoja. La distancia
+visible al borde inferior es de unos 35 mm para nombres de una línea.
+La reserva se aplica a todo el informe y puede modificar los saltos de
+página. Los márgenes laterales y superior se mantienen en 14 mm.
+
+Actualiza la extensión y vuelve a imprimir con **Contrato PDF**. Los PDF
+adjuntos anteriores conservan el formato con que fueron creados.

@@ -111,16 +111,31 @@ def _table_signatures(root):
     return columns
 
 
+def _print_number(value):
+    """Añadir el rótulo a los números sin etiqueta, sin convertirlos a enteros."""
+    value = value.strip()
+    if not value or value.casefold() == "false":
+        return ""
+    if re.fullmatch(r"[0-9][0-9 .-]*", value):
+        return "C.C " + value
+    # Conserva identificaciones que ya llevan C.C, RUC, pasaporte u otra etiqueta.
+    return value
+
+
 def _signature_block(parties):
-    """Dos columnas sin etiquetas de tabla ni estilos de cuadrícula de Odoo."""
+    """Rótulo, nombre y documento a la izquierda de cada columna."""
     block = html.Element("div", {"class": "o_ec_signatures"})
     for i, values in enumerate(parties):
         if i:
             etree.SubElement(block, "div", {"class": "o_ec_gap"})
         side = "o_ec_worker" if i else "o_ec_employer"
         signer = etree.SubElement(block, "div", {"class": "o_ec_signer " + side})
-        etree.SubElement(signer, "div", {"class": "o_ec_sign_rule"})
-        for kind, text in zip(("role", "name", "number"), values):
+        role = "EL/LA TRABAJADOR/A" if i else "EL/LA EMPLEADOR/A"
+        etree.SubElement(signer, "div", {"class": "o_ec_role"}).text = role
+        for kind, text in zip(("name", "number"), values[1:]):
+            text = _print_number(text) if kind == "number" else text.strip().upper()
+            if not text or text in ("FALSE", "FALSE."):
+                continue
             etree.SubElement(signer, "div", {"class": "o_ec_" + kind}).text = text
     return Markup(html.tostring(block, encoding="unicode", method="html"))
 
