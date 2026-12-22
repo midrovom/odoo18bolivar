@@ -1,4 +1,4 @@
-"""Impresión de las firmas que la plantilla separa mediante espacios."""
+"""Preparar el cuerpo y las firmas del informe de contrato."""
 import re
 from collections import deque
 
@@ -63,59 +63,121 @@ def _remove_end(root, origin):
         node = parent
 
 
-def _signature_table(roles, names, numbers, rules):
-    table = html.Element("table", attrib={
-        "class": "table-borderless o_ec_contract_signatures",
-        "width": "100%",
-        "style": "width:100%; table-layout:fixed; border-collapse:collapse; "
-                 "border:0 !important; margin:0; page-break-inside:avoid; break-inside:avoid;",
-    })
-    row = etree.SubElement(etree.SubElement(table, "tbody"), "tr",
-                           style="page-break-inside:avoid; border:0 !important;")
-    for index, align in enumerate(("left", "center")):
-        if index:
-            etree.SubElement(row, "td", width="6%", style="width:6%; border:0 !important; padding:0;")
-        cell = etree.SubElement(row, "td", width="47%", style=(
-            "width:47%; border:0 !important; vertical-align:top; padding:0; "
-            f"white-space:normal; word-wrap:break-word; text-align:{align} !important;"
-        ))
-        if rules:
-            etree.SubElement(cell, "div", style=(
-                f"margin:0; white-space:nowrap; overflow:hidden; text-align:{align} !important;"
-            )).text = rules[index]
-        for value, extra in ((roles[index], "font-weight:bold;"),
-                             (names[index], "white-space:normal;"),
-                             (numbers[index], "white-space:nowrap;")):
-            etree.SubElement(cell, "div", style=(
-                f"margin:0; padding:0; text-align:{align} !important; {extra}"
-            )).text = value
-    return table
-
-
-def format_contract_signature(content):
-    """Usar los datos ya guardados en el contrato, incluso en reimpresiones."""
-    if not content or "trabajador" not in content.lower() or "empleador" not in content.lower():
-        return content
-    root = html.fragment_fromstring(str(content), create_parent="div")
+def _manual_signatures(root):
+    """Separar las firmas hechas con espacios sin consultar datos actuales."""
     lines = _last_lines(root)
     if len(lines) < 3:
-        return content
+        return None
     roles = _ROLES.fullmatch(" ".join(lines[-3][1].split()))
     if not roles:
-        return content
+        return None
     names = _columns(lines[-2][1])
     numbers = _columns(lines[-1][1])
     if not names or not numbers or not names[1] or not re.search(r"\d", numbers[1]):
-        return content
-    # Conservar las rayas originales y centrarlas con su respectiva firma.
-    rules = None
-    if len(lines) == 4:
-        match = re.fullmatch(r"(_{4,})\s+(_{4,})", lines[0][1].strip())
-        if match:
-            rules = match.groups()
+        return None
+    rules = len(lines) == 4 and re.fullmatch(r"(_{4,})\s+(_{4,})", lines[0][1].strip())
     _remove_end(root, lines[-4 if rules else -3][0])
-    root.append(_signature_table(roles.groups(), names, numbers, rules))
-    result = str(escape(root.text or "")) + "".join(
+    return list(zip(roles.groups(), names, numbers))
+
+
+def _table_signatures(root):
+    """Aceptar también la tabla final del módulo base y sus variantes de dos columnas."""
+    tables = root.xpath(".//table")
+    if not tables:
+        return None
+    table = tables[-1]
+    if table.xpath("ancestor::table | .//table | .//img | .//svg | .//input | .//object"):
+        return None
+    # No desplazar ni eliminar anexos u otros elementos que no sean firmas.
+    if table.xpath("following::text()[normalize-space()] | following::img | following::svg"):
+        return None
+    columns = [[], []]
+    for row in table.xpath("./tr | ./thead/tr | ./tbody/tr | ./tfoot/tr"):
+        cells = row.xpath("./td | ./th")
+        if len(cells) == 3 and not cells[1].text_content().strip():
+            cells.pop(1)
+        if len(cells) != 2:
+            return None
+        for col, cell in zip(columns, cells):
+            for _, value in _last_lines(cell):
+                text = value.strip().replace("\xa0", " ")
+                if text and text.strip("_"):
+                    col.append(text)
+    if not all(1 <= len(c) <= 3 for c in columns):
+        return None
+    if not _ROLES.fullmatch(" ".join((columns[0][0] + " " + columns[1][0]).split())):
+        return None
+    table.drop_tree()
+    return columns
+
+
+def _signature_block(parties):
+    """Dos columnas sin etiquetas de tabla ni estilos de cuadrícula de Odoo."""
+    block = html.Element("div", {"class": "o_ec_signatures"})
+    for i, values in enumerate(parties):
+        if i:
+            etree.SubElement(block, "div", {"class": "o_ec_gap"})
+        side = "o_ec_worker" if i else "o_ec_employer"
+        signer = etree.SubElement(block, "div", {"class": "o_ec_signer " + side})
+        etree.SubElement(signer, "div", {"class": "o_ec_sign_rule"})
+        for kind, text in zip(("role", "name", "number"), values):
+            etree.SubElement(signer, "div", {"class": "o_ec_" + kind}).text = text
+    return Markup(html.tostring(block, encoding="unicode", method="html"))
+
+
+def _blank(text):
+    return not (text or "").replace("\u200b", "").replace("\ufeff", "").strip()
+
+
+def _trim_edge(node, first):
+    """Quitar solo saltos y párrafos vacíos del borde, sin recortar el texto."""
+    if node.tag not in {"p", "div", "span", "font", "strong", "b", "em", "i", "br"}:
+        return False
+    if node.get("id") or "page-break" in node.get("style", ""):
+        return False
+    while len(node):
+        child = node[0 if first else -1]
+        if not _blank(node.text if first else child.tail) or not _trim_edge(child, first):
+            break
+        child.drop_tree()
+    return not len(node) and _blank(node.text)
+
+
+def _compact_start(root):
+    _trim_edge(root, True)
+    # Solo se toca el título inicial. Los títulos de cláusulas quedan en su sitio.
+    title = root
+    while len(title) and _blank(title.text):
+        title = title[0]
+        if title.tag not in {"div", "p", "h1", "h2", "h3", "h4", "strong", "b", "span"}:
+            return
+        text = " ".join(title.text_content().split())
+        if not text or len(text) > 180 or title.xpath(".//p | .//div | .//h1 | .//h2 | .//h3"):
+            continue
+        if title.tag not in {"h1", "h2", "h3", "h4"} and not text.upper().startswith("CONTRATO"):
+            return
+        title.classes.add("o_ec_print_title")
+        # La justificación general puede estar marcada con !important en el HTML guardado.
+        style = (title.get("style") or "").rstrip(" ;")
+        title.set("style", (style + "; " if style else "") + "text-align:center !important;")
+        while _blank(title.tail) and title.getnext() is not None:
+            following = title.getnext()
+            if not _trim_edge(following, True):
+                break
+            following.drop_tree()
+        break
+
+
+def contract_print_parts(content):
+    """Preparar dos fragmentos QWeb solo para imprimir. El campo original no cambia."""
+    if not content:
+        return Markup(""), Markup("")
+    root = html.fragment_fromstring(str(content), create_parent="div")
+    _trim_edge(root, False)
+    parties = _manual_signatures(root) or _table_signatures(root)
+    _compact_start(root)
+    _trim_edge(root, False)
+    body = str(escape(root.text or "")) + "".join(
         html.tostring(child, encoding="unicode", method="html") for child in root
     )
-    return Markup(result) if isinstance(content, Markup) else result
+    return Markup(body), _signature_block(parties) if parties else Markup("")

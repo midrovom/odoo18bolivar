@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Solo Contrato EC. El diseño de la compañía añade su propia sangría. -->
+    <!-- Solo Contrato EC. Reserva espacio para las firmas en la última hoja. -->
     <record id="paperformat_ec_contract" model="report.paperformat">
         <field name="name">Contrato EC A4</field>
         <field name="default" eval="False"/>
         <field name="format">A4</field>
         <field name="orientation">Portrait</field>
-        <field name="margin_top">19</field>
-        <field name="margin_bottom">32</field>
+        <field name="margin_top">14</field>
+        <field name="margin_bottom">30</field>
         <field name="margin_left">14</field>
         <field name="margin_right">14</field>
         <field name="header_line" eval="False"/>
-        <field name="header_spacing">3</field>
+        <field name="header_spacing">0</field>
         <field name="dpi">90</field>
     </record>
 

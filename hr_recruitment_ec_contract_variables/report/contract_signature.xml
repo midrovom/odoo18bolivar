@@ -1,9 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <!-- Cada documento mantiene su propia zona de firmas, incluso en una impresión múltiple. -->
     <template id="report_ec_contract_signature"
               inherit_id="hr_recruitment_ec_contract.report_ec_contract">
-        <xpath expr="//div[@t-raw='o.ec_rendered_text']" position="attributes">
-            <attribute name="t-raw">o._ec_contract_print_html()</attribute>
+        <xpath expr="//t[@t-call='web.external_layout']" position="replace">
+            <t t-set="parts" t-value="o._ec_contract_print_parts()"/>
+            <div class="article o_ec_contract_article" t-att-data-oe-model="o._name"
+                 t-att-data-oe-id="o.id" t-att-data-oe-lang="o.env.context.get('lang')">
+                <div class="page o_ec_contract_page">
+                    <div class="o_ec_contract_text" t-out="parts[0]"/>
+                    <div t-if="report_type != 'pdf' and parts[1]" class="o_ec_html_signature"
+                         t-out="parts[1]"/>
+                </div>
+            </div>
+            <div t-if="report_type == 'pdf'" class="footer o_ec_contract_end">
+                <t t-if="parts[1]">
+                    <!-- wkhtmltopdf cuenta las hojas de cada contrato en sitepage/sitepages. -->
+                    <script type="text/javascript">
+                        (function () {
+                            function param(key) {
+                                var value = new RegExp('\\b' + key + '=(\\d+)', 'i').exec(window.location.search);
+                                return value ? Number(value[1]) : 0;
+                            }
+                            var current = param('sitepage') || param('page');
+                            var last = param('sitepages') || param('topage');
+                            if (current !== last) {
+                                document.documentElement.className += ' o_ec_before_last';
+                            }
+                        }());
+                    </script>
+                    <div class="o_ec_signature_slot">
+                        <div class="o_ec_signature_bottom" t-out="parts[1]"/>
+                    </div>
+                </t>
+            </div>
         </xpath>
     </template>
 </odoo>

@@ -136,3 +136,26 @@ la plantilla, el registro guardado, las firmas ya organizadas en una tabla
 ni los demás informes. Tras reiniciar Odoo y actualizar esta extensión,
 usa **Contrato PDF** para volver a imprimir. Los archivos PDF adjuntos
 anteriores conservan su contenido.
+
+## Versión 18.0.1.11.0
+
+El informe **Contrato EC** usa un diseño de impresión propio para conservar
+el espacio del título. Se omiten el encabezado automático de la compañía,
+su logotipo y el pie con numeración. El margen superior baja de 19 a 14 mm.
+Los márgenes laterales se mantienen en 14 mm. El título queda centrado en
+negrita. El cuerpo respeta la alineación seleccionada en la plantilla.
+La fuente preferida es Arial. La extensión incluye Liberation Sans como
+alternativa de medidas compatibles, con su licencia en `static/src/fonts`.
+
+En el PDF las firmas se sitúan al final de la última página de cada contrato,
+incluidas las impresiones en lote. Se usan los 30 mm inferiores para dejar
+espacio para firmar y para los nombres y números de identificación.
+Se conservan las líneas de firma y se elimina el marco. Se reconoce tanto
+el bloque final separado por espacios como la tabla sencilla de dos firmas
+del módulo base. Si hay imágenes de firma o anexos, el contenido que no se
+reconoce permanece en el cuerpo. En la vista HTML las firmas siguen al texto.
+
+Sustituye la carpeta anterior de esta extensión por la nueva, reinicia
+Odoo, actualiza el módulo y vuelve a imprimir con **Contrato PDF**.
+Requiere la versión de wkhtmltopdf con Qt parcheado que admite cabeceras
+y pies HTML. Los documentos adjuntos existentes no se sobrescriben.
