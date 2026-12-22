@@ -75,14 +75,14 @@
     display: table;
     table-layout: fixed;
     width: 100%;
-    height: 20mm;
+    height: 26mm;
 }
 .o_ec_signature_bottom {
     display: table-cell;
     vertical-align: bottom;
-    padding-top: 6mm;
+    padding-top: 12mm;
 }
-.o_ec_html_signature { margin-top: 34mm; }
+.o_ec_html_signature { margin-top: 39mm; }
 .o_ec_signatures {
     display: table;
     table-layout: fixed;
