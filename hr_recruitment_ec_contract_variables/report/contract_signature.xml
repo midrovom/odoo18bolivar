@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_ec_contract_signature"
+              inherit_id="hr_recruitment_ec_contract.report_ec_contract">
+        <xpath expr="//div[@t-raw='o.ec_rendered_text']" position="attributes">
+            <attribute name="t-raw">o._ec_contract_print_html()</attribute>
+        </xpath>
+    </template>
+</odoo>

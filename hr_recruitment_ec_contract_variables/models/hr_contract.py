@@ -1,5 +1,6 @@
 from odoo import api, fields, models
 
+from .contract_signature import format_contract_signature
 from .contract_text import (
     days_to_text, duration_to_days, end_date_to_text,
     salary_to_text, salary_integer_text, salary_cents_text,
@@ -8,6 +9,10 @@ from .contract_text import (
 
 class HrContract(models.Model):
     _inherit = 'hr.contract'
+
+    def _ec_contract_print_html(self):
+        self.ensure_one()
+        return format_contract_signature(self.ec_rendered_text)
 
     date_end_text = fields.Char(
         string='Terminación de contrato (texto)',

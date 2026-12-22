@@ -122,3 +122,17 @@ El izquierdo permanece en 14 mm, el superior en 19 mm y el inferior en
 que pueden cambiar los saltos de línea. La alineación y el encabezado se
 conservan. Actualiza la extensión y vuelve a imprimir **Contrato EC**.
 Los PDF adjuntos existentes conservan sus márgenes originales.
+
+## Versión 18.0.1.10.0
+
+El informe **Contrato EC** reconoce el bloque final de firmas separado
+con espacios, con los rótulos de empleador y trabajador seguidos por
+las dos líneas de nombres e identificaciones. Al imprimir, cada firma
+ocupa una columna fija. La cédula se centra debajo del nombre del
+trabajador, incluso cuando el nombre ocupa varias líneas.
+
+Se usan los datos que ya constan en el texto del contrato. No se modifica
+la plantilla, el registro guardado, las firmas ya organizadas en una tabla
+ni los demás informes. Tras reiniciar Odoo y actualizar esta extensión,
+usa **Contrato PDF** para volver a imprimir. Los archivos PDF adjuntos
+anteriores conservan su contenido.

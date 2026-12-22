@@ -1,7 +1,7 @@
 {
     'name': 'Recruitment EC - Variables dinámicas adicionales',
     'summary': 'Variables de contratación, datos del empleador y margen del PDF de Contrato EC',
-    'version': '18.0.1.9.0',
+    'version': '18.0.1.10.0',
     'category': 'Human Resources/Recruitment',
     'author': 'Custom Development',
     'license': 'LGPL-3',
@@ -10,6 +10,7 @@
         'data/document_variable.xml',
         'views/document_template_views.xml',
         'report/contract_paperformat.xml',
+        'report/contract_signature.xml',
     ],
     'assets': {
         'web.assets_backend': [
