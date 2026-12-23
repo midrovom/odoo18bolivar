@@ -1,11 +1,14 @@
-"""Nombre y RUC del empleador para las dos variables de Contrato EC."""
+"""Empresa del empleador y sucursal asignada al empleado en las plantillas HTML."""
 import re
 
 from markupsafe import Markup, escape
 
 
 # Tolerar la llave sobrante en el marcador del ejemplo {{EMPRESA_NOMBRE}}}con.
-_EMPLOYER_TOKEN = re.compile(r"\{\{\s*(EMPRESA_NOMBRE|EMPRESA_RUC)\s*\}\}\}?")
+BRANCH_KEY = "EMPRESA_SUCURSAL_NOMBRE"
+_EMPLOYER_TOKEN = re.compile(
+    r"\{\{\s*(EMPRESA_NOMBRE|EMPRESA_RUC|EMPRESA_SUCURSAL_NOMBRE)\s*\}\}\}?"
+)
 
 
 def employer_keys(html):
@@ -26,7 +29,12 @@ def employer_values(employee):
 
 def insert_employer(html, employee, active_keys):
     """Sustituir los marcadores activos sin editar la plantilla almacenada."""
-    values = employer_values(employee)
+    values = employer_values(employee) if active_keys - {BRANCH_KEY} else {}
+    if BRANCH_KEY in active_keys:
+        # Una empresa puede tener varias sucursales. Solo cuenta la seleccionada
+        # en la ficha del empleado, incluso cuando la empresa tiene una sola.
+        branch = employee and employee.sucursal_id
+        values[BRANCH_KEY] = (branch and branch.name) or ""
 
     def replace(match):
         key = match.group(1)

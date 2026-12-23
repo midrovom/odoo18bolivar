@@ -1,7 +1,7 @@
 from odoo import fields, models
 
 from .document_alignment import align_document
-from .contract_employer import employer_keys, insert_employer
+from .contract_employer import BRANCH_KEY, employer_keys, insert_employer
 
 
 class HrEcDocumentTemplate(models.Model):
@@ -27,13 +27,16 @@ class HrEcDocumentTemplate(models.Model):
         return align_document(content, self.ec_text_alignment)
 
     def _replace_dynamic_variables(self, html, record):
-        if html and record._name == "hr.contract":
+        if html:
             keys = employer_keys(html)
+            if record._name != "hr.contract":
+                keys.intersection_update({BRANCH_KEY})
             if keys:
                 variables = self.env["hr.ec.document.variable"].search([
                     ("active", "=", True),
                     ("key", "in", list(keys)),
                 ])
                 if variables:
-                    html = insert_employer(html, record.employee_id, {v.key for v in variables})
+                    employee = record if record._name == "hr.employee" else record.employee_id
+                    html = insert_employer(html, employee, {v.key for v in variables})
         return super()._replace_dynamic_variables(html, record)

@@ -58,3 +58,30 @@ class TestContractEmployer(TestCase):
             insert_employer(source, self.employee, {"EMPRESA_NOMBRE"}),
             "False &lt;X&gt;&#123;&#123;SALARIO}} {{EMPRESA_RUC}} {{CIUDAD}}",
         )
+
+    def test_assigned_branch_only(self):
+        other = Obj(name="Centro")
+        selected = Obj(name="Norte & Sur")
+        self.affiliate.sucursal_ids = [other, selected]
+        self.employee.sucursal_id = selected
+        source = Markup("<p>{{EMPRESA_SUCURSAL_NOMBRE}} / {{ EMPRESA_SUCURSAL_NOMBRE }}</p>")
+        output = insert_employer(source, self.employee, employer_keys(source))
+        self.assertIsInstance(output, Markup)
+        self.assertEqual(output, "<p>Norte &amp; Sur / Norte &amp; Sur</p>")
+
+    def test_missing_branch_even_with_one_company_branch(self):
+        self.affiliate.sucursal_ids = [Obj(name="Centro")]
+        self.employee.sucursal_id = False
+        source = "<p>{{EMPRESA_SUCURSAL_NOMBRE}}</p>"
+        for employee in (self.employee, False, Obj(sucursal_id=Obj(name=False))):
+            self.assertEqual(insert_employer(source, employee, employer_keys(source)), "<p></p>")
+
+    def test_branch_does_not_override_other_variables(self):
+        self.employee.sucursal_id = Obj(name="<Norte> {{SALARIO}}")
+        source = "{{EMPRESA_SUCURSAL_NOMBRE}} / {{EMPRESA_SUCURSAL_DIRECCION}} / {{EMPRESA_SUCURSAL_CIUDAD}}"
+        self.assertEqual(employer_keys(source), {"EMPRESA_SUCURSAL_NOMBRE"})
+        self.assertEqual(insert_employer(source, self.employee, set()), source)
+        self.assertEqual(
+            insert_employer(source, self.employee, employer_keys(source)),
+            "&lt;Norte&gt; &#123;&#123;SALARIO}} / {{EMPRESA_SUCURSAL_DIRECCION}} / {{EMPRESA_SUCURSAL_CIUDAD}}",
+        )
