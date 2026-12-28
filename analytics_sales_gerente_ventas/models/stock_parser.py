@@ -30,10 +30,10 @@ def _date(value, index):
     if isinstance(value, dt.date):
         return value.isoformat()
     raw = str(value if value is not None else '').strip()
-    # Algunos productos llegan sin fecha en getstockmov. La fecha es informativa:
-    # conservar el producto y sus indicadores sin inventar una fecha de movimiento.
+    # Fecha identifica el ultimo movimiento del producto; nunca inventar un valor.
+    # Una fila sin Fecha invalida la instantanea completa y conserva la anterior.
     if not raw:
-        return False
+        raise ValueError('Fila %s: Fecha es obligatoria para identificar el último movimiento del producto; la API la envió vacía.' % index)
     match = re.match(r'^([A-Za-zÁÉÍÓÚáéíóú]{3,5})\s+(\d{1,2})\s+(\d{4})(?:\s|$)', raw)
     if match:
         key = match.group(1).lower()[:3]
@@ -68,6 +68,11 @@ def normalize_stock(row, index):
         raise ValueError('Fila %s: nBodega es obligatorio.' % index)
     days = _decimal(normalized.get('dias'), 'Dias', index)
     frequency = _decimal(normalized.get('frecuencia'), 'Frecuencia', index)
+    # La API puede omitir Ingresos en algún producto. El valor queda marcado
+    # como no informado, en lugar de confundirlo con un cero enviado por la API.
+    income_raw = normalized.get('ingresos')
+    income_reported = income_raw is not None and str(income_raw).strip() != ''
+    income = _decimal(income_raw, 'Ingresos', index) if income_reported else Decimal('0')
     if days != days.to_integral_value() or frequency != frequency.to_integral_value() or days < 0 or frequency < 0:
         raise ValueError('Fila %s: Dias y Frecuencia deben ser enteros no negativos.' % index)
     return {
@@ -82,7 +87,8 @@ def normalize_stock(row, index):
         'movement_date': _date(normalized.get('fecha'), index),
         'days': int(days),
         'stock_qty': float(_decimal(normalized.get('stock'), 'Stock', index)),
-        'income_qty': float(_decimal(normalized.get('ingresos'), 'Ingresos', index)),
+        'income_qty': float(income),
+        'income_reported': income_reported,
         'frequency': int(frequency),
     }
 

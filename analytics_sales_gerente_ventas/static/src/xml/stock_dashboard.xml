@@ -34,6 +34,8 @@
     <div t-if="state.loading" class="as-stock-empty">Cargando análisis de stock…</div>
     <t t-if="!state.loading &amp;&amp; !state.error">
       <div class="as-stock-notice">Ranking ordenado por <strong>Frecuencia</strong>. Se muestran primero 50 ítems y aparecen más al desplazarse. Los proveedores solo están disponibles para Administrador y Gerente de ventas.</div>
+      <div t-if="state.missing_dates" class="as-stock-error" role="status">Hay <strong t-esc="num(state.missing_dates)"/> ítems históricos sin Fecha registrados por una versión anterior. No se incluyen en el gráfico de últimos movimientos. Corrige el origen getstockmov y sincroniza nuevamente; no se inventará ninguna fecha.</div>
+      <div t-if="state.metrics.missing_income" class="as-stock-notice" role="status">La API no informó Ingresos para <strong t-esc="num(state.metrics.missing_income)"/> ítems. En la tabla y el CSV se indican sin dato; los totales y gráficos de Ingresos son parciales y solo suman cantidades informadas. No se sustituyen por cifras inventadas.</div>
       <section class="as-stock-filters" aria-label="Filtros del análisis de stock">
         <label class="as-stock-field as-stock-search"><span>BUSCAR PRODUCTO, CÓDIGO O PROVEEDOR</span>
           <input type="search" t-att-value="state.filters.search" data-field="search" t-on-change="onFilterChange" placeholder="Producto, código o proveedor…"/>
@@ -80,7 +82,7 @@
           <div class="as-stock-table-scroll" t-on-scroll="onTableScroll">
             <table class="as-stock-table">
               <thead><tr>
-                <th>#</th><th>Producto</th><th>Bodega</th><th>Línea</th><th>Marca</th><th>Proveedor</th><th>Fecha</th><th>Días</th><th>Stock</th><th>Ingresos</th><th>Frecuencia</th><th>Antigüedad</th>
+                <th>#</th><th>Producto</th><th>Bodega</th><th>Línea</th><th>Marca</th><th>Proveedor</th><th>Último movimiento</th><th>Días</th><th>Stock</th><th>Ingresos</th><th>Frecuencia</th><th>Antigüedad</th>
               </tr></thead>
               <tbody>
                 <t t-foreach="state.rows" t-as="item" t-key="item.id">
@@ -94,7 +96,8 @@
                     <td t-esc="prettyDate(item.movement_date)"/>
                     <td t-esc="num(item.days)"/>
                     <td class="as-stock-number as-stock-aqua" t-esc="num(item.stock_qty)"/>
-                    <td class="as-stock-number as-stock-green" t-esc="num(item.income_qty)"/>
+                    <td t-if="item.income_reported" class="as-stock-number as-stock-green" t-esc="num(item.income_qty)"/>
+                    <td t-else="" class="as-stock-number" title="La API no informó ingresos para este producto">Sin dato</td>
                     <td><strong class="as-stock-violet" t-esc="num(item.frequency)"/></td>
                     <td><span t-att-class="'as-stock-status ' + statusClass(item.days)" t-esc="badge(item.days)"/></td>
                   </tr>
@@ -113,7 +116,7 @@
           <article class="as-stock-kpi"><small>Productos únicos</small><strong t-esc="num(state.metrics.products)"/><span>SKU distintos</span></article>
           <article class="as-stock-kpi"><small>Stock total</small><strong t-esc="num(state.metrics.stock)"/><span>Unidades existentes</span></article>
           <article class="as-stock-kpi"><small>Movimientos (Frecuencia)</small><strong t-esc="num(state.metrics.frequency)"/><span>Suma de frecuencias</span></article>
-          <article class="as-stock-kpi"><small>Ingresos</small><strong t-esc="num(state.metrics.income)"/><span>Unidades ingresadas</span></article>
+          <article class="as-stock-kpi"><small>Ingresos</small><strong t-esc="num(state.metrics.income)"/><span t-esc="state.metrics.missing_income ? 'Parcial: faltan datos de la API' : 'Unidades ingresadas'"/></article>
           <article class="as-stock-kpi"><small>Antigüedad promedio</small><strong><t t-esc="num(state.metrics.days)"/> días</strong><span>Promedio de días</span></article>
           <article class="as-stock-kpi"><small>Ítems con 90+ días</small><strong t-esc="num(state.metrics.old)"/><span>Stock de mayor antigüedad</span></article>
         </div>
@@ -126,12 +129,30 @@
             <div class="as-stock-bars">
               <t t-foreach="topRows" t-as="item" t-key="item.id">
                 <div class="as-stock-bar-row">
-                  <div class="as-stock-bar-label" t-att-title="item.product_name"><strong t-esc="item.product_name"/><small t-esc="item.product_code"/></div>
+                  <div class="as-stock-bar-label" t-att-title="item.product_name"><strong t-esc="item.product_name"/><small><t t-esc="item.product_code"/> · Último mov.: <t t-esc="prettyDate(item.movement_date)"/></small></div>
                   <div class="as-stock-track"><div class="as-stock-fill" t-att-style="'width:' + percent(item.frequency, topFrequency)"/></div>
                   <strong t-esc="num(item.frequency)"/>
                 </div>
               </t>
               <div t-if="!topRows.length" class="as-stock-empty">Sin datos.</div>
+            </div>
+          </article>
+          <article class="as-stock-panel as-stock-recent-panel">
+            <header><h3>Último movimiento por producto</h3><small>10 registros con Fecha más reciente, según la API · Fecha real del último movimiento</small></header>
+            <div class="as-stock-recent-summary" t-if="state.last_movement_date">
+              <span>ÚLTIMO MOVIMIENTO REGISTRADO</span><strong t-esc="prettyDate(state.last_movement_date)"/>
+            </div>
+            <div class="as-stock-recent-list">
+              <t t-foreach="latestMovements" t-as="item" t-key="item.id">
+                <div class="as-stock-recent-row">
+                  <div class="as-stock-recent-product" t-att-title="item.product_name">
+                    <strong t-esc="item.product_name"/><small><t t-esc="item.product_code"/> · <t t-esc="item.warehouse_name"/></small>
+                  </div>
+                  <div class="as-stock-recent-track"><div t-att-style="'width:' + movementTimelineWidth(item.movement_date)"/></div>
+                  <time t-att-datetime="item.movement_date" t-esc="prettyDate(item.movement_date)"/>
+                </div>
+              </t>
+              <div t-if="!latestMovements.length" class="as-stock-empty">No hay movimientos con una Fecha válida para mostrar.</div>
             </div>
           </article>
           <article class="as-stock-panel">

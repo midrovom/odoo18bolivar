@@ -15,8 +15,8 @@ class StockAnalysis extends Component {
         this.state = useState({
             loading:true, busy:false, syncing:false, loadingMore:false, exporting:false,
             error:'', rows:[], total:0, has_more:false, options:{warehouse:[],line:[],brand:[],supplier:[]},
-            metrics:{products:0,stock:0,frequency:0,income:0,days:0,old:0}, brands:[], aging:[],
-            role:'', company:'', logo_url:'', updated_at:'',
+            metrics:{products:0,stock:0,frequency:0,income:0,missing_income:0,days:0,old:0}, brands:[], aging:[],
+            role:'', company:'', logo_url:'', updated_at:'', recent_movements:[], last_movement_date:'', missing_dates:0,
             filters:{search:'',warehouse:'',line:'',brand:'',supplier:''},
         });
         this.requestNo = 0;
@@ -28,6 +28,7 @@ class StockAnalysis extends Component {
     get isAdmin() { return this.state.role === 'administrador'; }
     get profileName() { return this.isAdmin ? 'ADMINISTRADOR' : 'GERENTE DE VENTAS'; }
     get topRows() { return this.state.rows.slice(0, 10); }
+    get latestMovements() { return this.state.recent_movements || []; }
     get topFrequency() { return Math.max(1, ...this.topRows.map(row => row.frequency || 0)); }
     get ageMaximum() { return Math.max(1, ...this.state.aging.map(x => x.value || 0)); }
     get incomeBrands() {
@@ -56,9 +57,19 @@ class StockAnalysis extends Component {
     badge(days) {return days >= 90 ? '90+ días' : days >= 61 ? '61–89 días' : '0–60 días';}
     statusClass(days) {return days >= 90 ? 'old' : days >= 61 ? 'mid' : 'new';}
     prettyDate(date) {
-        if (!date) return '—';
+        if (!date) return 'Sin fecha';
         const parts = String(date).split('-');
         return parts.length===3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : String(date);
+    }
+    movementTimelineWidth(date) {
+        // La barra indica la posición temporal entre la fecha más antigua y
+        // la más reciente de los ítems listados; la fecha exacta siempre se ve.
+        const dates = this.latestMovements.map(r => Date.parse(`${r.movement_date}T00:00:00Z`));
+        const valid = dates.filter(Number.isFinite);
+        const current = Date.parse(`${date}T00:00:00Z`);
+        if (!valid.length || !Number.isFinite(current)) return '0%';
+        const min = Math.min(...valid), max = Math.max(...valid);
+        return `${min === max ? 100 : (12 + 88 * (current - min) / (max - min)).toFixed(1)}%`;
     }
     async fetchPage(offset) {
         return this.orm.call('analytics.sales.stock.report','get_analysis',[
@@ -82,11 +93,17 @@ class StockAnalysis extends Component {
             this.state.metrics = data.metrics || this.state.metrics;
             this.state.brands = data.brands || [];
             this.state.aging = data.aging || [];
+            this.state.recent_movements = data.recent_movements || [];
+            this.state.last_movement_date = data.last_movement_date || '';
+            this.state.missing_dates = Number(data.missing_dates) || 0;
         } catch (err) {
             if (request !== this.requestNo) return;
             this.state.rows = [];
             this.state.total = 0;
             this.state.has_more = false;
+            this.state.recent_movements = [];
+            this.state.last_movement_date = '';
+            this.state.missing_dates = 0;
             this.state.error = err.data?.message || err.message || 'No se pudo consultar el análisis de stock.';
         } finally {
             if (request === this.requestNo) {
@@ -155,7 +172,9 @@ class StockAnalysis extends Component {
             for (;;) {
                 const page = await this.fetchPage(offset);
                 const rows=page.rows || [];
-                for(const row of rows) lines.push(cols.map(([field])=>escapeCsv(row[field])).join(';'));
+                for(const row of rows) lines.push(cols.map(([field])=>
+                    escapeCsv(field === 'income_qty' && row.income_reported === false ? '' : row[field])
+                ).join(';'));
                 offset += rows.length;
                 if (!page.has_more || !rows.length) break;
             }

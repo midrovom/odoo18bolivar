@@ -25,10 +25,15 @@ class AnalyticsStockMove(models.Model):
     line_name = fields.Char(string='nLinea', index=True, readonly=True)
     brand = fields.Char(string='Marca', index=True, readonly=True)
     supplier = fields.Char(string='Proveedor', index=True, readonly=True)
-    movement_date = fields.Date(string='Fecha', readonly=True)
+    # Fecha es obligatoria en cada nueva sincronización. Se deja nullable en SQL
+    # para no impedir la migración si versiones anteriores guardaron fechas vacías.
+    movement_date = fields.Date(string='Fecha (último movimiento)', readonly=True)
     days = fields.Integer(string='Dias', readonly=True)
     stock_qty = fields.Float(string='Stock', digits=(20, 2), readonly=True)
     income_qty = fields.Float(string='Ingresos', digits=(20, 2), readonly=True)
+    # Permite distinguir un cero REAL de una cantidad ausente en getstockmov.
+    # El indicador solo suma cantidades efectivamente informadas.
+    income_reported = fields.Boolean(string='Ingresos informados', default=True, readonly=True)
     frequency = fields.Integer(string='Frecuencia', readonly=True)
     updated_at = fields.Datetime(readonly=True)
 
@@ -237,7 +242,7 @@ class AnalyticsStockReport(models.AbstractModel):
         total = stock.search_count(domain)
         fields_list = ['id', 'product_code', 'product_name', 'warehouse_code', 'warehouse_name',
                        'line_name', 'brand', 'supplier', 'movement_date',
-                       'days', 'stock_qty', 'income_qty', 'frequency']
+                       'days', 'stock_qty', 'income_qty', 'income_reported', 'frequency']
         paged = stock.search_read(domain, fields_list, limit=50, offset=offset,
                                   order='frequency desc, income_qty desc, id asc')
         result = {
@@ -275,12 +280,29 @@ class AnalyticsStockReport(models.AbstractModel):
         result['metrics'] = {
             'products': sums.get('product_code', 0), 'stock': sums.get('stock_qty', 0),
             'frequency': sums.get('frequency', 0), 'income': sums.get('income_qty', 0),
+            'missing_income': stock.search_count(list(domain) + [('income_reported', '=', False)]),
             'days': round(sums.get('days') or 0), 'old': aging[-1]['value'],
         }
         result['aging'] = aging
         result['brands'] = [{'name': item['brand'] or 'SIN MARCA',
                              'frequency': item.get('frequency', 0),
                              'income': item.get('income_qty', 0)} for item in brands]
+        # La fecha del último movimiento se obtiene de todos los registros
+        # filtrados y autorizados, no de las primeras 50 filas por Frecuencia.
+        dated_domain = list(domain) + [('movement_date', '!=', False)]
+        result['recent_movements'] = stock.search_read(
+            dated_domain,
+            ['id', 'product_code', 'product_name', 'warehouse_name', 'movement_date',
+             'frequency'],
+            limit=10, order='movement_date desc, id desc',
+        )
+        result['last_movement_date'] = (result['recent_movements'][0]['movement_date']
+                                        if result['recent_movements'] else False)
+        # Avisa de datos históricos de la v0.6 sin Fecha: no se alteran ni se
+        # inventan fechas al actualizar el módulo. Solo la próxima API válida
+        # puede sustituirlos.
+        result['missing_dates'] = stock.search_count(
+            list(domain) + [('movement_date', '=', False)])
         result['options'] = self._filter_options(stock, scope_domain)
         return result
 

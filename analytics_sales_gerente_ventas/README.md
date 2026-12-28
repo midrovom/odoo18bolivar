@@ -70,3 +70,19 @@ La prueba funcional debe realizarse en una instancia real de Odoo 18.
 - La tabla presenta `—` cuando la fecha no está informada. Se mantienen los valores originales de `Dias`, `Stock`, `Ingresos` y `Frecuencia`.
 - Las fechas no vacías que no tengan un formato válido continúan produciendo un error y no sustituyen la instantánea anterior.
 - Sin cambios en las APIs de ventas ni en los perfiles y su alcance por local.
+
+## Corrección 18.0.1.0.7 — Fecha requerida y último movimiento en diagramas
+
+- El campo `Fecha` de la API getstockmov es obligatorio; valores ausentes, vacíos o `null` generan un error preciso con el número de fila. Se conserva la instantánea anterior si la API contiene algún registro sin Fecha; no se fabrican fechas.
+- **Ranking de productos por movimiento**: la columna «Último movimiento» muestra la fecha que llegó en `Fecha`.
+- **Productos con más movimientos**: muestra la fecha del último movimiento debajo del producto.
+- Nuevo gráfico **«Último movimiento por producto»** con los 10 registros más recientes por Fecha y la fecha máxima de toda la consulta, respetando filtros y locales autorizados. Se calcula en el backend sobre todos los ítems filtrados, sin depender de la primera página del ranking.
+- Si una sincronización de la v0.6 dejó registros históricos sin Fecha, se avisa cuántos hay. Solo una API válida podrá completarlos; no se alteran sus fechas automáticamente al actualizar el complemento.
+- `Dias` sigue siendo un dato distinto, utilizado únicamente en el análisis de antigüedad. Se mantiene sin cambios el resto de los indicadores y los perfiles.
+
+## Corrección 18.0.1.0.8 — Ingresos ausentes en getstockmov
+
+- `Ingresos` puede llegar vacío o `null` sin que se descarte el producto ni se interrumpa la sincronización; se diferencia de un valor real de cero gracias al campo `income_reported`.
+- En la tabla se muestra `Sin dato` y en el CSV la celda queda vacía. El total de Ingresos y su gráfico por marca suman solo valores informados y avisan cuando hay registros faltantes.
+- Un Ingresos no vacío pero no numérico sigue provocando una validación de error, sin sustituir la instantánea anterior.
+- `Fecha` permanece obligatoria y el alcance por compañía/local no cambia.
