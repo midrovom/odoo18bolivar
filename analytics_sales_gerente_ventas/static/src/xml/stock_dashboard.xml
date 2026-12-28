@@ -33,9 +33,6 @@
     <div t-if="state.error" class="as-stock-error" role="alert" t-esc="state.error"/>
     <div t-if="state.loading" class="as-stock-empty">Cargando análisis de stock…</div>
     <t t-if="!state.loading &amp;&amp; !state.error">
-      <div class="as-stock-notice">Ranking ordenado por <strong>Frecuencia</strong>. Se muestran primero 50 ítems y aparecen más al desplazarse. Los proveedores solo están disponibles para Administrador y Gerente de ventas.</div>
-      <div t-if="state.missing_dates" class="as-stock-notice" role="status">La API getstockmov no informa la Fecha del último movimiento para <strong t-esc="num(state.missing_dates)"/> ítems. Se conservan en el ranking y en el stock total, identificados como «Sin movimiento registrado», sin asignarles una fecha ficticia.</div>
-      <div t-if="state.metrics.missing_income" class="as-stock-notice" role="status">La API no informó Ingresos para <strong t-esc="num(state.metrics.missing_income)"/> ítems. En la tabla y el CSV se indican sin dato; los totales y gráficos de Ingresos son parciales y solo suman cantidades informadas. No se sustituyen por cifras inventadas.</div>
       <section class="as-stock-filters" aria-label="Filtros del análisis de stock">
         <label class="as-stock-field as-stock-search"><span>BUSCAR PRODUCTO, CÓDIGO O PROVEEDOR</span>
           <input type="search" t-att-value="state.filters.search" data-field="search" t-on-change="onFilterChange" placeholder="Producto, código o proveedor…"/>
@@ -116,7 +113,7 @@
           <article class="as-stock-kpi"><small>Productos únicos</small><strong t-esc="num(state.metrics.products)"/><span>SKU distintos</span></article>
           <article class="as-stock-kpi"><small>Stock total</small><strong t-esc="num(state.metrics.stock)"/><span>Unidades existentes</span></article>
           <article class="as-stock-kpi"><small>Movimientos (Frecuencia)</small><strong t-esc="num(state.metrics.frequency)"/><span>Suma de frecuencias</span></article>
-          <article class="as-stock-kpi"><small>Ingresos</small><strong t-esc="num(state.metrics.income)"/><span t-esc="state.metrics.missing_income ? 'Parcial: faltan datos de la API' : 'Unidades ingresadas'"/></article>
+          <article class="as-stock-kpi"><small>Ingresos</small><strong t-esc="num(state.metrics.income)"/><span>Unidades informadas</span></article>
           <article class="as-stock-kpi"><small>Antigüedad promedio</small><strong><t t-esc="num(state.metrics.days)"/> días</strong><span>Solo con último movimiento registrado</span></article>
           <article class="as-stock-kpi"><small>Ítems con 90+ días</small><strong t-esc="num(state.metrics.old)"/><span>Stock de mayor antigüedad</span></article>
         </div>
@@ -175,7 +172,7 @@
             </div>
           </article>
           <article class="as-stock-panel">
-            <header><h3>Ingresos por marca</h3><small>Unidades de Ingresos</small></header>
+            <header><h3>Ingresos por marca</h3><small>Unidades de Ingresos informadas</small></header>
             <div class="as-stock-bars">
               <t t-foreach="incomeBrands" t-as="item" t-key="item.name">
                 <div class="as-stock-bar-row"><div class="as-stock-bar-label" t-att-title="item.name"><strong t-esc="item.name"/></div><div class="as-stock-track"><div class="as-stock-fill as-stock-fill-green" t-att-style="'width:' + percent(item.income, incomeMaximum)"/></div><strong t-esc="num(item.income)"/></div>
@@ -185,7 +182,6 @@
           </article>
         </div>
       </section>
-      <p class="as-stock-footer">Fuente: API getstockmov, configurada en Analytics Sales → Administración → Configuración API. El reporte no utiliza Costo, Linea ni Ventas, y no calcula importes monetarios.</p>
     </t>
   </div>
 </div>

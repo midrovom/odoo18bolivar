@@ -100,3 +100,12 @@ La prueba funcional debe realizarse en una instancia real de Odoo 18.
 - Permite bajar del ranking a indicadores y diagramas sin recortar el contenido.
 - Mantiene el scroll interno del ranking y la carga paginada de 50 productos.
 - No cambia datos, APIs, permisos, filtros ni otros reportes.
+
+
+## 18.0.1.0.11 — Limpieza visual del Análisis de stock
+
+- Quita los tres bloques informativos sobre el ranking, las fechas no informadas y los ingresos no informados.
+- Quita el texto de la fuente/API al pie del reporte.
+- Corrige a blanco los títulos principales y los encabezados de gráficos para evitar que los estilos globales de Odoo los hagan ilegibles sobre fondo oscuro.
+- Cambia el aviso «Parcial: faltan datos de la API» por el texto discreto «Unidades informadas». No convierte valores nulos a cero: los totales de ingresos siguen sumando únicamente cantidades recibidas y los productos se mantienen en stock/ranking.
+- Sin cambios en sincronización, seguridad, permisos, gráficas, filtrado, paginación o el módulo principal.

@@ -25,3 +25,10 @@
 .as-stock-recent-track{height:11px;border-radius:30px;background:#2b314d;overflow:hidden}.as-stock-recent-track>div{height:100%;border-radius:30px;background:linear-gradient(90deg,#25877d,#64d7ca)}
 .as-stock-recent-row time{text-align:right;font-size:12px;font-weight:750;color:#71ddc9;white-space:nowrap}
 @media(max-width:460px){.as-stock-recent-row{grid-template-columns:minmax(80px,1.1fr) minmax(36px,.6fr) 80px;gap:6px}}
+
+/* Odoo/theme default heading colors must not override the dark stock dashboard. */
+.as-stock h1,
+.as-stock h2,
+.as-stock h3 {
+  color: #ffffff !important;
+}
