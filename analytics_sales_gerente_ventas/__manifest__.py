@@ -1,13 +1,13 @@
 {
     'name': 'Analytics Sales - Gerente de Ventas',
-    'version': '18.0.1.0.4',
+    'version': '18.0.1.0.5',
     'summary': 'Gerencia de ventas con rentabilidad limitada a locales autorizados',
     'category': 'Sales/Reporting',
     'license': 'LGPL-3',
     'depends': ['analytics_sales', 'web'],
     'data': [
         'security/groups.xml',
-        'security/stock_access.csv',
+        'security/ir.model.access.csv',
         'security/stock_rules.xml',
         'views/access_views.xml',
         'views/stock_settings_views.xml',
