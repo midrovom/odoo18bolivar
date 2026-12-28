@@ -63,3 +63,10 @@ La prueba funcional debe realizarse en una instancia real de Odoo 18.
 - Supervisor y Tienda no ven la pestaña y tampoco pueden invocar el método de reporte.
 - Los gerentes solo ven filas con `nBodega` que coincida con un `nlocal` autorizado, o bodegas vinculadas a establecimientos cuyos locales estén todos asignados al gerente. No se expone información de otras tiendas; si los nombres no coinciden, hay que revisar la relación bodega/local.
 - No incluye valores de demostración en Odoo; la pestaña muestra datos exclusivamente de getstockmov.
+
+## Corrección 18.0.1.0.6 — getstockmov con Fecha vacía
+
+- La API puede devolver `Fecha` vacía, ausente o `null`. En esos casos se conserva el ítem sin fecha en vez de rechazar toda la sincronización.
+- La tabla presenta `—` cuando la fecha no está informada. Se mantienen los valores originales de `Dias`, `Stock`, `Ingresos` y `Frecuencia`.
+- Las fechas no vacías que no tengan un formato válido continúan produciendo un error y no sustituyen la instantánea anterior.
+- Sin cambios en las APIs de ventas ni en los perfiles y su alcance por local.

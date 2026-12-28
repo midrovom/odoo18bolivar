@@ -29,7 +29,11 @@ def _date(value, index):
         return value.date().isoformat()
     if isinstance(value, dt.date):
         return value.isoformat()
-    raw = str(value or '').strip()
+    raw = str(value if value is not None else '').strip()
+    # Algunos productos llegan sin fecha en getstockmov. La fecha es informativa:
+    # conservar el producto y sus indicadores sin inventar una fecha de movimiento.
+    if not raw:
+        return False
     match = re.match(r'^([A-Za-zÁÉÍÓÚáéíóú]{3,5})\s+(\d{1,2})\s+(\d{4})(?:\s|$)', raw)
     if match:
         key = match.group(1).lower()[:3]

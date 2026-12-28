@@ -54,6 +54,38 @@ class TestStockAnalysis(TransactionCase):
         self.assertEqual(stats['removed'], 1)
         self.assertEqual(stats['updated'], 1)
 
+    def test_stock_snapshot_accepts_blank_movement_date(self):
+        # getstockmov puede omitir Fecha, devolver null o una cadena vacía.
+        # No se descarta la fila; el frontend muestra «—» en la columna Fecha.
+        rows = []
+        for idx, fecha in enumerate((None, '', '   '), 1):
+            row = self._row('PRUEBA STOCK LOCAL A', 'SKU-NODATE-%s' % idx, idx, '3.00')
+            row['Fecha'] = fecha
+            rows.append(row)
+        result = self.stock._replace_stock_snapshot(rows, self.company)
+        self.assertEqual(result['created'], 3)
+        records = self.stock.sudo().search([
+            ('company_id', '=', self.company.id), ('product_code', 'like', 'SKU-NODATE-')])
+        self.assertEqual(len(records), 3)
+        self.assertTrue(all(not rec.movement_date for rec in records))
+        self.assertEqual(sum(records.mapped('frequency')), 6)
+        self.assertEqual(sum(records.mapped('income_qty')), 9)
+
+    def test_stock_snapshot_blank_date_does_not_overwrite_days(self):
+        row = self._row('PRUEBA STOCK LOCAL B', 'SKU-DAYS', 7, '2.00')
+        row['Fecha'] = ''
+        self.stock._replace_stock_snapshot([row], self.company)
+        rec = self.stock.sudo().search([
+            ('company_id', '=', self.company.id), ('product_code', '=', 'SKU-DAYS')], limit=1)
+        self.assertFalse(rec.movement_date)
+        self.assertEqual(rec.days, 293)
+        row['Fecha'] = '2026-03-10'
+        self.stock._replace_stock_snapshot([row], self.company)
+        self.assertEqual(rec.movement_date.isoformat(), '2026-03-10')
+        row['Fecha'] = ''
+        self.stock._replace_stock_snapshot([row], self.company)
+        self.assertFalse(rec.movement_date)
+
     def test_reject_bad_snapshot_without_erasing(self):
         valid = self._row('PRUEBA STOCK LOCAL A', 'SKU003', 8, '1.00')
         self.stock._replace_stock_snapshot([valid], self.company)
