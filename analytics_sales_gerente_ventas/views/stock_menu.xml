@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="action_analytics_sales_stock_analysis" model="ir.actions.client">
+        <field name="name">Analytics Sales | Análisis de stock</field>
+        <field name="tag">analytics_sales_gerente_ventas.StockAnalysis</field>
+    </record>
+    <menuitem id="menu_analytics_sales_stock_analysis" name="Análisis de stock"
+        parent="analytics_sales.menu_analytics_sales_root"
+        action="action_analytics_sales_stock_analysis" sequence="2"
+        groups="analytics_sales.group_analytics_sales_admin,analytics_sales_gerente_ventas.group_analytics_sales_gerente_ventas"/>
+</odoo>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="analytics_sales_gerente_ventas.DashboardStockTab" t-inherit="analytics_sales.Dashboard" t-inherit-mode="extension" owl="1">
+        <xpath expr="//header[@class='as-head']" position="after">
+            <nav t-if="canSeeProfit" class="as-stock-nav as-stock-sales-nav" aria-label="Secciones de Analytics Sales">
+                <button type="button" class="as-stock-nav-active">Análisis de ventas</button>
+                <button type="button" t-on-click="onOpenStockAnalysis">Análisis de stock</button>
+            </nav>
+        </xpath>
+    </t>
+</templates>

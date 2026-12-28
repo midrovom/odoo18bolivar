@@ -50,3 +50,16 @@ La prueba funcional debe realizarse en una instancia real de Odoo 18.
 - Solo se permite a usuarios internos con perfil Analytics Sales válido y locales autorizados según su rol. La validación se hace **antes** de ejecutar la importación con privilegios técnicos.
 - La respuesta a los perfiles distintos del administrador no incluye totales globales, IDs de APIs ni sus errores internos. Después de actualizar se recarga su dashboard con el mismo alcance y filtros.
 - No habilita Configuración API, Importar Excel, sincronizaciones individuales, metas ni administración de usuarios. No altera los cron automáticos.
+
+
+## 18.0.1.0.4 — Análisis de stock (getstockmov)
+
+- Añade la pestaña/menú **Análisis de stock** para Administrador y Gerente de ventas.
+- El origen de datos se selecciona por ID en Administración → Configuración API → **API de análisis de stock (getstockmov)**.
+- Usa exclusivamente los campos JSON `Stock`, `producto`, `nProducto`, `Bodega`, `nBodega`, `nLinea`, `Marca`, `Proveedor`, `Fecha`, `Dias`, `Ingresos`, `Frecuencia`. **No usa** `Costo`, `Linea` ni `Ventas`.
+- Conserva todo el histórico anterior hasta que el endpoint devuelva una instantánea completa y válida; entonces actualiza los registros atómicamente.
+- El botón de actualización de Analytics Sales también consulta getstockmov si se vinculó; el cron independiente consulta la API a diario.
+- Ranking por Frecuencia con paginación de 50 filas, y gráficos/indicadores sobre todos los ítems filtrados. Exportación CSV sin campos excluidos.
+- Supervisor y Tienda no ven la pestaña y tampoco pueden invocar el método de reporte.
+- Los gerentes solo ven filas con `nBodega` que coincida con un `nlocal` autorizado, o bodegas vinculadas a establecimientos cuyos locales estén todos asignados al gerente. No se expone información de otras tiendas; si los nombres no coinciden, hay que revisar la relación bodega/local.
+- No incluye valores de demostración en Odoo; la pestaña muestra datos exclusivamente de getstockmov.
