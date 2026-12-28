@@ -53,11 +53,11 @@ class StockAnalysis extends Component {
         return `background: conic-gradient(${sections.join(',')});`;
     }
     brandColor(index) {return COLORS[index % COLORS.length];}
-    ageColor(index) {return ['#73dfb0','#60d5cb','#ffbd82','#ff879c'][index % 4];}
-    badge(days) {return days >= 90 ? '90+ días' : days >= 61 ? '61–89 días' : '0–60 días';}
-    statusClass(days) {return days >= 90 ? 'old' : days >= 61 ? 'mid' : 'new';}
+    ageColor(index) {return ['#73dfb0','#60d5cb','#ffbd82','#ff879c','#9ea9bf'][index % 5];}
+    badge(days, date) {return !date ? 'Sin movimiento' : days >= 90 ? '90+ días' : days >= 61 ? '61–89 días' : '0–60 días';}
+    statusClass(days, date) {return !date ? 'unknown' : days >= 90 ? 'old' : days >= 61 ? 'mid' : 'new';}
     prettyDate(date) {
-        if (!date) return 'Sin fecha';
+        if (!date) return 'Sin movimiento registrado';
         const parts = String(date).split('-');
         return parts.length===3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : String(date);
     }

@@ -25,8 +25,8 @@ class AnalyticsStockMove(models.Model):
     line_name = fields.Char(string='nLinea', index=True, readonly=True)
     brand = fields.Char(string='Marca', index=True, readonly=True)
     supplier = fields.Char(string='Proveedor', index=True, readonly=True)
-    # Fecha es obligatoria en cada nueva sincronización. Se deja nullable en SQL
-    # para no impedir la migración si versiones anteriores guardaron fechas vacías.
+    # Si getstockmov devuelve Fecha=null, no existe fecha del último movimiento
+    # informada. Se conserva el producto sin inventar ese dato.
     movement_date = fields.Date(string='Fecha (último movimiento)', readonly=True)
     days = fields.Integer(string='Dias', readonly=True)
     stock_qty = fields.Float(string='Stock', digits=(20, 2), readonly=True)
@@ -264,6 +264,12 @@ class AnalyticsStockReport(models.AbstractModel):
         group = stock.read_group(domain, ['stock_qty:sum', 'income_qty:sum',
                                           'frequency:sum', 'days:avg', 'product_code:count_distinct'], [])
         sums = group[0] if group else {}
+        # No considerar los Dias=0 asociados a Fecha=null como un movimiento
+        # del día de hoy; esos productos van en una categoría independiente.
+        dated_domain = list(domain) + [('movement_date', '!=', False)]
+        dated_group = stock.read_group(dated_domain, ['days:avg'], [])
+        dated_days = (dated_group[0].get('days') or 0) if dated_group else 0
+        missing_dates = stock.search_count(list(domain) + [('movement_date', '=', False)])
         # read_group de categorías con límite suficiente para rangos habituales.
         brands = stock.read_group(domain, ['frequency:sum', 'income_qty:sum'],
                                   ['brand'], lazy=False)
@@ -273,15 +279,16 @@ class AnalyticsStockReport(models.AbstractModel):
         for label, lower, upper in (
                 ('0–30 días', 0, 30), ('31–60 días', 31, 60),
                 ('61–89 días', 61, 89), ('90+ días', 90, None)):
-            extra = list(domain) + [('days', '>=', lower)]
+            extra = list(dated_domain) + [('days', '>=', lower)]
             if upper is not None:
                 extra.append(('days', '<=', upper))
             aging.append({'name': label, 'value': stock.search_count(extra)})
+        aging.append({'name': 'Sin último movimiento', 'value': missing_dates})
         result['metrics'] = {
             'products': sums.get('product_code', 0), 'stock': sums.get('stock_qty', 0),
             'frequency': sums.get('frequency', 0), 'income': sums.get('income_qty', 0),
             'missing_income': stock.search_count(list(domain) + [('income_reported', '=', False)]),
-            'days': round(sums.get('days') or 0), 'old': aging[-1]['value'],
+            'days': round(dated_days), 'old': aging[3]['value'],
         }
         result['aging'] = aging
         result['brands'] = [{'name': item['brand'] or 'SIN MARCA',
@@ -289,7 +296,6 @@ class AnalyticsStockReport(models.AbstractModel):
                              'income': item.get('income_qty', 0)} for item in brands]
         # La fecha del último movimiento se obtiene de todos los registros
         # filtrados y autorizados, no de las primeras 50 filas por Frecuencia.
-        dated_domain = list(domain) + [('movement_date', '!=', False)]
         result['recent_movements'] = stock.search_read(
             dated_domain,
             ['id', 'product_code', 'product_name', 'warehouse_name', 'movement_date',
@@ -298,11 +304,10 @@ class AnalyticsStockReport(models.AbstractModel):
         )
         result['last_movement_date'] = (result['recent_movements'][0]['movement_date']
                                         if result['recent_movements'] else False)
-        # Avisa de datos históricos de la v0.6 sin Fecha: no se alteran ni se
-        # inventan fechas al actualizar el módulo. Solo la próxima API válida
-        # puede sustituirlos.
-        result['missing_dates'] = stock.search_count(
-            list(domain) + [('movement_date', '=', False)])
+        # Mostrar por separado los productos a los que getstockmov no asigna
+        # Fecha. Siguen visibles en el ranking, pero no en los movimientos
+        # recientes ni como productos de antigüedad 0-30 días.
+        result['missing_dates'] = missing_dates
         result['options'] = self._filter_options(stock, scope_domain)
         return result
 

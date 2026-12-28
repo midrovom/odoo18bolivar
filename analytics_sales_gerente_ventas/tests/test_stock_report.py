@@ -71,20 +71,36 @@ class TestStockAnalysis(TransactionCase):
             ('company_id', '=', self.company.id),
             ('product_code', '=', 'SKU-INCOME-EMPTY')]), 1)
 
-    def test_stock_snapshot_requires_date_without_erasing(self):
+    def test_stock_json_missing_date_is_kept_without_inventing_movement(self):
+        valid = self._row('PRUEBA STOCK LOCAL A', 'SKU-DATE-OK', 2, '5.00')
+        no_movement = self._row('PRUEBA STOCK LOCAL A', 'SKU-DATE-EMPTY', 0, None)
+        no_movement.update({'Fecha': None, 'Dias': 0, 'Frecuencia': 0, 'Stock': '2.00'})
+        self.stock._replace_stock_snapshot([valid, no_movement], self.company)
+        report = self.env['analytics.sales.stock.report'].get_analysis({})
+        rows = {row['product_code']: row for row in report['rows']}
+        self.assertEqual(report['total'], 2)
+        self.assertFalse(rows['SKU-DATE-EMPTY']['movement_date'])
+        self.assertEqual(rows['SKU-DATE-EMPTY']['stock_qty'], 2)
+        self.assertFalse(rows['SKU-DATE-EMPTY']['income_reported'])
+        self.assertEqual(report['metrics']['missing_income'], 1)
+        self.assertEqual(report['missing_dates'], 1)
+        self.assertEqual(report['aging'][-1], {'name': 'Sin último movimiento', 'value': 1})
+        self.assertEqual(report['aging'][0]['value'], 0)
+        self.assertEqual(report['metrics']['days'], 293)
+        self.assertEqual(report['last_movement_date'], '2026-03-10')
+        self.assertEqual(len(report['recent_movements']), 1)
+        self.assertEqual(report['recent_movements'][0]['product_code'], 'SKU-DATE-OK')
+
+    def test_non_empty_bad_date_still_fails_without_erasing(self):
         valid = self._row('PRUEBA STOCK LOCAL A', 'SKU-DATE-OK', 2, '5.00')
         self.stock._replace_stock_snapshot([valid], self.company)
-        for value in (None, '', '   '):
-            invalid = self._row('PRUEBA STOCK LOCAL A', 'SKU-DATE-EMPTY', 1, '3.00')
-            invalid['Fecha'] = value
-            with self.assertRaisesRegex(ValidationError, 'Fila 2: Fecha es obligatoria'):
-                self.stock._replace_stock_snapshot([valid, invalid], self.company)
-            self.assertEqual(self.stock.sudo().search_count([
-                ('company_id', '=', self.company.id),
-                ('product_code', '=', 'SKU-DATE-OK')]), 1)
-            self.assertEqual(self.stock.sudo().search_count([
-                ('company_id', '=', self.company.id),
-                ('product_code', '=', 'SKU-DATE-EMPTY')]), 0)
+        invalid = self._row('PRUEBA STOCK LOCAL A', 'SKU-BAD-DATE', 1, '3.00')
+        invalid['Fecha'] = 'fecha inexistente'
+        with self.assertRaisesRegex(ValidationError, 'Fecha inválida'):
+            self.stock._replace_stock_snapshot([valid, invalid], self.company)
+        self.assertEqual(self.stock.sudo().search_count([
+            ('company_id', '=', self.company.id),
+            ('product_code', '=', 'SKU-DATE-OK')]), 1)
 
     def test_recent_movements_are_sorted_by_date_not_frequency(self):
         old_row = self._row('PRUEBA STOCK LOCAL A', 'SKU-OLD', 100, '8.00')

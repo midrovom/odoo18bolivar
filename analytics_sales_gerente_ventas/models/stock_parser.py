@@ -30,10 +30,12 @@ def _date(value, index):
     if isinstance(value, dt.date):
         return value.isoformat()
     raw = str(value if value is not None else '').strip()
-    # Fecha identifica el ultimo movimiento del producto; nunca inventar un valor.
-    # Una fila sin Fecha invalida la instantanea completa y conserva la anterior.
+    # La API getstockmov puede devolver Fecha=null para artículos sin
+    # movimientos reportados (en el JSON real también Dias=0, Frecuencia=0
+    # e Ingresos=null). Se conserva el artículo y se muestra como sin fecha;
+    # nunca se inventa el último movimiento utilizando Dias o la fecha actual.
     if not raw:
-        raise ValueError('Fila %s: Fecha es obligatoria para identificar el último movimiento del producto; la API la envió vacía.' % index)
+        return False
     match = re.match(r'^([A-Za-zÁÉÍÓÚáéíóú]{3,5})\s+(\d{1,2})\s+(\d{4})(?:\s|$)', raw)
     if match:
         key = match.group(1).lower()[:3]

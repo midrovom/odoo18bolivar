@@ -86,3 +86,9 @@ La prueba funcional debe realizarse en una instancia real de Odoo 18.
 - En la tabla se muestra `Sin dato` y en el CSV la celda queda vacía. El total de Ingresos y su gráfico por marca suman solo valores informados y avisan cuando hay registros faltantes.
 - Un Ingresos no vacío pero no numérico sigue provocando una validación de error, sin sustituir la instantánea anterior.
 - `Fecha` permanece obligatoria y el alcance por compañía/local no cambia.
+
+## 18.0.1.0.9 — Fechas reales de getstockmov
+- Validación realizada con el JSON del endpoint (12.113 registros). La respuesta contiene 73 artículos con `Fecha: null`, `Ingresos: null`, `Dias: 0` y `Frecuencia: 0`. Estos productos se conservan sin inventar fecha o ingresos.
+- La columna «Último movimiento» muestra «Sin movimiento registrado» para esos artículos, y el gráfico de movimientos recientes muestra únicamente registros fechados.
+- La antigüedad separa los ítems sin último movimiento para no interpretarlos como recientes ni disminuir artificialmente el promedio de días.
+- No se importa `Costo`, `Linea` ni `Ventas`. Los permisos siguen limitando la pestaña a Administrador y Gerente de ventas.
