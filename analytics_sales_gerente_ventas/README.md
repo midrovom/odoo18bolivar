@@ -92,3 +92,11 @@ La prueba funcional debe realizarse en una instancia real de Odoo 18.
 - La columna «Último movimiento» muestra «Sin movimiento registrado» para esos artículos, y el gráfico de movimientos recientes muestra únicamente registros fechados.
 - La antigüedad separa los ítems sin último movimiento para no interpretarlos como recientes ni disminuir artificialmente el promedio de días.
 - No se importa `Costo`, `Linea` ni `Ventas`. Los permisos siguen limitando la pestaña a Administrador y Gerente de ventas.
+
+
+## 18.0.1.0.10 — Desplazamiento del reporte
+
+- Corrige el scroll vertical de la accion cliente **Analisis de stock** bajo el contenedor de Odoo 18.
+- Permite bajar del ranking a indicadores y diagramas sin recortar el contenido.
+- Mantiene el scroll interno del ranking y la carga paginada de 50 productos.
+- No cambia datos, APIs, permisos, filtros ni otros reportes.
