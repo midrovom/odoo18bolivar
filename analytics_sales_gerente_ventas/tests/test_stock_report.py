@@ -102,7 +102,7 @@ class TestStockAnalysis(TransactionCase):
             ('company_id', '=', self.company.id),
             ('product_code', '=', 'SKU-DATE-OK')]), 1)
 
-    def test_recent_movements_are_sorted_by_date_not_frequency(self):
+    def test_oldest_movements_are_sorted_by_date_not_frequency(self):
         old_row = self._row('PRUEBA STOCK LOCAL A', 'SKU-OLD', 100, '8.00')
         old_row['Fecha'] = '2026-03-10'
         recent_row = self._row('PRUEBA STOCK LOCAL A', 'SKU-NEW', 1, '2.00')
@@ -113,12 +113,33 @@ class TestStockAnalysis(TransactionCase):
         report = self.env['analytics.sales.stock.report']
         admin = report.get_analysis({})
         self.assertEqual(admin['rows'][0]['product_code'], 'SKU-OLD')
-        self.assertEqual(admin['last_movement_date'], '2026-12-28')
-        self.assertEqual(admin['recent_movements'][0]['product_code'], 'SKU-OTHER')
+        self.assertEqual(admin['last_movement_date'], '2026-03-10')
+        self.assertEqual([r['product_code'] for r in admin['recent_movements']], ['SKU-OLD', 'SKU-NEW', 'SKU-OTHER'])
         manager = report.with_user(self.manager).get_analysis({})
-        self.assertEqual(manager['last_movement_date'], '2026-12-21')
-        self.assertEqual(manager['recent_movements'][0]['product_code'], 'SKU-NEW')
+        self.assertEqual(manager['last_movement_date'], '2026-03-10')
+        self.assertEqual([r['product_code'] for r in manager['recent_movements']], ['SKU-OLD', 'SKU-NEW'])
         self.assertNotIn('SKU-OTHER', [r['product_code'] for r in manager['recent_movements']])
+
+    def test_oldest_chart_takes_ten_oldest_from_all_filtered_rows(self):
+        rows = []
+        for day in range(1, 13):
+            row = self._row('PRUEBA STOCK LOCAL A', 'SKU-%02d' % day,
+                            200 if day == 12 else 1, '1.00')
+            row['Fecha'] = '2026-01-%02d' % day
+            rows.append(row)
+        undated = self._row('PRUEBA STOCK LOCAL A', 'SKU-NO-DATE', 0, None)
+        undated.update({'Fecha': None, 'Dias': 0})
+        rows.append(undated)
+        self.stock._replace_stock_snapshot(rows, self.company)
+        result = self.env['analytics.sales.stock.report'].get_analysis({})
+        # El ranking por frecuencia y el de antigüedad son independientes.
+        self.assertEqual(result['rows'][0]['product_code'], 'SKU-12')
+        self.assertEqual(result['total'], 13)
+        self.assertEqual(result['last_movement_date'], '2026-01-01')
+        self.assertEqual([r['product_code'] for r in result['recent_movements']],
+                         ['SKU-%02d' % day for day in range(1, 11)])
+        self.assertNotIn('SKU-NO-DATE',
+                         [r['product_code'] for r in result['recent_movements']])
 
     def test_reject_bad_snapshot_without_erasing(self):
         valid = self._row('PRUEBA STOCK LOCAL A', 'SKU003', 8, '1.00')

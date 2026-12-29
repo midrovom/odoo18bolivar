@@ -132,9 +132,9 @@
             </div>
           </article>
           <article class="as-stock-panel as-stock-recent-panel">
-            <header><h3>Último movimiento por producto</h3><small>10 registros con Fecha más reciente, según la API · Fecha real del último movimiento</small></header>
+            <header><h3>Último movimiento por producto</h3><small>10 productos con la fecha de último movimiento más antigua · Del más antiguo al menos antiguo</small></header>
             <div class="as-stock-recent-summary" t-if="state.last_movement_date">
-              <span>ÚLTIMO MOVIMIENTO REGISTRADO</span><strong t-esc="prettyDate(state.last_movement_date)"/>
+              <span>MOVIMIENTO MÁS ANTIGUO</span><strong t-esc="prettyDate(state.last_movement_date)"/>
             </div>
             <div class="as-stock-recent-list">
               <t t-foreach="latestMovements" t-as="item" t-key="item.id">

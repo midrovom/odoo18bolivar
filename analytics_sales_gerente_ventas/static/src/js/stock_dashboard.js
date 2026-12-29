@@ -62,14 +62,14 @@ class StockAnalysis extends Component {
         return parts.length===3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : String(date);
     }
     movementTimelineWidth(date) {
-        // La barra indica la posición temporal entre la fecha más antigua y
-        // la más reciente de los ítems listados; la fecha exacta siempre se ve.
+        // Las barras más largas representan fechas de movimiento más antiguas.
+        // La fecha exacta de cada ítem se muestra junto a su barra.
         const dates = this.latestMovements.map(r => Date.parse(`${r.movement_date}T00:00:00Z`));
         const valid = dates.filter(Number.isFinite);
         const current = Date.parse(`${date}T00:00:00Z`);
         if (!valid.length || !Number.isFinite(current)) return '0%';
         const min = Math.min(...valid), max = Math.max(...valid);
-        return `${min === max ? 100 : (12 + 88 * (current - min) / (max - min)).toFixed(1)}%`;
+        return `${min === max ? 100 : (12 + 88 * (max - current) / (max - min)).toFixed(1)}%`;
     }
     async fetchPage(offset) {
         return this.orm.call('analytics.sales.stock.report','get_analysis',[

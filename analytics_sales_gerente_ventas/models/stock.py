@@ -294,19 +294,20 @@ class AnalyticsStockReport(models.AbstractModel):
         result['brands'] = [{'name': item['brand'] or 'SIN MARCA',
                              'frequency': item.get('frequency', 0),
                              'income': item.get('income_qty', 0)} for item in brands]
-        # La fecha del último movimiento se obtiene de todos los registros
-        # filtrados y autorizados, no de las primeras 50 filas por Frecuencia.
+        # Los 10 últimos movimientos más antiguos se buscan entre todos los
+        # registros filtrados y autorizados, no entre el Top 50 por Frecuencia.
+        # Los registros sin Fecha se excluyen: no tienen antigüedad verificable.
         result['recent_movements'] = stock.search_read(
             dated_domain,
             ['id', 'product_code', 'product_name', 'warehouse_name', 'movement_date',
              'frequency'],
-            limit=10, order='movement_date desc, id desc',
+            limit=10, order='movement_date asc, id asc',
         )
         result['last_movement_date'] = (result['recent_movements'][0]['movement_date']
                                         if result['recent_movements'] else False)
         # Mostrar por separado los productos a los que getstockmov no asigna
         # Fecha. Siguen visibles en el ranking, pero no en los movimientos
-        # recientes ni como productos de antigüedad 0-30 días.
+        # fechados ni como productos de antigüedad 0-30 días.
         result['missing_dates'] = missing_dates
         result['options'] = self._filter_options(stock, scope_domain)
         return result

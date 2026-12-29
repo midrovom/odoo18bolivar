@@ -121,3 +121,12 @@ La prueba funcional debe realizarse en una instancia real de Odoo 18.
 - Sitúa **↓ Exportar CSV** en la cabecera superior, igual que en Análisis de ventas, con el mismo estilo de botón violeta. Se conserva el exportador de stock, sus columnas, filtros y la descarga de todos los registros.
 - Retira por completo los encabezados **Indicadores generales de stock** y **Gráficos y distribución**, junto con sus textos descriptivos. Las tarjetas y los gráficos permanecen intactos.
 - No modifica backend, getstockmov, seguridad, permisos ni el módulo principal analytics_sales.
+
+
+## 18.0.1.0.14 — Últimos movimientos más antiguos
+
+- El gráfico «Último movimiento por producto» presenta los **10 productos con la Fecha de último movimiento más antigua** (del más antiguo al menos antiguo), en lugar de los 10 más recientes.
+- La selección se calcula sobre **todos los productos filtrados y autorizados**; no se limita a las primeras 50 filas del ranking por Frecuencia.
+- Los productos sin Fecha siguen en el ranking general, pero se excluyen de este gráfico porque no puede determinarse su antigüedad.
+- La tarjeta superior muestra la fecha del movimiento más antiguo de la selección, y las barras más largas corresponden a los movimientos más antiguos.
+- Sin cambios en `getstockmov`, sincronización, exportación, otros gráficos ni reglas de acceso.
