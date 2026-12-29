@@ -38,3 +38,160 @@
 .as-stock .as-stock-export-button{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;border:1px solid #c7b8ff;border-radius:11px;background:#c7b8ff;color:#171627;padding:10px 14px;font-weight:650;transition:background .16s,color .16s}
 .as-stock .as-stock-export-button:hover:not(:disabled){background:#e0d9ff;border-color:#e0d9ff;color:#171627}
 @media(max-width:540px){.as-stock-top{flex-wrap:wrap}.as-stock-head-actions{justify-content:flex-start}}
+
+.as-stock-rank-panel, .as-stock-wide {
+  --as-chart:#69ded0;
+  --as-chart-base:#288d89;
+  display:flex;
+  flex-direction:column;
+  font-variant-numeric:tabular-nums;
+}
+.as-stock-rank-panel[data-kind="brands"], .as-stock-wide [data-column="frequency"] {
+  --as-chart:#c9afff;
+  --as-chart-base:#8772dc;
+}
+.as-stock-rank-panel[data-kind="product_income"], .as-stock-wide [data-column="income"] {
+  --as-chart:#8cbaff;
+  --as-chart-base:#4d7ada;
+}
+.as-stock-rank-panel[data-kind="low_stock"] {--as-chart:#ffbd86;--as-chart-base:#d27454}
+.as-stock-rank-panel[data-kind="no_movement"] {--as-chart:#fda4b5;--as-chart-base:#c0517d}
+.as-stock-rank-heading,.as-stock-rank-main,.as-stock-rank-bottom,.as-stock-rank-site,.as-stock-rank-meta {
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  gap:6px 12px;
+}
+.as-stock-rank-heading {align-items:flex-start;flex-wrap:wrap}
+.as-stock-rank-heading h3 {flex:1 1 200px}
+.as-stock-rank-heading .as-stock-tag {padding:3px 9px;white-space:nowrap}
+.as-stock-ranks,.as-stock-comparison {
+  max-height:410px;
+  overflow:auto;
+  scrollbar-width:thin;
+  scrollbar-color:#67608a #141c2c;
+}
+.as-stock-ranks {padding:0 20px 14px}
+.as-stock-ranks:focus-visible,.as-stock-comparison:focus-visible,.as-stock-limits select:focus-visible,
+.as-stock-compare-head button:focus-visible {outline:2px solid #bda3f7;outline-offset:-2px}
+.as-stock-rank-line {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  align-items:start;
+  column-gap:10px;
+  border-top:1px solid #29364f;
+  padding:11px 0;
+}
+.as-stock-rank-line:hover,.as-stock-compare-row:not(.as-stock-compare-head):hover {background:#1b263e}
+.as-stock-place {
+  min-width:25px;
+  padding:3px 4px;
+  border-radius:7px;
+  color:#a7b7d3;
+  background:#212d47;
+  text-align:center;
+  font-size:10px;
+  font-weight:750;
+}
+.as-stock-rank-line:nth-child(-n+3) .as-stock-place {color:var(--as-chart)}
+.as-stock-rank-main {font-size:12px}
+.as-stock-rank-label {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.as-stock-rank-label small,.as-stock-rank-bottom small,.as-stock-site small {color:#aebeda;font-weight:500}
+.as-stock-rank-qty {color:var(--as-chart);font-size:14px;white-space:nowrap}
+.as-stock-rank-qty small {font-size:10px;font-weight:600}
+.as-stock-rank-bottom {align-items:center;margin-top:4px}
+.as-stock-rank-bottom small {font-size:11px;min-width:57px;text-align:right}
+.as-stock-meter {height:7px;border-radius:9px;background:#293550;flex:1;overflow:hidden}
+.as-stock-meter>i {
+  display:block;
+  height:100%;
+  border-radius:inherit;
+  background:linear-gradient(90deg,var(--as-chart-base),var(--as-chart));
+}
+.as-stock-item-name,.as-stock-rank-site,.as-stock-rank-meta,.as-stock-site {overflow-wrap:anywhere}
+.as-stock-rank-site {color:#e1e9f9;font-size:12px;margin-top:5px}
+.as-stock-rank-site strong {white-space:nowrap;color:var(--as-chart)}
+.as-stock-rank-meta {color:#acbcda;font-size:10.5px;margin:4px 0 9px;flex-wrap:wrap}
+.as-stock-products .as-stock-meter {height:5px}
+.as-stock-limits,.as-stock-limits label {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.as-stock-limits {padding-top:6px;gap:6px 15px}
+.as-stock-limits label {color:#c7d3ea;font-size:11px;margin:0}
+.as-stock-limits select {
+  padding:4px 7px;
+  min-width:52px;
+  color:#f3f6ff;
+  font-weight:700;
+  border:1px solid #465477;
+  background:#1a2743;
+  border-radius:7px;
+}
+.as-stock-wide {grid-column:1/-1}
+.as-stock-comparison {margin:0 20px 16px;max-height:440px}
+.as-stock-compare-row {
+  display:grid;
+  grid-template-columns:minmax(150px,1.1fr) repeat(3,minmax(0,1fr));
+  align-items:center;
+  gap:clamp(12px,2vw,32px);
+  padding:10px 14px;
+  border-bottom:1px solid #29364f;
+  font-size:12px;
+}
+.as-stock-compare-head {
+  position:sticky;
+  top:0;
+  z-index:1;
+  background:#1c2941;
+  border-radius:9px 9px 0 0;
+  color:#c6d3ed;
+  padding-top:5px;
+  padding-bottom:5px;
+}
+.as-stock-compare-head button {
+  display:flex;
+  align-items:baseline;
+  flex-wrap:wrap;
+  gap:0 6px;
+  background:none;
+  border:1px solid transparent;
+  padding:5px 7px;
+  border-radius:7px;
+  color:var(--as-chart);
+  font-size:12px;
+  font-weight:750;
+}
+.as-stock-compare-head button:hover,.as-stock-compare-head button[aria-pressed="true"] {background:#111d34;border-color:#43506e}
+.as-stock-compare-head small {font-weight:500;color:#b7c7e2}
+.as-stock-site small {display:block;font-size:10px}
+.as-stock-measure {display:flex;align-items:center;gap:8px;color:var(--as-chart);text-align:right}
+.as-stock-measure>strong,.as-stock-measure>small:last-child {min-width:72px;margin-left:auto}
+.as-stock-measure>small:last-child {color:#aebeda}
+.as-stock-measure-title {display:none}
+@media(max-width:980px) {
+  .as-stock-measure {flex-direction:column-reverse;align-items:stretch;gap:5px}
+  .as-stock-measure .as-stock-meter {flex:none}
+  .as-stock-compare-head button {justify-content:center}
+}
+@media(max-width:750px) {
+  .as-stock-charts {grid-template-columns:minmax(0,1fr)}
+  .as-stock-ranks {padding:0 13px 12px}
+  .as-stock-rank-panel>header,.as-stock-wide>header {padding:14px 13px 10px}
+  .as-stock-comparison {margin:0 12px 12px}
+  .as-stock-compare-row {grid-template-columns:1fr;padding:12px 3px;gap:8px}
+  .as-stock-compare-head {grid-template-columns:repeat(3,minmax(0,1fr));padding:6px 3px;gap:2px}
+  .as-stock-compare-head>strong {display:none}
+  .as-stock-compare-head button {padding:5px 1px;font-size:11px;gap:0;align-items:center;flex-direction:column}
+  .as-stock-compare-head small {font-size:9px}
+  .as-stock-site small {display:inline;margin-left:7px}
+  .as-stock-measure {flex-direction:row;align-items:center;gap:8px}
+  .as-stock-measure-title {display:block;width:78px;text-align:left;font-size:11px}
+  .as-stock-measure .as-stock-meter {flex:1}
+  .as-stock-rank-line {column-gap:7px}
+  .as-stock-rank-main {gap:6px}
+}
+@media(max-width:420px) {
+  .as-stock-compare-head button {font-size:10px}
+  .as-stock-bar-row {grid-template-columns:minmax(82px,1fr) minmax(36px,.55fr) 62px;gap:6px}
+  .as-stock-item-name {font-size:11px}
+  .as-stock-rank-qty {font-size:12px}
+  .as-stock-rank-meta {gap:1px 8px}
+}

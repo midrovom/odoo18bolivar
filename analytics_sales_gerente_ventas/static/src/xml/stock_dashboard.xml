@@ -165,6 +165,130 @@
               <div t-if="!incomeBrands.length" class="as-stock-empty">Sin datos.</div>
             </div>
           </article>
+          <t t-foreach="stockRankings" t-as="ranking" t-key="ranking.key + ':' + state.chartRevision">
+            <article class="as-stock-panel as-stock-rank-panel" t-att-data-kind="ranking.key">
+              <header>
+                <h3 t-esc="ranking.title"/>
+                <small>Unidades y participación en el stock filtrado</small>
+              </header>
+              <div class="as-stock-ranks" role="list" tabindex="0" t-att-aria-label="ranking.title">
+                <t t-foreach="ranking.rows" t-as="row" t-key="row_index">
+                  <div class="as-stock-rank-line" role="listitem">
+                    <span class="as-stock-place" t-esc="row_index + 1"/>
+                    <div class="as-stock-rank-body">
+                      <div class="as-stock-rank-main">
+                        <strong class="as-stock-rank-label" t-att-title="row.name">
+                          <t t-esc="row.name"/><small t-if="row.code"> · <t t-esc="row.code"/></small>
+                        </strong>
+                        <strong class="as-stock-rank-qty"><t t-esc="num(row.stock)"/> <small>uds.</small></strong>
+                      </div>
+                      <div class="as-stock-rank-bottom">
+                        <div class="as-stock-meter"><i t-att-style="'width:' + percent(row.stock, ranking.rows[0].stock)"/></div>
+                        <small t-esc="stockShare(row.stock)"/>
+                      </div>
+                    </div>
+                  </div>
+                </t>
+                <div t-if="!ranking.rows.length" class="as-stock-empty">Sin datos para estos filtros.</div>
+              </div>
+            </article>
+          </t>
+          <article class="as-stock-panel as-stock-wide" t-key="state.chartRevision">
+            <header>
+              <h3>Comparativo de stock y movimientos por bodega</h3>
+              <small>Selecciona una columna para ordenar. Cada barra se compara con el máximo de su columna.</small>
+            </header>
+            <t t-set="columns" t-value="warehouseColumns"/>
+            <div class="as-stock-comparison" tabindex="0" role="region" aria-label="Comparación de bodegas">
+              <div class="as-stock-compare-row as-stock-compare-head">
+                <strong>Bodega</strong>
+                <t t-foreach="columns" t-as="col" t-key="col.key">
+                  <button type="button" t-att-data-column="col.key" t-on-click="orderWarehouses"
+                          t-att-aria-pressed="state.warehouseOrder === col.key ? 'true' : 'false'">
+                    <span><t t-esc="col.title"/> <t t-if="state.warehouseOrder === col.key">↓</t></span>
+                    <small t-esc="col.unit"/>
+                  </button>
+                </t>
+              </div>
+              <t t-foreach="comparedWarehouses" t-as="row" t-key="row.code + ':' + row.name">
+                <div class="as-stock-compare-row">
+                  <div class="as-stock-site">
+                    <strong t-esc="row.name"/><small t-esc="row.code"/>
+                  </div>
+                  <t t-foreach="columns" t-as="col" t-key="col.key">
+                    <div class="as-stock-measure" t-att-data-column="col.key">
+                      <small class="as-stock-measure-title" t-esc="col.title"/>
+                      <t t-if="row[col.key] != null">
+                        <div class="as-stock-meter"><i t-att-style="'width:' + percent(row[col.key], col.maximum)"/></div>
+                        <strong t-esc="num(row[col.key])"/>
+                      </t>
+                      <t t-else=""><span/><small>Sin dato</small></t>
+                    </div>
+                  </t>
+                </div>
+              </t>
+              <div t-if="!state.warehouses.length" class="as-stock-empty">Sin bodegas para estos filtros.</div>
+            </div>
+          </article>
+          <t t-foreach="productCharts" t-as="spec" t-key="spec.key + ':' + state.chartRevision">
+            <t t-set="chart" t-value="state.charts[spec.key]"/>
+            <article t-if="chart" class="as-stock-panel as-stock-rank-panel" t-att-data-kind="spec.key">
+              <header>
+                <div class="as-stock-rank-heading">
+                  <h3 t-esc="spec.title"/>
+                  <span class="as-stock-tag"><t t-esc="num(chart.total)"/> <t t-esc="spec.key === 'low_stock' || spec.key === 'no_movement' ? 'ítems' : 'SKU'"/></span>
+                </div>
+                <small t-if="spec.detail" t-esc="spec.detail"/>
+                <div t-if="spec.key === 'low_stock'" class="as-stock-limits">
+                  <label>Stock máximo
+                    <select data-field="max_stock" t-on-change="onThresholdChange" t-att-disabled="state.busy || chart.busy">
+                      <t t-foreach="[0, 1, 2, 3, 5, 10]" t-as="qty" t-key="qty">
+                        <option t-att-value="qty" t-att-selected="state.filters.max_stock === qty" t-esc="qty"/>
+                      </t>
+                    </select>
+                  </label>
+                  <label>Frecuencia mínima
+                    <select data-field="min_frequency" t-on-change="onThresholdChange" t-att-disabled="state.busy || chart.busy">
+                      <t t-foreach="[1, 3, 5, 10, 15, 20, 30, 50]" t-as="qty" t-key="qty">
+                        <option t-att-value="qty" t-att-selected="state.filters.min_frequency === qty" t-esc="qty"/>
+                      </t>
+                    </select>
+                  </label>
+                </div>
+              </header>
+              <div class="as-stock-ranks as-stock-products" role="list" tabindex="0" t-att-aria-label="spec.title"
+                   t-key="spec.key === 'low_stock' ? state.filters.max_stock + ':' + state.filters.min_frequency : spec.key"
+                   t-att-data-chart="spec.key" t-on-scroll="onChartScroll">
+                <t t-foreach="chart.rows" t-as="row" t-key="row.id || row.product_code">
+                  <div class="as-stock-rank-line" role="listitem">
+                    <span class="as-stock-place" t-esc="row_index + 1"/>
+                    <div class="as-stock-rank-body">
+                      <div class="as-stock-rank-main">
+                        <strong class="as-stock-item-name" t-esc="row.product_name"/>
+                        <strong class="as-stock-rank-qty"><t t-esc="num(row.value)"/> <small t-esc="spec.key === 'low_stock' ? 'mov.' : 'uds.'"/></strong>
+                      </div>
+                      <div t-if="row.warehouse_name" class="as-stock-rank-site">
+                        <span><t t-esc="row.warehouse_name"/> · <t t-esc="row.warehouse_code"/></span>
+                        <strong t-if="spec.key === 'low_stock'">Stock <t t-esc="num(row.stock_qty)"/></strong>
+                      </div>
+                      <div class="as-stock-rank-meta">
+                        <span t-esc="row.product_code"/>
+                        <span t-if="row.movement_date">Último mov. <t t-esc="prettyDate(row.movement_date)"/></span>
+                        <span t-elif="spec.key !== 'no_movement'">Sin fecha informada</span>
+                      </div>
+                      <div class="as-stock-meter"><i t-att-style="'width:' + percent(row.value, chart.rows[0].value)"/></div>
+                    </div>
+                  </div>
+                </t>
+                <div t-if="chart.busy" class="as-stock-empty" role="status">Cargando…</div>
+                <div t-elif="!chart.rows.length" class="as-stock-empty">Sin productos para estos filtros.</div>
+                <button t-elif="chart.has_more" type="button" class="as-stock-more" t-att-data-chart="spec.key"
+                        t-on-click="onMoreChart" t-att-disabled="state.busy">
+                  Mostrar más · <t t-esc="num(chart.rows.length)"/> de <t t-esc="num(chart.total)"/>
+                </button>
+              </div>
+            </article>
+          </t>
         </div>
       </section>
     </t>

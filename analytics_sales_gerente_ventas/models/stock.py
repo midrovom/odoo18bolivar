@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 """Movimientos de stock y API getstockmov con aislamiento por compañía/local."""
 import logging
-from collections import defaultdict
 
 from odoo import api, fields, models, _
 from odoo.exceptions import AccessError, UserError, ValidationError
@@ -9,6 +8,9 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 from .stock_parser import prepare_stock_rows
 
 _logger = logging.getLogger(__name__)
+
+_PRODUCT_CHARTS = ('product_income', 'product_stock', 'low_stock', 'no_movement')
+_CHART_LIMIT = 50
 
 
 class AnalyticsStockMove(models.Model):
@@ -214,7 +216,48 @@ class AnalyticsStockReport(models.AbstractModel):
         return role, domain
 
     @api.model
-    def get_analysis(self, filters=None, offset=0):
+    def _product_chart(self, stock, domain, chart, filters, offset=0):
+        if chart in ('product_stock', 'product_income'):
+            if chart == 'product_income':
+                domain = domain + [('income_reported', '=', True)]
+                measure = 'income_qty:sum'
+            else:
+                measure = 'stock_qty:sum'
+            total = stock._read_group(domain, aggregates=['product_code:count_distinct'])[0][0]
+            groups = stock._read_group(
+                domain, groupby=['product_code'],
+                aggregates=['product_name:max', measure, 'movement_date:max'],
+                order=measure + ' desc, product_code asc', limit=_CHART_LIMIT, offset=offset,
+            )
+            rows = [
+                {'product_code': code, 'product_name': name or code,
+                 'value': quantity, 'movement_date': date}
+                for code, name, quantity, date in groups
+            ]
+        else:
+            if chart == 'low_stock':
+                max_stock = filters.get('max_stock', 2)
+                min_frequency = filters.get('min_frequency', 10)
+                if (type(max_stock) is not int or not 0 <= max_stock <= 1000000
+                        or type(min_frequency) is not int or not 1 <= min_frequency <= 1000000):
+                    raise ValidationError(_('Límites de stock o frecuencia inválidos.'))
+                domain = domain + [('stock_qty', '<=', max_stock), ('frequency', '>=', min_frequency)]
+                order = 'frequency desc, stock_qty asc, product_code asc, warehouse_code asc'
+            else:
+                domain = domain + [('stock_qty', '>', 0), ('frequency', '=', 0)]
+                order = 'stock_qty desc, product_code asc, warehouse_code asc'
+            total = stock.search_count(domain)
+            rows = stock.search_read(
+                domain, ['product_code', 'product_name', 'warehouse_code', 'warehouse_name',
+                         'stock_qty', 'frequency', 'movement_date'],
+                limit=_CHART_LIMIT, offset=offset, order=order,
+            )
+            for row in rows:
+                row['value'] = row['frequency'] if chart == 'low_stock' else row['stock_qty']
+        return {'rows': rows, 'total': total, 'has_more': offset + len(rows) < total}
+
+    @api.model
+    def get_analysis(self, filters=None, offset=0, chart=None):
         filters = filters if isinstance(filters, dict) else {}
         try:
             offset = int(offset)
@@ -239,6 +282,10 @@ class AnalyticsStockReport(models.AbstractModel):
             domain += ['|', '|', ('product_code', 'ilike', term),
                        ('product_name', 'ilike', term), ('supplier', 'ilike', term)]
         stock = self.env['analytics.sales.stock.move'].sudo().with_company(self.env.company)
+        if chart is not None:
+            if chart not in _PRODUCT_CHARTS:
+                raise ValidationError(_('Gráfico de stock inválido.'))
+            return self._product_chart(stock, domain, chart, filters, offset)
         total = stock.search_count(domain)
         fields_list = ['id', 'product_code', 'product_name', 'warehouse_code', 'warehouse_name',
                        'line_name', 'brand', 'supplier', 'movement_date',
@@ -271,7 +318,7 @@ class AnalyticsStockReport(models.AbstractModel):
         dated_days = (dated_group[0].get('days') or 0) if dated_group else 0
         missing_dates = stock.search_count(list(domain) + [('movement_date', '=', False)])
         # read_group de categorías con límite suficiente para rangos habituales.
-        brands = stock.read_group(domain, ['frequency:sum', 'income_qty:sum'],
+        brands = stock.read_group(domain, ['frequency:sum', 'income_qty:sum', 'stock_qty:sum'],
                                   ['brand'], lazy=False)
         brands.sort(key=lambda x: (-x.get('frequency', 0), x.get('brand') or ''))
         # La agregación count_distinct cuenta SKU únicos sin materializar todos los grupos.
@@ -296,13 +343,16 @@ class AnalyticsStockReport(models.AbstractModel):
         # Agrupar por código y nombre evita fusionar bodegas distintas con
         # el mismo nombre y mantiene visible el nombre comercial de la API.
         warehouse_groups = stock.read_group(
-            domain, ['frequency:sum'], ['warehouse_code', 'warehouse_name'],
+            domain, ['frequency:sum', 'stock_qty:sum', 'income_qty:sum', 'income_reported:bool_or'],
+            ['warehouse_code', 'warehouse_name'],
             lazy=False,
         )
         result['warehouses'] = [
             {'code': entry.get('warehouse_code') or '',
              'name': entry.get('warehouse_name') or entry.get('warehouse_code') or 'SIN BODEGA',
-             'frequency': entry.get('frequency', 0)}
+             'frequency': entry.get('frequency', 0),
+             'stock': entry.get('stock_qty', 0),
+             'income': entry.get('income_qty', 0) if entry.get('income_reported') else None}
             for entry in sorted(
                 warehouse_groups,
                 key=lambda entry: (-(entry.get('frequency') or 0),
@@ -311,6 +361,7 @@ class AnalyticsStockReport(models.AbstractModel):
             )
         ]
         result['brands'] = [{'name': item['brand'] or 'SIN MARCA',
+                             'stock': item.get('stock_qty', 0),
                              'frequency': item.get('frequency', 0),
                              'income': item.get('income_qty', 0)} for item in brands]
         # Los 10 últimos movimientos más antiguos se buscan entre todos los
@@ -328,6 +379,9 @@ class AnalyticsStockReport(models.AbstractModel):
         # Fecha. Siguen visibles en el ranking, pero no en los movimientos
         # fechados ni como productos de antigüedad 0-30 días.
         result['missing_dates'] = missing_dates
+        result['charts'] = {
+            key: self._product_chart(stock, domain, key, filters) for key in _PRODUCT_CHARTS
+        }
         result['options'] = self._filter_options(stock, scope_domain)
         return result
 

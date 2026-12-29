@@ -147,3 +147,14 @@ La prueba funcional debe realizarse en una instancia real de Odoo 18.
 - Cada bodega presenta la suma de `Frecuencia` de todos los productos filtrados, ordenada de mayor a menor.
 - La agrupación usa código y nombre de bodega y respeta el alcance del gerente, compañía y filtros; no se limita a los primeros 50 ítems.
 - Mantiene sin cambios ranking, otras visualizaciones, API getstockmov y exportación CSV.
+
+## 18.0.1.0.17 — Siete gráficos de Análisis de stock
+
+- **Ranking de marcas con mayor stock** y **Top 10 bodegas con mayor stock** muestran unidades y porcentaje del stock de la selección. Las barras se escalan respecto al mayor valor de cada ranking.
+- **Comparativo de stock y movimientos por bodega** permite ordenar por stock, frecuencia o unidades ingresadas. Cada columna tiene su propia escala. Si una bodega carece de ingresos informados, aparece «Sin dato».
+- **Ranking de productos por ingresos de unidades** y **Productos con mayor stock** agrupan por código de producto en todas las bodegas seleccionadas. El ranking de ingresos considera solo los valores informados. Ambos muestran la última fecha conocida de los registros incluidos.
+- **Productos con stock bajo y movimientos frecuentes** se calcula por producto y bodega. Empieza con stock de hasta 2 unidades y frecuencia desde 10. Los dos límites se ajustan en el gráfico para la consulta actual. Limpiar filtros restaura los valores iniciales.
+- **Productos con stock y sin movimientos** muestra las combinaciones de producto y bodega con stock positivo y frecuencia cero, ordenadas por unidades. El mismo código puede tener movimientos en otra tienda.
+- Los cuatro gráficos de productos cargan bloques de 50 al desplazarse. Todas las páginas vuelven a comprobar compañía, perfil, locales y filtros.
+
+Para actualizar desde la versión anterior, sustituye la carpeta del complemento, reinicia Odoo y actualiza **Analytics Sales - Gerente de Ventas** en Aplicaciones. Recarga el navegador. Los gráficos utilizan los datos de stock ya sincronizados.

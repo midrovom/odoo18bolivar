@@ -74,6 +74,7 @@ class TestStockAnalysis(TransactionCase):
         self.assertEqual(manager['total'], 60)
         self.assertEqual(manager['warehouses'], [{
             'name': 'PRUEBA STOCK LOCAL A', 'code': 'PRU', 'frequency': 60,
+            'stock': 60, 'income': 60,
         }])
         filtered = report.get_analysis({'warehouse': 'PRUEBA STOCK LOCAL A'})
         self.assertEqual(len(filtered['warehouses']), 1)
@@ -189,4 +190,79 @@ class TestStockAnalysis(TransactionCase):
         with self.assertRaises(AccessError):
             self.env['analytics.sales.stock.report'].with_user(supervisor).get_analysis({})
         with self.assertRaises(AccessError):
+            self.env['analytics.sales.stock.report'].with_user(supervisor).get_analysis({}, 0, 'low_stock')
+        with self.assertRaises(AccessError):
             self.env['analytics.sales.sync'].with_user(supervisor).action_sync_stock_now()
+
+    def test_product_charts_by_code_and_alerts_by_warehouse(self):
+        a = dict(self._row(self.local_a.name, 'SKU-A', 10, '7.25'),
+                 Bodega='AAA', Stock='2', Fecha='2026-12-18')
+        b = dict(self._row(self.local_b.name, 'SKU-A', 0, None),
+                 Bodega='BBB', Stock='25', Fecha=None, Dias=0)
+        c = dict(self._row(self.local_a.name, 'SKU-B', 9, '7.50'),
+                 Bodega='AAA', Stock='3', Marca='OTRA')
+        d = dict(self._row(self.local_b.name, 'SKU-B', 15, '1.00'),
+                 Bodega='CCC', Stock='2', Marca='OTRA')
+        self.stock._replace_stock_snapshot([a, b, c, d], self.company)
+        report = self.env['analytics.sales.stock.report']
+        result = report.get_analysis()
+        self.assertEqual({r['name']: r['stock'] for r in result['brands']},
+                         {'MARCA TEST': 27, 'OTRA': 5})
+        warehouses = {r['code']: r for r in result['warehouses']}
+        self.assertEqual(len(warehouses), 3)
+        self.assertEqual(warehouses['AAA']['stock'], 5)
+        self.assertEqual(warehouses['AAA']['income'], 14.75)
+        self.assertEqual(warehouses['AAA']['frequency'], 19)
+        self.assertIsNone(warehouses['BBB']['income'])
+        charts = result['charts']
+        self.assertEqual([(r['product_code'], r['value']) for r in charts['product_stock']['rows']],
+                         [('SKU-A', 27), ('SKU-B', 5)])
+        self.assertEqual([(r['product_code'], r['value']) for r in charts['product_income']['rows']],
+                         [('SKU-B', 8.5), ('SKU-A', 7.25)])
+        self.assertEqual(str(charts['product_stock']['rows'][0]['movement_date']), '2026-12-18')
+        self.assertEqual([r['warehouse_code'] for r in charts['low_stock']['rows']], ['CCC', 'AAA'])
+        self.assertEqual([r['warehouse_code'] for r in charts['no_movement']['rows']], ['BBB'])
+        limited = report.with_user(self.manager)
+        own = limited.get_analysis()
+        self.assertEqual(own['charts']['no_movement']['total'], 0)
+        self.assertEqual(own['charts']['product_stock']['rows'][0]['value'], 3)
+        self.assertEqual(own['charts']['product_income']['rows'][0]['value'], 7.5)
+        self.assertEqual([r['code'] for r in own['warehouses']], ['AAA'])
+        for key, page in own['charts'].items():
+            self.assertEqual(limited.get_analysis({}, 0, key), page)
+            self.assertEqual(limited.get_analysis({'warehouse': self.local_b.name}, 0, key)['total'], 0)
+        filtered = report.get_analysis({'brand': 'OTRA', 'warehouse': self.local_a.name})
+        self.assertEqual(filtered['charts']['product_stock']['total'], 1)
+        self.assertEqual(filtered['charts']['product_income']['rows'][0]['value'], 7.5)
+        self.assertEqual(filtered['charts']['low_stock']['total'], 0)
+        self.assertEqual(limited.get_analysis({'max_stock': 3, 'min_frequency': 9}, 0, 'low_stock')['total'], 2)
+        with self.assertRaises(ValidationError):
+            limited.get_analysis({'min_frequency': 0}, 0, 'low_stock')
+        with self.assertRaises(ValidationError):
+            limited.get_analysis({}, 0, 'unknown')
+
+    def test_charts_all_pages_and_missing_income(self):
+        rows = [self._row(self.local_a.name, 'P%03d' % i, 10, '1') for i in range(55)]
+        rows.append(dict(self._row(self.local_a.name, 'Z-EMPTY', 0, None),
+                         Stock='9999', Fecha=None, Dias=0))
+        rows.append(dict(self._row(self.local_a.name, 'Z-ZERO', 0, '0'), Stock='0', Fecha=None, Dias=0))
+        self.stock._replace_stock_snapshot(rows, self.company)
+        report = self.env['analytics.sales.stock.report']
+        result = report.get_analysis()
+        self.assertEqual(len(result['rows']), 50)
+        self.assertEqual(result['charts']['product_stock']['rows'][0]['product_code'], 'Z-EMPTY')
+        self.assertEqual(result['charts']['no_movement']['total'], 1)
+        self.assertEqual(result['charts']['no_movement']['rows'][0]['value'], 9999)
+        for key, total in [('low_stock', 55), ('product_income', 56), ('product_stock', 57)]:
+            first = result['charts'][key]
+            self.assertTrue(first['has_more'])
+            self.assertEqual(first['total'], total)
+            last = report.get_analysis({}, 50, key)
+            self.assertFalse(last['has_more'])
+            codes = [r['product_code'] for r in first['rows'] + last['rows']]
+            self.assertEqual(len(codes), total)
+            self.assertEqual(len(set(codes)), total)
+            if key == 'product_income':
+                self.assertNotIn('Z-EMPTY', codes)
+                self.assertIn('Z-ZERO', codes)
+        self.assertNotIn('charts', report.get_analysis({}, 50))
