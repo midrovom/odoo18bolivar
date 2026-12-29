@@ -8,7 +8,12 @@
         <img t-if="state.logo_url" t-att-src="state.logo_url" alt="Logo de la compañía"/>
         <div><strong t-esc="state.company || 'Analytics Sales'"/><small>INTELIGENCIA COMERCIAL</small></div>
       </div>
-      <span class="as-stock-role" t-esc="profileName"/>
+      <div class="as-stock-head-actions">
+        <button type="button" class="as-stock-export-button" t-on-click="onExport" t-att-disabled="state.exporting || state.busy || !state.total">
+          <t t-esc="state.exporting ? 'Exportando…' : '↓ Exportar CSV'"/>
+        </button>
+        <span class="as-stock-role" t-esc="profileName"/>
+      </div>
     </header>
     <nav class="as-stock-nav" aria-label="Secciones de Analytics Sales">
       <button type="button" t-on-click="goSales">Análisis de ventas</button>
@@ -24,9 +29,6 @@
       <div class="as-stock-actions">
         <button type="button" t-on-click="onUpdate" t-att-disabled="state.syncing || state.busy">
           <t t-esc="state.syncing ? 'Actualizando…' : 'Actualizar información'"/>
-        </button>
-        <button type="button" t-on-click="onExport" t-att-disabled="state.exporting || state.busy || !state.total" class="as-stock-primary">
-          <t t-esc="state.exporting ? 'Exportando…' : 'Exportar CSV'"/>
         </button>
       </div>
     </section>
@@ -108,7 +110,6 @@
         </div>
       </section>
       <section class="as-stock-section">
-        <div class="as-stock-section-head"><div><h2>Indicadores generales de stock</h2><p>Totales de todos los registros filtrados, no solo de las primeras 50 filas.</p></div></div>
         <div class="as-stock-kpis">
           <article class="as-stock-kpi"><small>Productos únicos</small><strong t-esc="num(state.metrics.products)"/><span>SKU distintos</span></article>
           <article class="as-stock-kpi"><small>Stock total</small><strong t-esc="num(state.metrics.stock)"/><span>Unidades existentes</span></article>
@@ -116,7 +117,6 @@
         </div>
       </section>
       <section class="as-stock-section">
-        <div class="as-stock-section-head"><div><h2>Gráficos y distribución</h2><p>Lectura visual de Frecuencia, Ingresos, Marca y Días.</p></div></div>
         <div class="as-stock-charts">
           <article class="as-stock-panel">
             <header><h3>Productos con más movimientos</h3><small>Los 10 primeros por Frecuencia</small></header>

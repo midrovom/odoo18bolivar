@@ -114,3 +114,10 @@ La prueba funcional debe realizarse en una instancia real de Odoo 18.
 
 - Se eliminan únicamente las tres tarjetas de resumen «Movimientos (Frecuencia)», «Antigüedad promedio» (incluido «Solo con último movimiento registrado») e «Ítems con 90+ días».
 - Se mantienen las tarjetas «Productos únicos», «Stock total» e «Ingresos», todos los gráficos de frecuencia y antigüedad, ranking, filtros, exportación, APIs y permisos.
+
+
+## 18.0.1.0.13 — Exportar CSV y títulos del análisis de stock
+
+- Sitúa **↓ Exportar CSV** en la cabecera superior, igual que en Análisis de ventas, con el mismo estilo de botón violeta. Se conserva el exportador de stock, sus columnas, filtros y la descarga de todos los registros.
+- Retira por completo los encabezados **Indicadores generales de stock** y **Gráficos y distribución**, junto con sus textos descriptivos. Las tarjetas y los gráficos permanecen intactos.
+- No modifica backend, getstockmov, seguridad, permisos ni el módulo principal analytics_sales.

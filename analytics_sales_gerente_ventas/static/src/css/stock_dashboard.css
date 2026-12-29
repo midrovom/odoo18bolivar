@@ -32,3 +32,9 @@
 .as-stock h3 {
   color: #ffffff !important;
 }
+
+/* Exportar CSV con la misma ubicación y estilo del encabezado del Análisis de ventas. */
+.as-stock-head-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}
+.as-stock .as-stock-export-button{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;border:1px solid #c7b8ff;border-radius:11px;background:#c7b8ff;color:#171627;padding:10px 14px;font-weight:650;transition:background .16s,color .16s}
+.as-stock .as-stock-export-button:hover:not(:disabled){background:#e0d9ff;border-color:#e0d9ff;color:#171627}
+@media(max-width:540px){.as-stock-top{flex-wrap:wrap}.as-stock-head-actions{justify-content:flex-start}}
