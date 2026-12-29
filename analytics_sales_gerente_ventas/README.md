@@ -130,3 +130,20 @@ La prueba funcional debe realizarse en una instancia real de Odoo 18.
 - Los productos sin Fecha siguen en el ranking general, pero se excluyen de este gráfico porque no puede determinarse su antigüedad.
 - La tarjeta superior muestra la fecha del movimiento más antiguo de la selección, y las barras más largas corresponden a los movimientos más antiguos.
 - Sin cambios en `getstockmov`, sincronización, exportación, otros gráficos ni reglas de acceso.
+
+
+## 18.0.1.0.15 — Fechas reales en la antigüedad del ranking
+
+- En el ranking de productos por movimiento, la columna **Antigüedad (fecha)** muestra la fecha real del último movimiento (`Fecha`) en formato DD/MM/AAAA, no etiquetas como `0–60 días`, `61–89 días` o `90+ días`.
+- Se suprime la columna duplicada **Último movimiento** porque esa fecha se presenta ahora en **Antigüedad (fecha)**. Se conserva la columna **Días** que llega de la API.
+- Se elimina por completo el cuadro **Último movimiento por producto** (10 registros más antiguos).
+- Se mantiene el orden por Frecuencia, la paginación de 50 productos, los demás gráficos, filtros, CSV, permisos y sincronización getstockmov.
+- Los productos con Fecha nula muestran «Sin movimiento registrado», sin asignar una fecha artificial.
+
+
+## 18.0.1.0.16 — Movimientos por bodega
+
+- Sustituye únicamente el gráfico «Antigüedad del inventario» por «Movimientos por bodega».
+- Cada bodega presenta la suma de `Frecuencia` de todos los productos filtrados, ordenada de mayor a menor.
+- La agrupación usa código y nombre de bodega y respeta el alcance del gerente, compañía y filtros; no se limita a los primeros 50 ítems.
+- Mantiene sin cambios ranking, otras visualizaciones, API getstockmov y exportación CSV.

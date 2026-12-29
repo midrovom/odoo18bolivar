@@ -291,6 +291,25 @@ class AnalyticsStockReport(models.AbstractModel):
             'days': round(dated_days), 'old': aging[3]['value'],
         }
         result['aging'] = aging
+        # Frecuencia total de movimientos por bodega, calculada sobre TODOS
+        # los ítems filtrados y autorizados; no solo los 50 de la tabla.
+        # Agrupar por código y nombre evita fusionar bodegas distintas con
+        # el mismo nombre y mantiene visible el nombre comercial de la API.
+        warehouse_groups = stock.read_group(
+            domain, ['frequency:sum'], ['warehouse_code', 'warehouse_name'],
+            lazy=False,
+        )
+        result['warehouses'] = [
+            {'code': entry.get('warehouse_code') or '',
+             'name': entry.get('warehouse_name') or entry.get('warehouse_code') or 'SIN BODEGA',
+             'frequency': entry.get('frequency', 0)}
+            for entry in sorted(
+                warehouse_groups,
+                key=lambda entry: (-(entry.get('frequency') or 0),
+                                   entry.get('warehouse_name') or '',
+                                   entry.get('warehouse_code') or ''),
+            )
+        ]
         result['brands'] = [{'name': item['brand'] or 'SIN MARCA',
                              'frequency': item.get('frequency', 0),
                              'income': item.get('income_qty', 0)} for item in brands]

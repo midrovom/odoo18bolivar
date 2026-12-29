@@ -54,6 +54,31 @@ class TestStockAnalysis(TransactionCase):
         self.assertEqual(stats['removed'], 1)
         self.assertEqual(stats['updated'], 1)
 
+    def test_movimientos_por_bodega_suma_todo_y_respeta_locales(self):
+        rows = []
+        for index in range(60):
+            rows.append(self._row('PRUEBA STOCK LOCAL A', 'SKU-A-%03d' % index,
+                                  1, '1.00'))
+        rows.append(self._row('PRUEBA STOCK LOCAL B', 'SKU-B', 99, '1.00'))
+        self.stock._replace_stock_snapshot(rows, self.company)
+        report = self.env['analytics.sales.stock.report']
+        admin = report.get_analysis({})
+        self.assertEqual(admin['total'], 61)
+        self.assertEqual(len(admin['rows']), 50)
+        self.assertEqual(len(admin['warehouses']), 2)
+        self.assertEqual(admin['warehouses'][0]['name'], 'PRUEBA STOCK LOCAL B')
+        self.assertEqual(admin['warehouses'][0]['frequency'], 99)
+        self.assertEqual(admin['warehouses'][1]['name'], 'PRUEBA STOCK LOCAL A')
+        self.assertEqual(admin['warehouses'][1]['frequency'], 60)
+        manager = report.with_user(self.manager).get_analysis({})
+        self.assertEqual(manager['total'], 60)
+        self.assertEqual(manager['warehouses'], [{
+            'name': 'PRUEBA STOCK LOCAL A', 'code': 'PRU', 'frequency': 60,
+        }])
+        filtered = report.get_analysis({'warehouse': 'PRUEBA STOCK LOCAL A'})
+        self.assertEqual(len(filtered['warehouses']), 1)
+        self.assertEqual(filtered['warehouses'][0]['frequency'], 60)
+
     def test_stock_missing_income_does_not_invent_zero(self):
         base = self._row('PRUEBA STOCK LOCAL A', 'SKU-INCOME-EMPTY', 2, '')
         zero = self._row('PRUEBA STOCK LOCAL A', 'SKU-INCOME-ZERO', 3, '0.00')

@@ -81,7 +81,7 @@
           <div class="as-stock-table-scroll" t-on-scroll="onTableScroll">
             <table class="as-stock-table">
               <thead><tr>
-                <th>#</th><th>Producto</th><th>Bodega</th><th>Línea</th><th>Marca</th><th>Proveedor</th><th>Último movimiento</th><th>Días</th><th>Stock</th><th>Ingresos</th><th>Frecuencia</th><th>Antigüedad</th>
+                <th>#</th><th>Producto</th><th>Bodega</th><th>Línea</th><th>Marca</th><th>Proveedor</th><th>Días</th><th>Stock</th><th>Ingresos</th><th>Frecuencia</th><th>Antigüedad (fecha)</th>
               </tr></thead>
               <tbody>
                 <t t-foreach="state.rows" t-as="item" t-key="item.id">
@@ -92,16 +92,15 @@
                     <td t-esc="item.line_name"/>
                     <td><strong t-esc="item.brand"/></td>
                     <td t-esc="item.supplier"/>
-                    <td t-esc="prettyDate(item.movement_date)"/>
                     <td t-esc="item.movement_date ? num(item.days) : '—'"/>
                     <td class="as-stock-number as-stock-aqua" t-esc="num(item.stock_qty)"/>
                     <td t-if="item.income_reported" class="as-stock-number as-stock-green" t-esc="num(item.income_qty)"/>
                     <td t-else="" class="as-stock-number" title="La API no informó ingresos para este producto">Sin dato</td>
                     <td><strong class="as-stock-violet" t-esc="num(item.frequency)"/></td>
-                    <td><span t-att-class="'as-stock-status ' + statusClass(item.days, item.movement_date)" t-esc="badge(item.days, item.movement_date)"/></td>
+                    <td class="as-stock-date" t-esc="prettyDate(item.movement_date)"/>
                   </tr>
                 </t>
-                <tr t-if="!state.rows.length"><td colspan="12" class="as-stock-empty">No hay datos para los filtros seleccionados.</td></tr>
+                <tr t-if="!state.rows.length"><td colspan="11" class="as-stock-empty">No hay datos para los filtros seleccionados.</td></tr>
               </tbody>
             </table>
             <div t-if="state.loadingMore" class="as-stock-empty">Cargando más ítems…</div>
@@ -131,24 +130,6 @@
               <div t-if="!topRows.length" class="as-stock-empty">Sin datos.</div>
             </div>
           </article>
-          <article class="as-stock-panel as-stock-recent-panel">
-            <header><h3>Último movimiento por producto</h3><small>10 productos con la fecha de último movimiento más antigua · Del más antiguo al menos antiguo</small></header>
-            <div class="as-stock-recent-summary" t-if="state.last_movement_date">
-              <span>MOVIMIENTO MÁS ANTIGUO</span><strong t-esc="prettyDate(state.last_movement_date)"/>
-            </div>
-            <div class="as-stock-recent-list">
-              <t t-foreach="latestMovements" t-as="item" t-key="item.id">
-                <div class="as-stock-recent-row">
-                  <div class="as-stock-recent-product" t-att-title="item.product_name">
-                    <strong t-esc="item.product_name"/><small><t t-esc="item.product_code"/> · <t t-esc="item.warehouse_name"/></small>
-                  </div>
-                  <div class="as-stock-recent-track"><div t-att-style="'width:' + movementTimelineWidth(item.movement_date)"/></div>
-                  <time t-att-datetime="item.movement_date" t-esc="prettyDate(item.movement_date)"/>
-                </div>
-              </t>
-              <div t-if="!latestMovements.length" class="as-stock-empty">No hay movimientos con una Fecha válida para mostrar.</div>
-            </div>
-          </article>
           <article class="as-stock-panel">
             <header><h3>Distribución por marca</h3><small>Frecuencia acumulada</small></header>
             <div class="as-stock-donut-wrap">
@@ -161,11 +142,18 @@
             </div>
           </article>
           <article class="as-stock-panel">
-            <header><h3>Antigüedad del inventario</h3><small>Ítems con movimiento por días; sin movimiento se muestra por separado</small></header>
-            <div class="as-stock-aging">
-              <t t-foreach="state.aging" t-as="item" t-key="item.name">
-                <div class="as-stock-aging-row"><span t-esc="item.name"/><div class="as-stock-track"><div t-att-style="'width:' + percent(item.value, ageMaximum) + ';background:' + ageColor(item_index)"/></div><strong t-esc="num(item.value)"/></div>
+            <header><h3>Movimientos por bodega</h3><small>Frecuencia acumulada por bodega</small></header>
+            <div class="as-stock-bars">
+              <t t-foreach="state.warehouses" t-as="item" t-key="item.code + ':' + item.name">
+                <div class="as-stock-bar-row">
+                  <div class="as-stock-bar-label" t-att-title="item.name">
+                    <strong t-esc="item.name"/><small t-esc="item.code"/>
+                  </div>
+                  <div class="as-stock-track"><div class="as-stock-fill" t-att-style="'width:' + percent(item.frequency, topWarehouseFrequency)"/></div>
+                  <strong t-esc="num(item.frequency)"/>
+                </div>
               </t>
+              <div t-if="!state.warehouses.length" class="as-stock-empty">Sin movimientos por bodega.</div>
             </div>
           </article>
           <article class="as-stock-panel">
