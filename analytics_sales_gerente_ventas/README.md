@@ -109,3 +109,8 @@ La prueba funcional debe realizarse en una instancia real de Odoo 18.
 - Corrige a blanco los títulos principales y los encabezados de gráficos para evitar que los estilos globales de Odoo los hagan ilegibles sobre fondo oscuro.
 - Cambia el aviso «Parcial: faltan datos de la API» por el texto discreto «Unidades informadas». No convierte valores nulos a cero: los totales de ingresos siguen sumando únicamente cantidades recibidas y los productos se mantienen en stock/ranking.
 - Sin cambios en sincronización, seguridad, permisos, gráficas, filtrado, paginación o el módulo principal.
+
+## 18.0.1.0.12 — Indicadores de Análisis de stock
+
+- Se eliminan únicamente las tres tarjetas de resumen «Movimientos (Frecuencia)», «Antigüedad promedio» (incluido «Solo con último movimiento registrado») e «Ítems con 90+ días».
+- Se mantienen las tarjetas «Productos únicos», «Stock total» e «Ingresos», todos los gráficos de frecuencia y antigüedad, ranking, filtros, exportación, APIs y permisos.

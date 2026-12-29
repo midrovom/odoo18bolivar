@@ -112,10 +112,7 @@
         <div class="as-stock-kpis">
           <article class="as-stock-kpi"><small>Productos únicos</small><strong t-esc="num(state.metrics.products)"/><span>SKU distintos</span></article>
           <article class="as-stock-kpi"><small>Stock total</small><strong t-esc="num(state.metrics.stock)"/><span>Unidades existentes</span></article>
-          <article class="as-stock-kpi"><small>Movimientos (Frecuencia)</small><strong t-esc="num(state.metrics.frequency)"/><span>Suma de frecuencias</span></article>
           <article class="as-stock-kpi"><small>Ingresos</small><strong t-esc="num(state.metrics.income)"/><span>Unidades informadas</span></article>
-          <article class="as-stock-kpi"><small>Antigüedad promedio</small><strong><t t-esc="num(state.metrics.days)"/> días</strong><span>Solo con último movimiento registrado</span></article>
-          <article class="as-stock-kpi"><small>Ítems con 90+ días</small><strong t-esc="num(state.metrics.old)"/><span>Stock de mayor antigüedad</span></article>
         </div>
       </section>
       <section class="as-stock-section">
