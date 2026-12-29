@@ -158,3 +158,9 @@ La prueba funcional debe realizarse en una instancia real de Odoo 18.
 - Los cuatro gráficos de productos cargan bloques de 50 al desplazarse. Todas las páginas vuelven a comprobar compañía, perfil, locales y filtros.
 
 Para actualizar desde la versión anterior, sustituye la carpeta del complemento, reinicia Odoo y actualiza **Analytics Sales - Gerente de Ventas** en Aplicaciones. Recarga el navegador. Los gráficos utilizan los datos de stock ya sincronizados.
+
+## 18.0.1.0.19 — Seis gráficos para gerencia
+
+El ranking de productos por movimiento sigue al inicio. Debajo aparecen el comparativo por bodega, los tres indicadores y el comparativo por marca. Los comparativos permiten ordenar de forma independiente por stock, frecuencia o unidades ingresadas. El porcentaje bajo cada cantidad de stock corresponde a su participación en el total filtrado autorizado.
+
+Los cuatro gráficos restantes muestran ingresos por producto, productos con mayor stock, stock bajo con movimientos frecuentes y stock positivo sin movimientos. Se mantienen los filtros, la carga por bloques, los límites ajustables de la alerta y la exportación CSV.

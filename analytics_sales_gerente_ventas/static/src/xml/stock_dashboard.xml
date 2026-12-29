@@ -108,128 +108,58 @@
           </div>
         </div>
       </section>
-      <section class="as-stock-section">
-        <div class="as-stock-kpis">
-          <article class="as-stock-kpi"><small>Productos únicos</small><strong t-esc="num(state.metrics.products)"/><span>SKU distintos</span></article>
-          <article class="as-stock-kpi"><small>Stock total</small><strong t-esc="num(state.metrics.stock)"/><span>Unidades existentes</span></article>
-          <article class="as-stock-kpi"><small>Ingresos</small><strong t-esc="num(state.metrics.income)"/><span>Unidades informadas</span></article>
-        </div>
-      </section>
-      <section class="as-stock-section">
-        <div class="as-stock-charts">
-          <article class="as-stock-panel">
-            <header><h3>Productos con más movimientos</h3><small>Los 10 primeros por Frecuencia</small></header>
-            <div class="as-stock-bars">
-              <t t-foreach="topRows" t-as="item" t-key="item.id">
-                <div class="as-stock-bar-row">
-                  <div class="as-stock-bar-label" t-att-title="item.product_name"><strong t-esc="item.product_name"/><small><t t-esc="item.product_code"/> · Último mov.: <t t-esc="prettyDate(item.movement_date)"/></small></div>
-                  <div class="as-stock-track"><div class="as-stock-fill" t-att-style="'width:' + percent(item.frequency, topFrequency)"/></div>
-                  <strong t-esc="num(item.frequency)"/>
-                </div>
-              </t>
-              <div t-if="!topRows.length" class="as-stock-empty">Sin datos.</div>
-            </div>
-          </article>
-          <article class="as-stock-panel">
-            <header><h3>Distribución por marca</h3><small>Frecuencia acumulada</small></header>
-            <div class="as-stock-donut-wrap">
-              <div class="as-stock-donut" t-att-style="donutStyle"><div class="as-stock-donut-center"><strong t-esc="num(state.metrics.frequency)"/><small>Movimientos</small></div></div>
-              <div class="as-stock-legend">
-                <t t-foreach="donutBrands" t-as="item" t-key="item.name">
-                  <div><i t-att-style="'background:' + brandColor(item_index)"/><span t-esc="item.name"/><strong t-esc="num(item.frequency)"/></div>
-                </t>
-              </div>
-            </div>
-          </article>
-          <article class="as-stock-panel">
-            <header><h3>Movimientos por bodega</h3><small>Frecuencia acumulada por bodega</small></header>
-            <div class="as-stock-bars">
-              <t t-foreach="state.warehouses" t-as="item" t-key="item.code + ':' + item.name">
-                <div class="as-stock-bar-row">
-                  <div class="as-stock-bar-label" t-att-title="item.name">
-                    <strong t-esc="item.name"/><small t-esc="item.code"/>
-                  </div>
-                  <div class="as-stock-track"><div class="as-stock-fill" t-att-style="'width:' + percent(item.frequency, topWarehouseFrequency)"/></div>
-                  <strong t-esc="num(item.frequency)"/>
-                </div>
-              </t>
-              <div t-if="!state.warehouses.length" class="as-stock-empty">Sin movimientos por bodega.</div>
-            </div>
-          </article>
-          <article class="as-stock-panel">
-            <header><h3>Ingresos por marca</h3><small>Unidades de Ingresos informadas</small></header>
-            <div class="as-stock-bars">
-              <t t-foreach="incomeBrands" t-as="item" t-key="item.name">
-                <div class="as-stock-bar-row"><div class="as-stock-bar-label" t-att-title="item.name"><strong t-esc="item.name"/></div><div class="as-stock-track"><div class="as-stock-fill as-stock-fill-green" t-att-style="'width:' + percent(item.income, incomeMaximum)"/></div><strong t-esc="num(item.income)"/></div>
-              </t>
-              <div t-if="!incomeBrands.length" class="as-stock-empty">Sin datos.</div>
-            </div>
-          </article>
-          <t t-foreach="stockRankings" t-as="ranking" t-key="ranking.key + ':' + state.chartRevision">
-            <article class="as-stock-panel as-stock-rank-panel" t-att-data-kind="ranking.key">
-              <header>
-                <h3 t-esc="ranking.title"/>
-                <small>Unidades y participación en el stock filtrado</small>
-              </header>
-              <div class="as-stock-ranks" role="list" tabindex="0" t-att-aria-label="ranking.title">
-                <t t-foreach="ranking.rows" t-as="row" t-key="row_index">
-                  <div class="as-stock-rank-line" role="listitem">
-                    <span class="as-stock-place" t-esc="row_index + 1"/>
-                    <div class="as-stock-rank-body">
-                      <div class="as-stock-rank-main">
-                        <strong class="as-stock-rank-label" t-att-title="row.name">
-                          <t t-esc="row.name"/><small t-if="row.code"> · <t t-esc="row.code"/></small>
-                        </strong>
-                        <strong class="as-stock-rank-qty"><t t-esc="num(row.stock)"/> <small>uds.</small></strong>
-                      </div>
-                      <div class="as-stock-rank-bottom">
-                        <div class="as-stock-meter"><i t-att-style="'width:' + percent(row.stock, ranking.rows[0].stock)"/></div>
-                        <small t-esc="stockShare(row.stock)"/>
-                      </div>
-                    </div>
-                  </div>
-                </t>
-                <div t-if="!ranking.rows.length" class="as-stock-empty">Sin datos para estos filtros.</div>
-              </div>
-            </article>
-          </t>
-          <article class="as-stock-panel as-stock-wide" t-key="state.chartRevision">
+      <t t-foreach="comparisons" t-as="comparison" t-key="comparison.key + ':' + state.chartRevision">
+        <section class="as-stock-section">
+          <article class="as-stock-panel as-stock-wide" t-att-data-kind="comparison.key">
             <header>
-              <h3>Comparativo de stock y movimientos por bodega</h3>
+              <h3 t-esc="comparison.title"/>
               <small>Selecciona una columna para ordenar. Cada barra se compara con el máximo de su columna.</small>
             </header>
-            <t t-set="columns" t-value="warehouseColumns"/>
-            <div class="as-stock-comparison" tabindex="0" role="region" aria-label="Comparación de bodegas">
+            <div class="as-stock-comparison" tabindex="0" role="region" t-att-aria-label="comparison.title">
               <div class="as-stock-compare-row as-stock-compare-head">
-                <strong>Bodega</strong>
-                <t t-foreach="columns" t-as="col" t-key="col.key">
-                  <button type="button" t-att-data-column="col.key" t-on-click="orderWarehouses"
-                          t-att-aria-pressed="state.warehouseOrder === col.key ? 'true' : 'false'">
-                    <span><t t-esc="col.title"/> <t t-if="state.warehouseOrder === col.key">↓</t></span>
+                <strong t-esc="comparison.label"/>
+                <t t-foreach="comparison.columns" t-as="col" t-key="col.key">
+                  <button type="button" t-att-data-column="col.key" t-att-data-group="comparison.key" t-on-click="orderComparison"
+                          t-att-aria-pressed="comparison.order === col.key ? 'true' : 'false'">
+                    <span><t t-esc="col.title"/> <t t-if="comparison.order === col.key">↓</t></span>
                     <small t-esc="col.unit"/>
                   </button>
                 </t>
               </div>
-              <t t-foreach="comparedWarehouses" t-as="row" t-key="row.code + ':' + row.name">
+              <t t-foreach="comparison.rows" t-as="row" t-key="row.code ? row.code + ':' + row.name : row.name">
                 <div class="as-stock-compare-row">
                   <div class="as-stock-site">
-                    <strong t-esc="row.name"/><small t-esc="row.code"/>
+                    <strong t-esc="row.name"/><small t-if="row.code" t-esc="row.code"/>
                   </div>
-                  <t t-foreach="columns" t-as="col" t-key="col.key">
+                  <t t-foreach="comparison.columns" t-as="col" t-key="col.key">
                     <div class="as-stock-measure" t-att-data-column="col.key">
                       <small class="as-stock-measure-title" t-esc="col.title"/>
                       <t t-if="row[col.key] != null">
                         <div class="as-stock-meter"><i t-att-style="'width:' + percent(row[col.key], col.maximum)"/></div>
-                        <strong t-esc="num(row[col.key])"/>
+                        <strong>
+                          <t t-esc="num(row[col.key])"/>
+                          <small t-if="col.key === 'stock'" class="as-stock-share" title="Participación en el stock filtrado" t-esc="stockShare(row.stock)"/>
+                        </strong>
                       </t>
                       <t t-else=""><span/><small>Sin dato</small></t>
                     </div>
                   </t>
                 </div>
               </t>
-              <div t-if="!state.warehouses.length" class="as-stock-empty">Sin bodegas para estos filtros.</div>
+              <div t-if="!comparison.rows.length" class="as-stock-empty" t-esc="comparison.empty"/>
             </div>
           </article>
+        </section>
+        <section t-if="comparison.key === 'warehouses'" class="as-stock-section">
+          <div class="as-stock-kpis">
+            <article class="as-stock-kpi"><small>Productos únicos</small><strong t-esc="num(state.metrics.products)"/><span>SKU distintos</span></article>
+            <article class="as-stock-kpi"><small>Stock total</small><strong t-esc="num(state.metrics.stock)"/><span>Unidades existentes</span></article>
+            <article class="as-stock-kpi"><small>Ingresos</small><strong t-esc="num(state.metrics.income)"/><span>Unidades informadas</span></article>
+          </div>
+        </section>
+      </t>
+      <section class="as-stock-section">
+        <div class="as-stock-charts">
           <t t-foreach="productCharts" t-as="spec" t-key="spec.key + ':' + state.chartRevision">
             <t t-set="chart" t-value="state.charts[spec.key]"/>
             <article t-if="chart" class="as-stock-panel as-stock-rank-panel" t-att-data-kind="spec.key">

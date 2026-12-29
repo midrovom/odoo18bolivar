@@ -318,8 +318,8 @@ class AnalyticsStockReport(models.AbstractModel):
         dated_days = (dated_group[0].get('days') or 0) if dated_group else 0
         missing_dates = stock.search_count(list(domain) + [('movement_date', '=', False)])
         # read_group de categorías con límite suficiente para rangos habituales.
-        brands = stock.read_group(domain, ['frequency:sum', 'income_qty:sum', 'stock_qty:sum'],
-                                  ['brand'], lazy=False)
+        comparison_fields = ['frequency:sum', 'stock_qty:sum', 'income_qty:sum', 'income_reported:bool_or']
+        brands = stock.read_group(domain, comparison_fields, ['brand'], lazy=False)
         brands.sort(key=lambda x: (-x.get('frequency', 0), x.get('brand') or ''))
         # La agregación count_distinct cuenta SKU únicos sin materializar todos los grupos.
         aging = []
@@ -343,7 +343,7 @@ class AnalyticsStockReport(models.AbstractModel):
         # Agrupar por código y nombre evita fusionar bodegas distintas con
         # el mismo nombre y mantiene visible el nombre comercial de la API.
         warehouse_groups = stock.read_group(
-            domain, ['frequency:sum', 'stock_qty:sum', 'income_qty:sum', 'income_reported:bool_or'],
+            domain, comparison_fields,
             ['warehouse_code', 'warehouse_name'],
             lazy=False,
         )
@@ -363,7 +363,8 @@ class AnalyticsStockReport(models.AbstractModel):
         result['brands'] = [{'name': item['brand'] or 'SIN MARCA',
                              'stock': item.get('stock_qty', 0),
                              'frequency': item.get('frequency', 0),
-                             'income': item.get('income_qty', 0)} for item in brands]
+                             'income': item.get('income_qty', 0) if item.get('income_reported') else None}
+                            for item in brands]
         # Los 10 últimos movimientos más antiguos se buscan entre todos los
         # registros filtrados y autorizados, no entre el Top 50 por Frecuencia.
         # Los registros sin Fecha se excluyen: no tienen antigüedad verificable.

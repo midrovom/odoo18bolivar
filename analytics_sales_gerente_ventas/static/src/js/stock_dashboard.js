@@ -3,7 +3,6 @@ import { Component, onWillStart, useState } from '@odoo/owl';
 import { registry } from '@web/core/registry';
 import { useService } from '@web/core/utils/hooks';
 
-const COLORS = ['#bda3f7','#60d5cb','#ffbd82','#ff879c','#7fa9fa','#f5d48e','#af9fd5','#63bfc4'];
 const nf = new Intl.NumberFormat('es-EC', {maximumFractionDigits: 2});
 
 const DEFAULT_FILTERS = {search:'', warehouse:'', line:'', brand:'', supplier:'', max_stock:2, min_frequency:10};
@@ -13,8 +12,12 @@ const PRODUCT_CHARTS = [
     {key:'low_stock', title:'Productos con stock bajo y movimientos frecuentes'},
     {key:'no_movement', title:'Productos con stock y sin movimientos', detail:'Stock positivo y frecuencia cero en la bodega'},
 ];
-const WAREHOUSE_COLUMNS = [
-    {key:'stock', title:'Stock', unit:'unidades'},
+const COMPARISONS = [
+    {key:'warehouses', label:'Bodega', title:'Comparativo de stock y movimientos por bodega', empty:'Sin bodegas para estos filtros.'},
+    {key:'brands', label:'Marca', title:'Comparativo de stock y movimientos por marca', empty:'Sin marcas para estos filtros.'},
+];
+const COMPARISON_COLUMNS = [
+    {key:'stock', title:'Stock', unit:'unidades y %'},
     {key:'frequency', title:'Movimientos', unit:'frecuencia'},
     {key:'income', title:'Ingresos', unit:'unidades'},
 ];
@@ -39,7 +42,7 @@ class StockAnalysis extends Component {
             error:'', rows:[], total:0, has_more:false, options:{warehouse:[],line:[],brand:[],supplier:[]},
             metrics:{products:0,stock:0,frequency:0,income:0,missing_income:0,days:0,old:0}, brands:[], aging:[], warehouses:[],
             role:'', company:'', logo_url:'', updated_at:'', recent_movements:[], last_movement_date:'', missing_dates:0,
-            filters:{...DEFAULT_FILTERS}, charts:{}, warehouseOrder:'stock', chartRevision:0,
+            filters:{...DEFAULT_FILTERS}, charts:{}, comparisonOrder:{warehouses:'stock', brands:'stock'}, chartRevision:0,
         });
         this.productCharts = PRODUCT_CHARTS;
         this.requestNo = 0;
@@ -53,26 +56,21 @@ class StockAnalysis extends Component {
     get canSeeStock() { return ['administrador','gerente_ventas'].includes(this.state.role); }
     get isAdmin() { return this.state.role === 'administrador'; }
     get profileName() { return this.isAdmin ? 'ADMINISTRADOR' : 'GERENTE DE VENTAS'; }
-    get topRows() { return this.state.rows.slice(0, 10); }
-    get topFrequency() { return Math.max(1, ...this.topRows.map(row => row.frequency || 0)); }
-    get topWarehouseFrequency() { return Math.max(1, ...this.state.warehouses.map(x => Number(x.frequency) || 0)); }
-    get stockRankings() {
-        return [
-            {key:'brands', title:'Ranking de marcas con mayor stock', rows:rankedBy(this.state.brands, 'stock')},
-            {key:'warehouses', title:'Top 10 bodegas con mayor stock', rows:rankedBy(this.state.warehouses, 'stock').slice(0, 10)},
-        ];
+    get comparisons() {
+        return COMPARISONS.map(spec => {
+            const items = this.state[spec.key];
+            const order = this.state.comparisonOrder[spec.key];
+            const columns = COMPARISON_COLUMNS.map(column => ({
+                ...column,
+                maximum:items.reduce((max, row) => Math.max(max, row[column.key] || 0), 0),
+            }));
+            return {...spec, order, columns, rows:rankedBy(items, order)};
+        });
     }
-    get comparedWarehouses() {
-        return rankedBy(this.state.warehouses, this.state.warehouseOrder);
-    }
-    get warehouseColumns() {
-        return WAREHOUSE_COLUMNS.map(column => ({
-            ...column, maximum:this.state.warehouses.reduce((max, row) => Math.max(max, row[column.key] || 0), 0),
-        }));
-    }
-    orderWarehouses(ev) {
-        this.state.warehouseOrder = ev.currentTarget.dataset.column;
-        ev.currentTarget.closest('.as-stock-comparison').scrollTop = 0;
+    orderComparison(ev) {
+        const button = ev.currentTarget;
+        this.state.comparisonOrder[button.dataset.group] = button.dataset.column;
+        button.closest('.as-stock-comparison').scrollTop = 0;
     }
     stockShare(stock) {
         const total = this.state.metrics.stock;
@@ -80,28 +78,6 @@ class StockAnalysis extends Component {
         const share = 100 * stock / total;
         return share > 0 && share < 0.01 ? '<0,01 %' : this.num(share) + ' %';
     }
-    get incomeBrands() {
-        return [...this.state.brands].sort((a,b) => b.income - a.income).slice(0,10);
-    }
-    get incomeMaximum() { return Math.max(1, ...this.incomeBrands.map(b => b.income || 0)); }
-    get donutBrands() {
-        const base = this.state.brands.slice(0, 7);
-        const others = this.state.brands.slice(7).reduce((n, b) => n + (Number(b.frequency) || 0), 0);
-        return others ? [...base, {name:'OTRAS MARCAS', frequency:others}] : base;
-    }
-    get donutStyle() {
-        const total = this.state.brands.reduce((a,b)=>a+(Number(b.frequency)||0),0);
-        if (!total) return 'background: conic-gradient(#263049 0% 100%);';
-        let start=0;
-        const sections=[];
-        for (const [i, item] of this.donutBrands.entries()) {
-            const end = start + (Number(item.frequency)||0) / total * 100;
-            sections.push(`${COLORS[i % COLORS.length]} ${start}% ${end}%`);
-            start=end;
-        }
-        return `background: conic-gradient(${sections.join(',')});`;
-    }
-    brandColor(index) {return COLORS[index % COLORS.length];}
     prettyDate(date) {
         if (!date) return 'Sin movimiento registrado';
         const parts = String(date).split('-');

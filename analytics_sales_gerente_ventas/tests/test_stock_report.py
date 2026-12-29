@@ -90,6 +90,10 @@ class TestStockAnalysis(TransactionCase):
         self.assertTrue(rows['SKU-INCOME-ZERO']['income_reported'])
         self.assertEqual(report['metrics']['missing_income'], 1)
         self.assertEqual(report['metrics']['income'], 0)
+        self.assertEqual(report['brands'][0]['income'], 0)
+        missing = self.env['analytics.sales.stock.report'].get_analysis({'search': 'SKU-INCOME-EMPTY'})
+        self.assertIsNone(missing['brands'][0]['income'])
+        self.assertIsNone(missing['warehouses'][0]['income'])
         with self.assertRaisesRegex(ValidationError, 'Fila 2: Ingresos no es numérico'):
             invalid = self._row('PRUEBA STOCK LOCAL A', 'SKU-INCOME-BAD', 2, 'not a number')
             self.stock._replace_stock_snapshot([base, invalid], self.company)
@@ -208,6 +212,8 @@ class TestStockAnalysis(TransactionCase):
         result = report.get_analysis()
         self.assertEqual({r['name']: r['stock'] for r in result['brands']},
                          {'MARCA TEST': 27, 'OTRA': 5})
+        self.assertEqual({r['name']: (r['frequency'], r['income']) for r in result['brands']},
+                         {'MARCA TEST': (10, 7.25), 'OTRA': (24, 8.5)})
         warehouses = {r['code']: r for r in result['warehouses']}
         self.assertEqual(len(warehouses), 3)
         self.assertEqual(warehouses['AAA']['stock'], 5)
