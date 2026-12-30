@@ -2,6 +2,22 @@
 
 Complemento independiente del módulo **analytics_sales 18.0.1.1.94**.
 
+## 18.0.1.0.23 — Análisis de stock
+
+Para actualizar desde la 18.0.1.0.22, conserva el módulo base. Sustituye la carpeta `analytics_sales_gerente_ventas` por la del ZIP, reinicia Odoo y actualiza **Analytics Sales - Gerente de Ventas** en Aplicaciones. Recarga el navegador. Se conservan la configuración de `getstockmov`, las asignaciones de locales y los datos sincronizados.
+
+El tablero conserva el orden de la vista aprobada.
+
+1. **Ranking de productos por movimiento** permite ordenar por frecuencia, ingresos, stock, días y fecha. Cada fila corresponde a un producto en una bodega.
+2. **Movimiento por Bodega** indica la participación de cada bodega en el stock y los movimientos filtrados. Al pulsar el nombre se filtra el tablero por esa bodega.
+3. Los indicadores muestran productos únicos, stock total e ingresos en unidades.
+4. **Comparativo de inventario por producto** suma los registros del mismo código de producto. La fecha consolidada es la más reciente de la selección. Abre una fila para ver el stock y la fecha de cada bodega.
+5. **Productos con stock y sin movimientos** identifica los registros con stock positivo y frecuencia cero, y distingue los que tienen movimientos en otras bodegas seleccionadas. La frecuencia no determina la demanda ni genera traslados.
+
+El servidor comprueba el perfil y los locales de la compañía activa antes de entregar el inventario. El administrador recibe la compañía activa y el gerente recibe sus bodegas autorizadas. La pestaña de stock sigue reservada a esos dos perfiles. El tablero utiliza los datos de la última sincronización y se puede renovar con **Actualizar información**.
+
+Las listas muestran bloques de 50. Los indicadores y el CSV incluyen todas las filas del ranking que cumplen los filtros. Los ingresos no informados y las fechas ausentes se conservan en blanco en el CSV. Una fecha en ámbar indica que el ERP informó más de 365 días. Los accesos rápidos para BPC y BVD aparecen cuando ambas bodegas forman parte del alcance y hay otras bodegas para comparar.
+
 ## Acceso y alcance
 
 - Agrega el rol **Gerente de ventas** en Analytics Sales → Administración → Usuarios y permisos.

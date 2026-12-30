@@ -216,6 +216,54 @@ class AnalyticsStockReport(models.AbstractModel):
         return role, domain
 
     @api.model
+    def get_stock_dashboard(self):
+        """Return only the active company's authorized inventory in a single snapshot."""
+        role, domain = self._scope_domain()
+        company = self.env.company
+        stock = self.env['analytics.sales.stock.move'].sudo().with_company(company)
+        rows = stock.search_read(
+            domain,
+            ['product_code', 'product_name', 'line_name', 'brand', 'supplier',
+             'warehouse_code', 'warehouse_name', 'stock_qty', 'income_qty',
+             'income_reported', 'frequency', 'movement_date', 'days'],
+            order='id asc',
+        )
+        catalog = {}
+        warehouses = {}
+        entries = []
+        for row in rows:
+            product = (
+                row['product_code'], row['product_name'] or row['product_code'],
+                row['line_name'] or 'SIN LÍNEA', row['brand'] or 'SIN MARCA',
+                row['supplier'] or 'SIN PROVEEDOR',
+            )
+            warehouse = row['warehouse_code']
+            if warehouse not in warehouses:
+                warehouses[warehouse] = (len(warehouses), row['warehouse_name'] or warehouse)
+            movement = row['movement_date']
+            entries.append((
+                catalog.setdefault(product, len(catalog)), warehouses[warehouse][0],
+                row['stock_qty'], row['income_qty'] if row['income_reported'] else None,
+                row['frequency'], str(movement) if movement else None,
+                row['days'] if movement else None,
+            ))
+        latest = self.env['analytics.sales.sync.log'].sudo().search([
+            ('company_id', '=', company.id), ('origin', '=', 'api'),
+            ('api_kind', '=', 'stock'), ('state', '=', 'ok'),
+        ], order='ended_at desc, id desc', limit=1)
+        return {
+            'company_id': company.id,
+            'company': company.name,
+            'logo_url': ('/web/image?model=res.company&id=%s&field=logo' % company.id)
+                        if company.logo else False,
+            'role': role,
+            'updated_at': fields.Datetime.to_string(latest.ended_at) if latest else False,
+            'catalog': list(catalog),
+            'warehouses': [(code, item[1]) for code, item in warehouses.items()],
+            'rows': entries,
+        }
+
+    @api.model
     def _product_chart(self, stock, domain, chart, offset=0):
         if chart in ('product_stock', 'product_income'):
             if chart == 'product_income':

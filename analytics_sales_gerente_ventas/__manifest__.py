@@ -1,6 +1,6 @@
 {
     'name': 'Analytics Sales - Gerente de Ventas',
-    'version': '18.0.1.0.22',
+    'version': '18.0.1.0.23',
     'summary': 'Gerencia de ventas con rentabilidad limitada a locales autorizados',
     'category': 'Sales/Reporting',
     'license': 'LGPL-3',
@@ -21,6 +21,7 @@
             'analytics_sales_gerente_ventas/static/src/css/stock_dashboard.css',
             'analytics_sales_gerente_ventas/static/src/js/dashboard_manager.js',
             'analytics_sales_gerente_ventas/static/src/xml/dashboard_manager.xml',
+            'analytics_sales_gerente_ventas/static/src/js/stock_view.js',
             'analytics_sales_gerente_ventas/static/src/js/stock_dashboard.js',
             'analytics_sales_gerente_ventas/static/src/js/stock_tab.js',
             'analytics_sales_gerente_ventas/static/src/xml/stock_dashboard.xml',

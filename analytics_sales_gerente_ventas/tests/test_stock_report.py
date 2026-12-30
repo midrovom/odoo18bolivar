@@ -34,6 +34,38 @@ class TestStockAnalysis(TransactionCase):
             'Ingresos': ingresos, 'Frecuencia': freq, 'Ventas': '777.00',
         }
 
+    def test_dashboard_uses_server_scope_before_building_catalog(self):
+        active = dict(self._row(self.local_b.name, 'SHARED', 9, '45'),
+                      Bodega='T02', Proveedor='PROVEEDOR EXCLUSIVO B')
+        idle = dict(self._row(self.local_a.name, 'SHARED', 0, None),
+                    Bodega='T01', Fecha=None, Dias=0)
+        zero = dict(self._row(self.local_a.name, 'ZERO', 2, '0.00'), Bodega='T01')
+        self.stock._replace_stock_snapshot([active, idle, zero], self.company)
+        report = self.env['analytics.sales.stock.report']
+        admin = report.get_stock_dashboard()
+        self.assertEqual(len(admin['rows']), 3)
+        self.assertEqual({w[0] for w in admin['warehouses']}, {'T01', 'T02'})
+        limited = report.with_user(self.manager).get_stock_dashboard()
+        self.assertEqual(limited['role'], 'gerente_ventas')
+        self.assertEqual(limited['company_id'], self.company.id)
+        self.assertEqual(limited['warehouses'], [('T01', self.local_a.name)])
+        self.assertEqual(len(limited['catalog']), 2)
+        self.assertNotIn('PROVEEDOR EXCLUSIVO B', str(limited))
+        data = {limited['catalog'][r[0]][0]: r for r in limited['rows']}
+        self.assertEqual(data['SHARED'][2:], (1.0, None, 0, None, None))
+        self.assertEqual(data['ZERO'][2:], (1.0, 0.0, 2, '2026-03-10', 293))
+
+    def test_dashboard_includes_all_authorized_pages(self):
+        records = [self._row(self.local_a.name, 'ITEM-%03d' % i, i, '2.00')
+                   for i in range(113)]
+        self.stock._replace_stock_snapshot(records, self.company)
+        report = self.env['analytics.sales.stock.report'].with_user(self.manager)
+        snapshot = report.get_stock_dashboard()
+        self.assertEqual(len(snapshot['rows']), 113)
+        self.assertEqual(len(snapshot['catalog']), 113)
+        self.assertEqual(sum(row[2] for row in snapshot['rows']), 113.0)
+        self.assertEqual(sum(row[3] for row in snapshot['rows']), 226.0)
+
     def test_stock_snapshot_and_scope(self):
         first = self._row('PRUEBA STOCK LOCAL A', 'SKU001', 4, '8.00')
         second = self._row('PRUEBA STOCK LOCAL B', 'SKU002', 14, '9.00')

@@ -1,210 +1,107 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
-<t t-name="analytics_sales_gerente_ventas.StockAnalysis" owl="1">
-<div class="as-stock" role="main">
-  <div class="as-stock-frame">
-    <header class="as-stock-top">
-      <div class="as-stock-brand">
-        <img t-if="state.logo_url" t-att-src="state.logo_url" alt="Logo de la compañía"/>
-        <div><strong t-esc="state.company || 'Analytics Sales'"/><small>INTELIGENCIA COMERCIAL</small></div>
+  <t t-name="analytics_sales_gerente_ventas.StockAnalysis" owl="1">
+    <div class="o_action as-stock" role="main">
+      <div t-if="state.error" class="as-stock-failure" role="alert">
+        <p t-esc="state.error"/>
+        <button type="button" class="btn btn-primary" t-on-click="refresh" t-att-disabled="state.loading">Reintentar</button>
+        <button type="button" class="btn btn-secondary" t-on-click="goSales">Análisis de ventas</button>
       </div>
-      <div class="as-stock-head-actions">
-        <button type="button" class="as-stock-export-button" t-on-click="onExport" t-att-disabled="state.exporting || state.busy || !state.total">
-          <t t-esc="state.exporting ? 'Exportando…' : '↓ Exportar CSV'"/>
-        </button>
-        <span class="as-stock-role" t-esc="profileName"/>
-      </div>
-    </header>
-    <nav class="as-stock-nav" aria-label="Secciones de Analytics Sales">
-      <button type="button" t-on-click="goSales">Análisis de ventas</button>
-      <button type="button" class="as-stock-nav-active">Análisis de stock</button>
-    </nav>
-    <section class="as-stock-heading">
-      <div>
-        <span class="as-stock-eyebrow">Business Intelligence · Inventario · getstockmov</span>
-        <h1>Análisis de stock</h1>
-        <p>Stock, ingresos, frecuencia de movimientos y antigüedad por producto y bodega.</p>
-        <small t-if="state.updated_at" class="as-stock-updated">Última sincronización: <t t-esc="state.updated_at"/> (UTC)</small>
-      </div>
-      <div class="as-stock-actions">
-        <button type="button" t-on-click="onUpdate" t-att-disabled="state.syncing || state.busy">
-          <t t-esc="state.syncing ? 'Actualizando…' : 'Actualizar información'"/>
-        </button>
-      </div>
-    </section>
-    <div t-if="state.error" class="as-stock-error" role="alert" t-esc="state.error"/>
-    <div t-if="state.loading" class="as-stock-empty">Cargando análisis de stock…</div>
-    <t t-if="!state.loading &amp;&amp; !state.error">
-      <section class="as-stock-filters" aria-label="Filtros del análisis de stock">
-        <label class="as-stock-field as-stock-search"><span>BUSCAR PRODUCTO, CÓDIGO O PROVEEDOR</span>
-          <input type="search" t-att-value="state.filters.search" data-field="search" t-on-change="onFilterChange" placeholder="Producto, código o proveedor…"/>
-        </label>
-        <label class="as-stock-field"><span>BODEGA</span>
-          <select t-att-value="state.filters.warehouse" data-field="warehouse" t-on-change="onFilterChange">
-            <option value="">Todas las bodegas</option>
-            <t t-foreach="state.options.warehouse" t-as="item" t-key="item"><option t-att-value="item" t-esc="item"/></t>
-          </select>
-        </label>
-        <label class="as-stock-field"><span>LÍNEA</span>
-          <select t-att-value="state.filters.line" data-field="line" t-on-change="onFilterChange">
-            <option value="">Todas las líneas</option>
-            <t t-foreach="state.options.line" t-as="item" t-key="item"><option t-att-value="item" t-esc="item"/></t>
-          </select>
-        </label>
-        <label class="as-stock-field"><span>MARCA</span>
-          <select t-att-value="state.filters.brand" data-field="brand" t-on-change="onFilterChange">
-            <option value="">Todas las marcas</option>
-            <t t-foreach="state.options.brand" t-as="item" t-key="item"><option t-att-value="item" t-esc="item"/></t>
-          </select>
-        </label>
-        <label class="as-stock-field"><span>PROVEEDOR</span>
-          <select t-att-value="state.filters.supplier" data-field="supplier" t-on-change="onFilterChange">
-            <option value="">Todos los proveedores</option>
-            <t t-foreach="state.options.supplier" t-as="item" t-key="item"><option t-att-value="item" t-esc="item"/></t>
-          </select>
-        </label>
-      </section>
-      <div class="as-stock-filter-actions">
-        <button type="button" t-on-click="clearFilters">Limpiar filtros</button>
-        <span t-if="state.busy">Aplicando filtros…</span>
-      </div>
-      <section class="as-stock-section as-stock-first">
-        <div class="as-stock-section-head">
-          <div><h2>Ranking de productos por movimiento</h2><p>Los 50 ítems con mayor Frecuencia aparecen primero; desliza para consultar el resto.</p></div>
-          <span class="as-stock-tag">TOP 50 + RESTO</span>
-        </div>
-        <div class="as-stock-tablebox">
-          <div class="as-stock-table-summary">
-            <strong><t t-esc="num(state.total)"/> ítems</strong>
-            <small><t t-esc="num(state.rows.length)"/> de <t t-esc="num(state.total)"/> filas cargadas</small>
-          </div>
-          <div class="as-stock-table-scroll" t-on-scroll="onTableScroll">
-            <table class="as-stock-table">
-              <thead><tr>
-                <th>#</th><th>Producto</th><th>Bodega</th><th>Línea</th><th>Marca</th><th>Proveedor</th><th>Días</th><th>Stock</th><th>Ingresos</th><th>Frecuencia</th><th>Antigüedad (fecha)</th>
-              </tr></thead>
-              <tbody>
-                <t t-foreach="state.rows" t-as="item" t-key="item.id">
-                  <tr>
-                    <td><span t-att-class="item_index &lt; 50 ? 'as-stock-rank-hot' : ''" t-esc="item_index + 1"/></td>
-                    <td><strong t-esc="item.product_name"/><small t-esc="item.product_code"/></td>
-                    <td><span t-esc="item.warehouse_name"/><small t-esc="item.warehouse_code"/></td>
-                    <td t-esc="item.line_name"/>
-                    <td><strong t-esc="item.brand"/></td>
-                    <td t-esc="item.supplier"/>
-                    <td t-esc="item.movement_date ? num(item.days) : '—'"/>
-                    <td class="as-stock-number as-stock-aqua" t-esc="num(item.stock_qty)"/>
-                    <td t-if="item.income_reported" class="as-stock-number as-stock-green" t-esc="num(item.income_qty)"/>
-                    <td t-else="" class="as-stock-number" title="La API no informó ingresos para este producto">Sin dato</td>
-                    <td><strong class="as-stock-violet" t-esc="num(item.frequency)"/></td>
-                    <td class="as-stock-date" t-esc="prettyDate(item.movement_date)"/>
-                  </tr>
-                </t>
-                <tr t-if="!state.rows.length"><td colspan="11" class="as-stock-empty">No hay datos para los filtros seleccionados.</td></tr>
-              </tbody>
-            </table>
-            <div t-if="state.loadingMore" class="as-stock-empty">Cargando más ítems…</div>
-            <button t-if="state.has_more &amp;&amp; !state.loadingMore" type="button" class="as-stock-more" t-on-click="loadMore">Mostrar los siguientes 50 ítems</button>
-          </div>
-        </div>
-      </section>
-      <t t-foreach="comparisons" t-as="comparison" t-key="comparison.key + ':' + state.chartRevision">
-        <section class="as-stock-section">
-          <article class="as-stock-panel as-stock-wide" t-att-data-kind="comparison.key">
-            <header>
-              <h3 t-esc="comparison.title"/>
-              <small>Selecciona una columna para ordenar. Cada barra se compara con el máximo de su columna.</small>
-            </header>
-            <div class="as-stock-comparison" tabindex="0" role="region" t-att-aria-label="comparison.title">
-              <div class="as-stock-compare-row as-stock-compare-head">
-                <strong t-esc="comparison.label"/>
-                <t t-foreach="comparison.columns" t-as="col" t-key="col.key">
-                  <button type="button" t-att-data-column="col.key" t-att-data-group="comparison.key" t-on-click="orderComparison"
-                          t-att-aria-pressed="comparison.order === col.key ? 'true' : 'false'">
-                    <span><t t-esc="col.title"/> <t t-if="comparison.order === col.key">↓</t></span>
-                    <small t-esc="col.unit"/>
-                  </button>
-                </t>
-              </div>
-              <t t-foreach="comparison.rows" t-as="row" t-key="row.code ? row.code + ':' + row.name : row.name">
-                <div class="as-stock-compare-row">
-                  <div class="as-stock-site">
-                    <strong t-esc="row.name"/><small t-if="row.code" t-esc="row.code"/>
-                  </div>
-                  <t t-foreach="comparison.columns" t-as="col" t-key="col.key">
-                    <div class="as-stock-measure" t-att-data-column="col.key">
-                      <small class="as-stock-measure-title" t-esc="col.title"/>
-                      <t t-if="row[col.key] != null">
-                        <div class="as-stock-meter"><i t-att-style="'width:' + percent(row[col.key], col.maximum)"/></div>
-                        <strong>
-                          <t t-esc="num(row[col.key])"/>
-                          <small t-if="col.key === 'stock'" class="as-stock-share" title="Participación en el stock filtrado" t-esc="stockShare(row.stock)"/>
-                        </strong>
-                      </t>
-                      <t t-else=""><span/><small>Sin dato</small></t>
-                    </div>
-                  </t>
-                </div>
-              </t>
-              <div t-if="!comparison.rows.length" class="as-stock-empty" t-esc="comparison.empty"/>
-            </div>
-          </article>
-        </section>
-        <section t-if="comparison.key === 'warehouses'" class="as-stock-section">
-          <div class="as-stock-kpis">
-            <article class="as-stock-kpi"><small>Productos únicos</small><strong t-esc="num(state.metrics.products)"/><span>SKU distintos</span></article>
-            <article class="as-stock-kpi"><small>Stock total</small><strong t-esc="num(state.metrics.stock)"/><span>Unidades existentes</span></article>
-            <article class="as-stock-kpi"><small>Ingresos</small><strong t-esc="num(state.metrics.income)"/><span>Unidades informadas</span></article>
-          </div>
-        </section>
+      <t t-elif="state.revision">
+        <StockView t-key="state.revision" report="report" preferences="preferences" syncing="state.syncing"
+                   onUpdate.bind="onUpdate" onSales.bind="goSales"/>
       </t>
-      <section class="as-stock-section">
-        <div class="as-stock-charts">
-          <t t-foreach="productCharts" t-as="spec" t-key="spec.key + ':' + state.chartRevision">
-            <t t-set="chart" t-value="state.charts[spec.key]"/>
-            <article t-if="chart" class="as-stock-panel as-stock-rank-panel" t-att-data-kind="spec.key">
-              <header>
-                <div class="as-stock-rank-heading">
-                  <h3 t-esc="spec.title"/>
-                  <span class="as-stock-tag"><t t-esc="num(chart.total)"/> <t t-esc="spec.key === 'no_movement' ? 'ítems' : 'SKU'"/></span>
-                </div>
-                <small t-if="spec.detail" t-esc="spec.detail"/>
-              </header>
-              <div class="as-stock-ranks as-stock-products" role="list" tabindex="0" t-att-aria-label="spec.title"
-                   t-att-data-chart="spec.key" t-on-scroll="onChartScroll">
-                <t t-foreach="chart.rows" t-as="row" t-key="row.id || row.product_code">
-                  <div class="as-stock-rank-line" role="listitem">
-                    <span class="as-stock-place" t-esc="row_index + 1"/>
-                    <div class="as-stock-rank-body">
-                      <div class="as-stock-rank-main">
-                        <strong class="as-stock-item-name" t-esc="row.product_name"/>
-                        <strong class="as-stock-rank-qty"><t t-esc="num(row.value)"/> <small>uds.</small></strong>
-                      </div>
-                      <div t-if="row.warehouse_name" class="as-stock-rank-site">
-                        <span><t t-esc="row.warehouse_name"/> · <t t-esc="row.warehouse_code"/></span>
-                      </div>
-                      <div class="as-stock-rank-meta">
-                        <span t-esc="row.product_code"/>
-                        <span t-if="row.movement_date">Último mov. <t t-esc="prettyDate(row.movement_date)"/></span>
-                        <span t-elif="spec.key !== 'no_movement'">Sin fecha informada</span>
-                      </div>
-                      <div class="as-stock-meter"><i t-att-style="'width:' + percent(row.value, chart.rows[0].value)"/></div>
-                    </div>
-                  </div>
-                </t>
-                <div t-if="chart.busy" class="as-stock-empty" role="status">Cargando…</div>
-                <div t-elif="!chart.rows.length" class="as-stock-empty">Sin productos para estos filtros.</div>
-                <button t-elif="chart.has_more" type="button" class="as-stock-more" t-att-data-chart="spec.key"
-                        t-on-click="onMoreChart" t-att-disabled="state.busy">
-                  Mostrar más · <t t-esc="num(chart.rows.length)"/> de <t t-esc="num(chart.total)"/>
-                </button>
-              </div>
-            </article>
-          </t>
+      <div t-else="" class="as-stock-failure">Cargando análisis de stock…</div>
+    </div>
+  </t>
+  <t t-name="analytics_sales_gerente_ventas.StockView" owl="1">
+    <div class="as-stock-view" t-ref="view">
+      <header class="top">
+        <div class="wrap topinner">
+          <div class="identity">
+              <img t-if="props.report.logo_url" t-att-src="props.report.logo_url" alt="Logo de la compañía"/>
+              <svg t-else="" viewBox="0 0 36 36" width="33" height="33" fill="none" aria-hidden="true"><path d="M18 2 34 10.8 18 19.7 2 10.8Z" fill="#c4afff"/><path d="m2 15 16 8.9L34 15v5.3L18 29 2 20.3Z" fill="#9575f6"/><path d="m2 24 16 8.9L34 24" stroke="#65decd" stroke-width="3" stroke-linejoin="round"/></svg><div><strong t-esc="props.report.company"/><small>INTELIGENCIA COMERCIAL</small></div></div>
+          <nav class="section-nav" aria-label="Secciones del análisis">
+            <button type="button" data-anchor="as23-ranking" class="current">Ranking</button>
+            <button type="button" data-anchor="as23-bodegas">Bodegas</button>
+            <button type="button" data-anchor="as23-productos">Productos</button>
+            <button type="button" data-anchor="as23-sin-movimientos">Sin movimientos</button>
+          </nav>
+          <div class="topend"><span class="viewtag" t-esc="profileName"/><button type="button" id="as23-help" class="iconbutton" aria-label="Cómo leer este análisis" title="Cómo leer este análisis" data-icon="help"></button></div>
         </div>
-      </section>
-    </t>
-  </div>
-</div>
-</t>
+      </header>
+      <div class="wrap">
+        <div class="stock-toolbar">
+          <div class="as-stock-nav" role="group" aria-label="Secciones de Analytics Sales">
+            <button type="button" t-on-click="props.onSales">Análisis de ventas</button>
+            <button type="button" class="as-stock-nav-active" aria-current="page">Análisis de stock</button>
+          </div>
+          <small t-if="props.report.updated_at" class="synced">Última sincronización <t t-esc="props.report.updated_at"/> UTC</small>
+        </div>
+        <div class="headline">
+          <div><h1>Análisis de stock</h1><div id="as23-context" aria-live="polite"></div></div>
+          <div class="tools">
+            <button type="button" class="secondary" t-on-click="props.onUpdate" t-att-disabled="props.syncing">
+              <t t-esc="props.syncing ? 'Actualizando…' : 'Actualizar información'"/>
+            </button>
+            <button type="button" id="as23-reset" class="reset" data-icon="reset">Limpiar filtros</button><button type="button" class="primary" id="as23-csv" data-icon="down">Exportar CSV</button></div>
+        </div>
+        <section class="filters" aria-label="Filtros generales">
+          <div class="control query"><label for="as23-search">Buscar producto</label><div class="inputwrap"><span data-icon="search"></span><input autocomplete="off" placeholder="Producto, código o proveedor" id="as23-search" type="search"/><button type="button" id="as23-clearSearch" data-icon="close" hidden="hidden" aria-label="Borrar búsqueda"></button></div></div>
+          <div id="as23-selectors"></div>
+        </section>
+        <div id="as23-active"></div>
+
+        <section class="panel" id="as23-ranking">
+          <div class="panelhead">
+            <div class="heading"><div class="stockbadge" data-icon="rank"></div><div><h2>Ranking de productos por movimiento</h2><p>Selecciona un producto para ver su distribución por bodega.</p></div></div>
+            <div class="headright"><span id="as23-rankcount" class="count"></span><button type="button" class="iconbutton" title="Ampliar ranking" data-icon="expand" aria-label="Ampliar ranking" data-expand="rank"></button></div>
+          </div>
+          <div class="gridhost" id="as23-rank-host"></div>
+        </section>
+        <section class="panel" id="as23-bodegas">
+          <div class="panelhead">
+            <div class="heading"><div class="stockbadge aqua" data-icon="warehouse"></div><div><h2>Movimiento por Bodega</h2></div></div>
+            <div class="headright"><span id="as23-whcount" class="count"></span><button type="button" class="iconbutton" title="Ampliar Movimiento por Bodega" aria-label="Ampliar Movimiento por Bodega" data-icon="expand" data-expand="wh"></button></div>
+          </div>
+          <div class="gridhost" id="as23-wh-host"></div>
+        </section>
+        <div class="kpis" id="as23-kpis" aria-label="Totales de la selección"></div>
+        <section class="panel" id="as23-productos">
+          <div class="panelhead">
+            <div class="heading"><div class="stockbadge blue" data-icon="cube"></div><div><h2>Comparativo de inventario por producto</h2><p>Un registro por SKU. Despliega una fila para ver el stock y la fecha de cada bodega.</p></div></div>
+            <div class="headright"><span id="as23-prodcount" class="count"></span><button type="button" class="iconbutton" title="Ampliar comparativo" aria-label="Ampliar comparativo por producto" data-icon="expand" data-expand="prod"></button></div>
+          </div>
+          <div class="gridhost" id="as23-prod-host"></div>
+        </section>
+        <section class="panel" id="as23-sin-movimientos">
+          <div class="panelhead">
+            <div class="heading"><div class="stockbadge amber" data-icon="pause"></div><div><h2>Productos con stock y sin movimientos</h2><p>Stock positivo y frecuencia cero en la bodega de origen. Compara la actividad del mismo SKU en las demás bodegas seleccionadas.</p></div></div>
+            <div class="headright"><span id="as23-idlecount" class="count"></span><button type="button" class="iconbutton" title="Ampliar detalle" aria-label="Ampliar productos sin movimientos" data-icon="expand" data-expand="idle"></button></div>
+          </div>
+          <div class="idleinfo" id="as23-idleinfo"></div>
+          <div id="as23-segment" role="group" aria-label="Actividad en otras bodegas"></div>
+          <div class="gridhost" id="as23-idle-host"></div>
+          <p class="note" data-icon="info">Las otras bodegas se muestran como referencia para evaluar una redistribución. La frecuencia por sí sola no indica demanda.</p>
+        </section>
+        <footer><span>Analytics Sales &#160; / &#160; Análisis de stock</span><button type="button" id="as23-backtop" class="reset" data-icon="up">Volver arriba</button></footer>
+      </div>
+      <dialog id="as23-guide" aria-labelledby="as23-gt">
+        <div class="modalhead"><h2 id="as23-gt">Cómo leer el inventario</h2><button type="button" class="iconbutton" id="as23-closehelp" data-icon="close" aria-label="Cerrar guía"></button></div>
+        <div class="helptext">
+          <p>El tablero usa la última sincronización de <b>getstockmov</b> para la compañía activa y las bodegas autorizadas. Usa <b>Actualizar información</b> para consultar el ERP.</p>
+          <h3>Ranking y productos</h3>
+          <p>El ranking muestra una fila por producto y bodega. El comparativo reúne cada código de producto en una sola fila. La fecha general es la más reciente entre las bodegas filtradas. Abre la fila para consultar las fechas individuales.</p>
+          <h3>Lectura de las barras</h3>
+          <p>El largo de cada barra se calcula con respecto al mayor valor de su columna en la selección completa. Los porcentajes indican la parte del total filtrado. Selecciona un encabezado para ordenar y vuelve a seleccionarlo para invertir el orden.</p>
+          <p><b>Stock</b> representa las unidades existentes. <b>Ingresos</b> suma las unidades de entrada informadas. <b>Frecuencia</b> cuenta los movimientos reportados. Una fecha en ámbar indica más de 365 días desde el último movimiento, según el campo Días del ERP.</p>
+          <h3>Sin movimientos</h3>
+          <p>La tabla muestra el stock positivo con frecuencia cero. Si hay más de una bodega con actividad para ese producto, se destaca la de mayor frecuencia. En caso de empate se prioriza la fecha más reciente. Abre la fila para revisar todas las bodegas seleccionadas.</p>
+          <h3>Filtros y exportación</h3>
+          <p>La selección de bodegas se aplica a todos los apartados. El CSV reúne todas las filas del ranking filtrado en el orden elegido y conserva los campos originales permitidos. Las fechas e ingresos ausentes quedan vacíos.</p>
+        </div>
+      </dialog>
+      <div id="as23-toast" role="status" hidden="hidden"></div>
+    </div>
+  </t>
 </templates>
