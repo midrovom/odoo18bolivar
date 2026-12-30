@@ -14,7 +14,6 @@ const PRODUCT_CHARTS = [
 ];
 const COMPARISONS = [
     {key:'warehouses', label:'Bodega', title:'Comparativo de stock y movimientos por bodega', empty:'Sin bodegas para estos filtros.'},
-    {key:'brands', label:'Marca', title:'Comparativo de stock y movimientos por marca', empty:'Sin marcas para estos filtros.'},
 ];
 const COMPARISON_COLUMNS = [
     {key:'stock', title:'Stock', unit:'unidades y %'},
@@ -40,9 +39,9 @@ class StockAnalysis extends Component {
         this.state = useState({
             loading:true, busy:false, syncing:false, loadingMore:false, exporting:false,
             error:'', rows:[], total:0, has_more:false, options:{warehouse:[],line:[],brand:[],supplier:[]},
-            metrics:{products:0,stock:0,frequency:0,income:0,missing_income:0,days:0,old:0}, brands:[], aging:[], warehouses:[],
+            metrics:{products:0,stock:0,frequency:0,income:0,missing_income:0,days:0,old:0}, aging:[], warehouses:[],
             role:'', company:'', logo_url:'', updated_at:'', recent_movements:[], last_movement_date:'', missing_dates:0,
-            filters:{...DEFAULT_FILTERS}, charts:{}, comparisonOrder:{warehouses:'stock', brands:'stock'}, chartRevision:0,
+            filters:{...DEFAULT_FILTERS}, charts:{}, comparisonOrder:{warehouses:'stock'}, chartRevision:0,
         });
         this.productCharts = PRODUCT_CHARTS;
         this.requestNo = 0;
@@ -144,7 +143,6 @@ class StockAnalysis extends Component {
             this.state.updated_at = data.updated_at || '';
             this.state.options = data.options || {warehouse:[],line:[],brand:[],supplier:[]};
             this.state.metrics = data.metrics || this.state.metrics;
-            this.state.brands = data.brands || [];
             this.state.aging = data.aging || [];
             this.state.warehouses = data.warehouses || [];
             this.state.charts = data.charts || {};
