@@ -194,7 +194,7 @@ class TestStockAnalysis(TransactionCase):
         with self.assertRaises(AccessError):
             self.env['analytics.sales.stock.report'].with_user(supervisor).get_analysis({})
         with self.assertRaises(AccessError):
-            self.env['analytics.sales.stock.report'].with_user(supervisor).get_analysis({}, 0, 'low_stock')
+            self.env['analytics.sales.stock.report'].with_user(supervisor).get_analysis({}, 0, 'no_movement')
         with self.assertRaises(AccessError):
             self.env['analytics.sales.sync'].with_user(supervisor).action_sync_stock_now()
 
@@ -226,7 +226,7 @@ class TestStockAnalysis(TransactionCase):
         self.assertEqual([(r['product_code'], r['value']) for r in charts['product_income']['rows']],
                          [('SKU-B', 8.5), ('SKU-A', 7.25)])
         self.assertEqual(str(charts['product_stock']['rows'][0]['movement_date']), '2026-12-18')
-        self.assertEqual([r['warehouse_code'] for r in charts['low_stock']['rows']], ['CCC', 'AAA'])
+        self.assertEqual(set(charts), {'product_income', 'product_stock', 'no_movement'})
         self.assertEqual([r['warehouse_code'] for r in charts['no_movement']['rows']], ['BBB'])
         limited = report.with_user(self.manager)
         own = limited.get_analysis()
@@ -240,10 +240,7 @@ class TestStockAnalysis(TransactionCase):
         filtered = report.get_analysis({'brand': 'OTRA', 'warehouse': self.local_a.name})
         self.assertEqual(filtered['charts']['product_stock']['total'], 1)
         self.assertEqual(filtered['charts']['product_income']['rows'][0]['value'], 7.5)
-        self.assertEqual(filtered['charts']['low_stock']['total'], 0)
-        self.assertEqual(limited.get_analysis({'max_stock': 3, 'min_frequency': 9}, 0, 'low_stock')['total'], 2)
-        with self.assertRaises(ValidationError):
-            limited.get_analysis({'min_frequency': 0}, 0, 'low_stock')
+        self.assertEqual(filtered['charts']['no_movement']['total'], 0)
         with self.assertRaises(ValidationError):
             limited.get_analysis({}, 0, 'unknown')
 
@@ -259,7 +256,7 @@ class TestStockAnalysis(TransactionCase):
         self.assertEqual(result['charts']['product_stock']['rows'][0]['product_code'], 'Z-EMPTY')
         self.assertEqual(result['charts']['no_movement']['total'], 1)
         self.assertEqual(result['charts']['no_movement']['rows'][0]['value'], 9999)
-        for key, total in [('low_stock', 55), ('product_income', 56), ('product_stock', 57)]:
+        for key, total in [('product_income', 56), ('product_stock', 57)]:
             first = result['charts'][key]
             self.assertTrue(first['has_more'])
             self.assertEqual(first['total'], total)

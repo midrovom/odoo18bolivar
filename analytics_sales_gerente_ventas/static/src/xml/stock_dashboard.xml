@@ -166,28 +166,11 @@
               <header>
                 <div class="as-stock-rank-heading">
                   <h3 t-esc="spec.title"/>
-                  <span class="as-stock-tag"><t t-esc="num(chart.total)"/> <t t-esc="spec.key === 'low_stock' || spec.key === 'no_movement' ? 'ítems' : 'SKU'"/></span>
+                  <span class="as-stock-tag"><t t-esc="num(chart.total)"/> <t t-esc="spec.key === 'no_movement' ? 'ítems' : 'SKU'"/></span>
                 </div>
                 <small t-if="spec.detail" t-esc="spec.detail"/>
-                <div t-if="spec.key === 'low_stock'" class="as-stock-limits">
-                  <label>Stock máximo
-                    <select data-field="max_stock" t-on-change="onThresholdChange" t-att-disabled="state.busy || chart.busy">
-                      <t t-foreach="[0, 1, 2, 3, 5, 10]" t-as="qty" t-key="qty">
-                        <option t-att-value="qty" t-att-selected="state.filters.max_stock === qty" t-esc="qty"/>
-                      </t>
-                    </select>
-                  </label>
-                  <label>Frecuencia mínima
-                    <select data-field="min_frequency" t-on-change="onThresholdChange" t-att-disabled="state.busy || chart.busy">
-                      <t t-foreach="[1, 3, 5, 10, 15, 20, 30, 50]" t-as="qty" t-key="qty">
-                        <option t-att-value="qty" t-att-selected="state.filters.min_frequency === qty" t-esc="qty"/>
-                      </t>
-                    </select>
-                  </label>
-                </div>
               </header>
               <div class="as-stock-ranks as-stock-products" role="list" tabindex="0" t-att-aria-label="spec.title"
-                   t-key="spec.key === 'low_stock' ? state.filters.max_stock + ':' + state.filters.min_frequency : spec.key"
                    t-att-data-chart="spec.key" t-on-scroll="onChartScroll">
                 <t t-foreach="chart.rows" t-as="row" t-key="row.id || row.product_code">
                   <div class="as-stock-rank-line" role="listitem">
@@ -195,11 +178,10 @@
                     <div class="as-stock-rank-body">
                       <div class="as-stock-rank-main">
                         <strong class="as-stock-item-name" t-esc="row.product_name"/>
-                        <strong class="as-stock-rank-qty"><t t-esc="num(row.value)"/> <small t-esc="spec.key === 'low_stock' ? 'mov.' : 'uds.'"/></strong>
+                        <strong class="as-stock-rank-qty"><t t-esc="num(row.value)"/> <small>uds.</small></strong>
                       </div>
                       <div t-if="row.warehouse_name" class="as-stock-rank-site">
                         <span><t t-esc="row.warehouse_name"/> · <t t-esc="row.warehouse_code"/></span>
-                        <strong t-if="spec.key === 'low_stock'">Stock <t t-esc="num(row.stock_qty)"/></strong>
                       </div>
                       <div class="as-stock-rank-meta">
                         <span t-esc="row.product_code"/>

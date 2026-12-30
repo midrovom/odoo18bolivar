@@ -5,11 +5,10 @@ import { useService } from '@web/core/utils/hooks';
 
 const nf = new Intl.NumberFormat('es-EC', {maximumFractionDigits: 2});
 
-const DEFAULT_FILTERS = {search:'', warehouse:'', line:'', brand:'', supplier:'', max_stock:2, min_frequency:10};
+const DEFAULT_FILTERS = {search:'', warehouse:'', line:'', brand:'', supplier:''};
 const PRODUCT_CHARTS = [
     {key:'product_income', title:'Ranking de productos por ingresos de unidades', detail:'Unidades ingresadas por código de producto'},
     {key:'product_stock', title:'Productos con mayor stock', detail:'Unidades en stock por código de producto'},
-    {key:'low_stock', title:'Productos con stock bajo y movimientos frecuentes'},
     {key:'no_movement', title:'Productos con stock y sin movimientos', detail:'Stock positivo y frecuencia cero en la bodega'},
 ];
 const COMPARISONS = [
@@ -82,9 +81,9 @@ class StockAnalysis extends Component {
         const parts = String(date).split('-');
         return parts.length===3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : String(date);
     }
-    async fetchPage(offset, chart = null, filters = this.state.filters) {
+    async fetchPage(offset, chart = null) {
         return this.orm.call('analytics.sales.stock.report', 'get_analysis', [
-            {...filters}, offset, chart]);
+            {...this.state.filters}, offset, chart]);
     }
     onChartScroll(ev) {
         const el = ev.currentTarget;
@@ -95,29 +94,17 @@ class StockAnalysis extends Component {
     onMoreChart(ev) {
         return this.loadChart(ev.currentTarget.dataset.chart);
     }
-    async onThresholdChange(ev) {
-        const select = ev.currentTarget;
-        const field = select.dataset.field;
-        await this.loadChart('low_stock', {[field]:Number(select.value)});
-        select.value = String(this.state.filters[field]);
-    }
-    async loadChart(key, changes = null) {
+    async loadChart(key) {
         const chart = this.state.charts[key];
-        if (this.state.busy || !chart || chart.busy || (!changes && !chart.has_more)) return;
+        if (this.state.busy || !chart || chart.busy || !chart.has_more) return;
         const request = this.requestNo;
-        const filters = {...this.state.filters, ...changes};
         chart.busy = true;
         try {
-            const page = await this.fetchPage(changes ? 0 : chart.rows.length, key, filters);
+            const page = await this.fetchPage(chart.rows.length, key);
             if (request !== this.requestNo) return;
-            if (changes) {
-                Object.assign(this.state.filters, changes);
-                this.state.charts[key] = page;
-            } else {
-                chart.rows.push(...page.rows);
-                chart.has_more = page.has_more && page.rows.length > 0;
-                chart.total = page.total;
-            }
+            chart.rows.push(...page.rows);
+            chart.has_more = page.has_more && page.rows.length > 0;
+            chart.total = page.total;
         } catch (err) {
             if (request === this.requestNo) {
                 this.notification.add(err.data?.message || err.message || 'No se pudo actualizar el gráfico.',

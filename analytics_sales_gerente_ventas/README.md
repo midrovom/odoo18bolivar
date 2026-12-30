@@ -164,3 +164,7 @@ Para actualizar desde la versión anterior, sustituye la carpeta del complemento
 El ranking de productos por movimiento sigue al inicio. Debajo aparecen el comparativo por bodega, los tres indicadores y el comparativo por marca. Los comparativos permiten ordenar de forma independiente por stock, frecuencia o unidades ingresadas. El porcentaje bajo cada cantidad de stock corresponde a su participación en el total filtrado autorizado.
 
 Los cuatro gráficos restantes muestran ingresos por producto, productos con mayor stock, stock bajo con movimientos frecuentes y stock positivo sin movimientos. Se mantienen los filtros, la carga por bloques, los límites ajustables de la alerta y la exportación CSV.
+
+## 18.0.1.0.22 — Análisis de stock
+
+Se retiraron la alerta de stock bajo, sus dos selectores y su consulta. Se conservan el ranking principal, el comparativo por bodega, los tres indicadores y los gráficos de ingresos por producto, productos con mayor stock y productos con stock y sin movimientos. Este último ocupa el ancho de la fila.

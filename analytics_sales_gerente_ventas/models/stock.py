@@ -9,7 +9,7 @@ from .stock_parser import prepare_stock_rows
 
 _logger = logging.getLogger(__name__)
 
-_PRODUCT_CHARTS = ('product_income', 'product_stock', 'low_stock', 'no_movement')
+_PRODUCT_CHARTS = ('product_income', 'product_stock', 'no_movement')
 _CHART_LIMIT = 50
 
 
@@ -216,7 +216,7 @@ class AnalyticsStockReport(models.AbstractModel):
         return role, domain
 
     @api.model
-    def _product_chart(self, stock, domain, chart, filters, offset=0):
+    def _product_chart(self, stock, domain, chart, offset=0):
         if chart in ('product_stock', 'product_income'):
             if chart == 'product_income':
                 domain = domain + [('income_reported', '=', True)]
@@ -235,17 +235,8 @@ class AnalyticsStockReport(models.AbstractModel):
                 for code, name, quantity, date in groups
             ]
         else:
-            if chart == 'low_stock':
-                max_stock = filters.get('max_stock', 2)
-                min_frequency = filters.get('min_frequency', 10)
-                if (type(max_stock) is not int or not 0 <= max_stock <= 1000000
-                        or type(min_frequency) is not int or not 1 <= min_frequency <= 1000000):
-                    raise ValidationError(_('Límites de stock o frecuencia inválidos.'))
-                domain = domain + [('stock_qty', '<=', max_stock), ('frequency', '>=', min_frequency)]
-                order = 'frequency desc, stock_qty asc, product_code asc, warehouse_code asc'
-            else:
-                domain = domain + [('stock_qty', '>', 0), ('frequency', '=', 0)]
-                order = 'stock_qty desc, product_code asc, warehouse_code asc'
+            domain = domain + [('stock_qty', '>', 0), ('frequency', '=', 0)]
+            order = 'stock_qty desc, product_code asc, warehouse_code asc'
             total = stock.search_count(domain)
             rows = stock.search_read(
                 domain, ['product_code', 'product_name', 'warehouse_code', 'warehouse_name',
@@ -253,7 +244,7 @@ class AnalyticsStockReport(models.AbstractModel):
                 limit=_CHART_LIMIT, offset=offset, order=order,
             )
             for row in rows:
-                row['value'] = row['frequency'] if chart == 'low_stock' else row['stock_qty']
+                row['value'] = row['stock_qty']
         return {'rows': rows, 'total': total, 'has_more': offset + len(rows) < total}
 
     @api.model
@@ -285,7 +276,7 @@ class AnalyticsStockReport(models.AbstractModel):
         if chart is not None:
             if chart not in _PRODUCT_CHARTS:
                 raise ValidationError(_('Gráfico de stock inválido.'))
-            return self._product_chart(stock, domain, chart, filters, offset)
+            return self._product_chart(stock, domain, chart, offset)
         total = stock.search_count(domain)
         fields_list = ['id', 'product_code', 'product_name', 'warehouse_code', 'warehouse_name',
                        'line_name', 'brand', 'supplier', 'movement_date',
@@ -381,7 +372,7 @@ class AnalyticsStockReport(models.AbstractModel):
         # fechados ni como productos de antigüedad 0-30 días.
         result['missing_dates'] = missing_dates
         result['charts'] = {
-            key: self._product_chart(stock, domain, key, filters) for key in _PRODUCT_CHARTS
+            key: self._product_chart(stock, domain, key) for key in _PRODUCT_CHARTS
         }
         result['options'] = self._filter_options(stock, scope_domain)
         return result

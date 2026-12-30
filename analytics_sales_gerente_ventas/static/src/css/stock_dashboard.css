@@ -54,8 +54,7 @@
   --as-chart:#8cbaff;
   --as-chart-base:#4d7ada;
 }
-.as-stock-rank-panel[data-kind="low_stock"] {--as-chart:#ffbd86;--as-chart-base:#d27454}
-.as-stock-rank-panel[data-kind="no_movement"] {--as-chart:#fda4b5;--as-chart-base:#c0517d}
+.as-stock-rank-panel[data-kind="no_movement"] {grid-column:1/-1;--as-chart:#fda4b5;--as-chart-base:#c0517d}
 .as-stock-rank-heading,.as-stock-rank-main,.as-stock-rank-site,.as-stock-rank-meta {
   display:flex;
   justify-content:space-between;
@@ -72,7 +71,7 @@
   scrollbar-color:#67608a #141c2c;
 }
 .as-stock-ranks {padding:0 20px 14px}
-.as-stock-ranks:focus-visible,.as-stock-comparison:focus-visible,.as-stock-limits select:focus-visible,
+.as-stock-ranks:focus-visible,.as-stock-comparison:focus-visible,
 .as-stock-compare-head button:focus-visible {outline:2px solid #bda3f7;outline-offset:-2px}
 .as-stock-rank-line {
   display:grid;
@@ -110,31 +109,6 @@
 .as-stock-rank-site strong {white-space:nowrap;color:var(--as-chart)}
 .as-stock-rank-meta {color:#acbcda;font-size:10.5px;margin:4px 0 9px;flex-wrap:wrap}
 .as-stock-products .as-stock-meter {height:5px}
-.as-stock-limits,.as-stock-limits label {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.as-stock-limits {padding-top:6px;gap:6px 15px}
-.as-stock-limits label {color:#c7d3ea;font-size:11px;margin:0}
-.as-stock .as-stock-limits select,
-.as-stock .as-stock-limits select option {
-  color-scheme:dark;
-  color:#e9efff !important;
-  background-color:#182238 !important;
-}
-.as-stock .as-stock-limits select {
-  padding:4px 7px;
-  min-width:52px;
-  font-weight:700;
-  border:1px solid #35415c;
-  border-radius:7px;
-  cursor:pointer;
-}
-.as-stock .as-stock-limits select:focus {border-color:#a38ef0}
-.as-stock .as-stock-limits select:disabled {cursor:wait;opacity:.75}
-.as-stock .as-stock-limits select option {background-color:#141d30 !important}
-.as-stock .as-stock-limits select option:hover {background-color:#3d3b61 !important}
-.as-stock .as-stock-limits select option:checked {
-  background-color:#51466f !important;
-  color:#fff !important;
-}
 .as-stock-wide {grid-column:1/-1}
 .as-stock-comparison {margin:0 20px 16px;max-height:440px}
 .as-stock-compare-row {
