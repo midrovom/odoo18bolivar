@@ -2,6 +2,39 @@
 
 Complemento independiente del módulo **analytics_sales 18.0.1.1.94**.
 
+## 18.0.1.0.26 — Análisis de stock con el diseño del informe gerencial
+
+### Cómo actualizar
+
+1. Conserva el módulo principal **analytics_sales 18.0.1.1.94**. Reemplaza la carpeta `analytics_sales_gerente_ventas` por la del ZIP y reinicia el servicio de Odoo.
+2. En Aplicaciones, actualiza **Analytics Sales - Gerente de Ventas** sin desinstalarlo. Recarga el navegador con **Ctrl + F5**.
+3. Abre **Analytics Sales → Análisis de stock**. Si vienes de la versión 18.0.1.0.24 o anterior y faltan ventas, usa **Actualizar información** con un perfil de Administrador o Gerente de ventas.
+
+La actualización desde la 18.0.1.0.25 cambia la presentación del análisis de stock. Mantiene los modelos, los permisos, las asignaciones de locales, la configuración de las APIs y las tareas programadas. Los datos y los indicadores se obtienen de Odoo. El complemento funciona sin el HTML independiente.
+
+### Secciones
+
+- **Resumen** presenta el stock neto, los productos únicos, las entradas, los movimientos y las ventas. El anillo muestra los días desde el último movimiento. Pulsa una franja para consultar los productos de ese rango. Las barras por línea permiten alternar entre movimientos y ventas.
+- **Bodegas** compara el inventario y la actividad por ubicación. Pulsa una bodega para ver los productos que corresponden a esa selección.
+- **Productos** permite comparar líneas, marcas, proveedores y productos. La tabla se puede ordenar, consolidar por código o desglosar por bodega. Pulsa una fila para consultar las existencias y las ventas del producto en sus bodegas.
+- **Sin movimientos** muestra el stock positivo con frecuencia cero. Si el mismo producto registra actividad en otras bodegas seleccionadas, el diagrama permite explorar esos casos antes de evaluar traslados.
+
+### Uso y alcance
+
+**Filtros** permite buscar productos y elegir varias bodegas, una línea, una marca y un proveedor. Los filtros rápidos se generan a partir de las bodegas autorizadas. Los rangos de días de la tabla de productos afectan únicamente a esa tabla.
+
+**Exportar CSV** descarga los 13 campos de todas las filas que cumplen los filtros generales. **CSV de esta tabla** incluye las filas de todas las páginas del detalle seleccionado. El icono de impresión prepara un resumen en fondo claro para papel o PDF.
+
+Los cuatro perfiles conservan el acceso de la versión 18.0.1.0.25. Cada perfil ve y exporta únicamente las bodegas que le permite el servidor. **Actualizar información** está disponible para Administrador y Gerente de ventas. **Recargar vista** muestra los últimos datos disponibles en Odoo para Supervisor y Tienda.
+
+La hora de actualización se muestra en la zona horaria del navegador. La fecha y los días desde el último movimiento provienen de `getstockmov`. Las prioridades orientan la revisión y no ejecutan transferencias ni ajustes de stock.
+
+---
+
+## Historial de versiones anteriores
+
+Las secciones siguientes describen cada versión en la fecha de su publicación.
+
 ## 18.0.1.0.25 — Ventas y movimientos por línea
 
 ### Actualización desde la versión 18.0.1.0.24
@@ -29,10 +62,6 @@ Complemento independiente del módulo **analytics_sales 18.0.1.1.94**.
 El servidor limita los datos antes de enviarlos al navegador. Compara el nombre de la bodega (`nBodega`) con el nombre del local autorizado y admite las bodegas de un establecimiento cuando el perfil tiene asignados todos sus locales. Los filtros, los indicadores y el CSV respetan ese alcance. **Recargar vista** consulta los datos ya sincronizados en Odoo. Se conservan los permisos de configuración, costos y rentabilidad.
 
 ---
-
-## Historial de versiones anteriores
-
-Las siguientes notas describen las funciones disponibles en cada versión. Para los perfiles, las columnas y los cálculos vigentes, consulta la sección 18.0.1.0.25.
 
 ## 18.0.1.0.24 — Análisis de inventario por producto
 

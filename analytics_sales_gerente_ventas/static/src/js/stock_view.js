@@ -1,594 +1,542 @@
 /** @odoo-module **/
 
+// Una instancia por acción de Odoo. Los datos llegan filtrados por el servidor.
 export function mountStockView(root, report, preferences) {
-    const controller = new AbortController();
-    const { signal } = controller;
-    const $ = selector => root.querySelector(selector);
-    const $$ = selector => [...root.querySelectorAll(selector)];
-    const paths = {
-     help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.2 1.8c-1.1.8-1.7 1-1.7 2.5M12 17h.01"/>',
-     info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
-     down:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
-     up:'<path d="M12 20V4M5 11l7-7 7 7"/>',arrow:'<path d="M12 4v16m-7-7 7 7 7-7"/>',
-     reset:'<path d="M3 10a9 9 0 1 1 1.5 7M3 4v6h6"/>',search:'<circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/>',
-     close:'<path d="m6 6 12 12M18 6 6 18"/>',check:'<path d="m5 12 4 4L19 6"/>',
-     warehouse:'<path d="m3 21 0-13 9-5 9 5v13H3Zm4 0V10h10v11M7 14h10m-10 4h10"/>',
-     cube:'<path d="M3 7l9-5 9 5v10l-9 5-9-5Zm0 0 9 5 9-5M12 12v10M7.5 4.5l9 5"/>',
-     line:'<path d="m12 3 10 5-10 5L2 8Zm-10 9 10 5 10-5M2 16l10 5 10-5"/>',
-     brand:'<path d="M3 3h9l9 9-9 9-9-9Z"/><circle cx="8" cy="8" r="1.4"/>',
-     supplier:'<path d="M2 17h2m4 0h8m4 0h2v-6l-4-4h-3m0 10V4H2v13M15 12h7"/><circle cx="6" cy="17" r="2.3"/><circle cx="18" cy="17" r="2.3"/>',
-     sort:'<path d="M8 9V4m-3 3 3-3 3 3M16 4v16m-3-3 3 3 3-3M8 7v13"/>',
-     chevron:'<path d="m6 9 6 6 6-6"/>',right:'<path d="m9 6 6 6-6 6"/>',
-     rank:'<path d="M3 20h18M5 16v-5h3v5m3 0V4h3v12m3 0V8h3v8"/>',
-     pause:'<circle cx="12" cy="12" r="9"/><path d="M10 9v6m4-6v6"/>',
-     expand:'<path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/>',
-     collapse:'<path d="M9 4v5H4m11-5v5h5M9 20v-5H4m11 5v-5h5"/>',
-     filter:'<path d="M3 5h18l-7 8v6l-4 2v-8Z"/>',
-     calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/>',
-     more:'<path d="M5 12h14m-7-7 7 7-7 7"/>'
+    const abort = new AbortController();
+    const listen = (target, event, listener) => target.addEventListener(event, listener, {signal: abort.signal});
+    const $ = id => root.querySelector('#as26-' + id);
+    const roleLabel = {
+        administrador: 'Administrador', gerente_ventas: 'Gerente de ventas',
+        supervisor: 'Supervisor', tienda: 'Tienda',
+    }[report.role] || '';
+    const syncTime = report.updated_at ? new Date(report.updated_at.replace(' ', 'T') + 'Z') : null;
+    const synchronized = syncTime && Number.isFinite(syncTime.valueOf());
+    const syncLabel = synchronized
+        ? 'Actualizado el ' + new Intl.DateTimeFormat('es-EC', {
+            day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+        }).format(syncTime)
+        : 'Sin fecha de sincronización';
+    const fileDate = synchronized ? report.updated_at.slice(0,10) : new Date().toISOString().slice(0,10);
+    const icons={
+      sales:'<path d="M3 3h2l2.8 12h11.7l2.3-8.5H6M10 10l2 2 4-4"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/>',
+      cube:'<path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/>',
+      layers:'<path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/>',
+      box:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+      arrow:'<path d="M4 12h16m-6-6 6 6-6 6"/>',
+      chevron:'<path d="m9 6 6 6-6 6"/>',prev:'<path d="m15 6-6 6 6 6"/>',
+      in:'<path d="M12 2v12m-5-5 5 5 5-5M3 14v5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5"/>',
+      flow:'<path d="M3 7h17l-4.5-4.5M21 17H4l4.5 4.5"/>',
+      calendar:'<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M7 3v4m10-4v4M3 10.5h18"/>',
+      wh:'<path d="M3 21V8l9-5 9 5v13H3Zm4 0V11h10v10M7 14h10M7 17h10"/>',
+      filter:'<path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/>',
+      print:'<path d="M6 9V3h12v6M6 17H3V9h18v8h-3m-12-3h12v7H6zM17 11.5h1"/>',
+      info:'<circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5m0-9v.1"/>',
+      guide:'<path d="M12 6c-3-2-6.5-2-10-1v14c3.5-1 7-1 10 1 3-2 6.5-2 10-1V5c-3.5-1-7-1-10 1Zm0 0v14"/>',
+      close:'<path d="M5 5l14 14M19 5 5 19"/>',
+      clock:'<circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/>',
+      alert:'<path d="M10.4 4.2a1.9 1.9 0 0 1 3.2 0l8 14a1.8 1.8 0 0 1-1.6 2.6H4a1.8 1.8 0 0 1-1.6-2.6zM12 9v4.5m0 3v.1"/>',
+      search:'<circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/>',
+      up:'<path d="M12 20V4m-6 6 6-6 6 6"/>',down:'<path d="M12 4v16m-6-6 6 6 6-6"/>',
+      sort:'<path d="M8 19V5L4 9m12-4v14l4-4"/>',
+      cross:'<path d="M5 4h14v16H5zM9 2v4m6-4v4M8 11h8m-8 4h5"/>',
+      pause:'<circle cx="12" cy="12" r="9"/><path d="M9.5 8.5v7m5-7v7"/>'
     };
-    function ic(key,n=17,cl=''){return `<svg aria-hidden="true" class="${cl}" width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[key]}</svg>`}
-    for (const el of $$('[data-icon]')) {
-        if (!el.querySelector('svg')) el.insertAdjacentHTML('afterbegin', ic(el.dataset.icon, el.classList.contains('stockbadge') ? 21 : 17));
-    }
-    $('#as23-selectors').replaceChildren();
-    function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-    const e=escapeHtml, norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
-    const nf=new Intl.NumberFormat('es-EC',{maximumFractionDigits:2}), compareStr=new Intl.Collator('es',{numeric:true,sensitivity:'base'}).compare;
-    const n=x=>x==null?'—':nf.format(x);
-    const fmtDate=x=>x?x.split('-').reverse().join('/'):'—';
-    const pct=(v,t)=>v!=null&&t>0&&v>=0?(v&&v*100/t<0.01?'&lt;0,01 %':n(v*100/t)+' %'):'—';
-    const uniq=(rows,key)=>new Set(rows.map(r=>r[key])).size;
-    const { catalog, warehouses: sites, rows: raw } = report;
-    const productIds = new Map();
-    for (const [code] of catalog) {
-        if (!productIds.has(code)) productIds.set(code, productIds.size);
-    }
-    const products=catalog.map(([code,name,line,brand,supplier])=>({code,name,line,brand,supplier,pid:productIds.get(code),search:norm([code,name,supplier,brand,line].join(' '))}));
-    const places=sites.map(([code,name],id)=>({wid:id,wh:name,wcode:code}));
-    const all=raw.map(([p,w,stock,income,freq,date,days,sales=null],id)=>({...products[p],...places[w],id,stock,income,freq,date,days,sales}));
-    const emptyFilters=()=>({q:'',wh:new Set(),line:'',brand:'',supplier:''});
-    let filters=emptyFilters(), visible=[], byProduct,byPlace,totals, idle=[], mode='all', picker=null, debounce=0;
+    const ic=(i,s=18)=>'<svg aria-hidden="true" width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icons[i]+'</svg>';
+    const e=x=>String(x??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
+    const norm=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+    const locale=new Intl.Collator('es',{sensitivity:'base',numeric:true}).compare;
+    const nf=new Intl.NumberFormat('de-DE',{maximumFractionDigits:2}), pf=new Intl.NumberFormat('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1});
+    const n=x=>x==null?'—':nf.format(x), perc=(x,t)=>x!=null&&t>0&&x>=0?(x>0&&100*x/t<.05?'&lt;0,1':pf.format(100*x/t))+' %':'—', ratio=(x,t)=>t>0?Math.min(100,Math.max(0,100*x/t)):0;
+    const plural=(qty,s,m=s+'s')=>n(qty)+' '+(qty===1?s:m);
+    const date=iso=>iso?iso.split('-').reverse().join('/'):'—';
+    const roundQty=value=>Math.round(value*100)/100;
+    const lines={'TELEFONOS':'Teléfonos','ACCESORIOS DE TELEFONOS':'Accesorios de teléfonos','ACCESORIOS DE COMPUTACION':'Accesorios de computación','REPUESTOS PARA TELEFONOS Y TABLETS':'Repuestos para teléfonos y tablets','PRODUCTOS EN PROMOCION':'Productos en promoción','PERIFERICOS':'Periféricos','LINEA BLANCA':'Línea blanca','SEGURIDAD ELECTRONICA':'Seguridad electrónica','PARTES Y PIEZAS DE COMPUTACION':'Partes y piezas de computación','EQUIPOS PORTATILES':'Equipos portátiles','ACCESORIOS PARA PORTATILES Y TABLETAS':'Accesorios para portátiles y tabletas'};
+    const lineName=x=>Object.prototype.hasOwnProperty.call(lines,x)?lines[x]:x.charAt(0)+x.slice(1).toLowerCase();
 
-    const defs={
-     wh:{title:'Bodegas',label:'Todas las bodegas',icon:'warehouse',options:places.map(w=>[w.wid,w.wh,w.wcode]).sort((a,b)=>compareStr(a[1],b[1]))},
-     line:{title:'Línea',label:'Todas las líneas',icon:'line'},brand:{title:'Marca',label:'Todas las marcas',icon:'brand'},
-     supplier:{title:'Proveedor',label:'Todos los proveedores',icon:'supplier'}
-    };
-    for(const [key,s] of Object.entries(defs)){
-     if(key!=='wh') s.options=[...new Set(products.map(p=>p[key]))].sort(compareStr).map(x=>[x,x,'']);
-     $('#as23-selectors').insertAdjacentHTML('beforeend',`<div class="control" id="as23-c-${key}"><span class="stock-label" id="as23-l-${key}">${s.title}</span><button type="button" id="as23-p-${key}" class="fieldpick" data-pick="${key}" aria-expanded="false" aria-labelledby="as23-l-${key} as23-v-${key}">${ic(s.icon)}<span id="as23-v-${key}"></span>${ic('chevron',15)}</button></div>`);
-    }
-    const saved = preferences.filters;
-    if (saved) {
-        $('#as23-search').value = saved.q;
-        filters.wh = new Set(places.filter(w => saved.wh.includes(w.wcode)).map(w => w.wid));
-        for (const key of ['line','brand','supplier']) {
-            if (defs[key].options.some(option => option[0] === saved[key])) filters[key] = saved[key];
-        }
-    }
-    const pairCodes = ['BPC', 'BVD'];
-    const allowPair = sites.length > 2 && pairCodes.every(code => places.some(w => w.wcode === code));
-    function syncFilters(){
-     preferences.filters = {...filters, wh:[...filters.wh].map(wid => places[wid].wcode)};
-     const list=[];
-     for(const [key,s] of Object.entries(defs)){
-       const multiple=key==='wh', val=filters[key], active=multiple?val.size>0:!!val;
-       const caption=active?(multiple?(val.size>1?n(val.size)+' bodegas':places[[...val][0]].wh):val):s.label;
-       $('#as23-v-'+key).textContent=caption;
-       $('#as23-p-'+key).title=caption;
-       $('#as23-p-'+key).classList.toggle('chosen',active);
-       if(active){
-          if(multiple && val.size<=4) for(const wid of val)list.push(`<button type="button" class="chip" data-unpick="wh" data-wid="${wid}"><span class="truncate">${e(places[wid].wh)}</span>${ic('close',13)}</button>`);
-          else list.push(`<button type="button" class="chip" data-unpick="${key}"><span class="truncate">${e(caption)}</span>${ic('close',13)}</button>`);
-       }
-     }
-     $('#as23-active').innerHTML=list.join('');
-     $('#as23-clearSearch').hidden=!$('#as23-search').value;
-    }
-
-    function closePicker(focus=false){
-     if(!picker)return;
-     const btn=$('#as23-p-'+picker.key);
-     btn.setAttribute('aria-expanded','false');
-     picker.el.remove();picker=null;
-     if(focus)btn.focus();
-    }
-
-    function makeOptions(){
-     const {el,key,pending}=picker, multi=key==='wh', s=defs[key], q=norm(el.querySelector('input').value);
-     const opts=el.querySelector('.choices'), top=opts.scrollTop;
-     const markup=s.options.map(([value,label,code],index)=>{
-       if(q&&!norm(label+' '+code).includes(q))return '';
-       const checked=multi?pending.has(value):filters[key]===value;
-       return `<button type="button" class="opt" data-opt="${index}" ${multi?'role="checkbox" aria-checked':'role="option" aria-selected'}="${checked}">${multi?`<span class="box">${checked?ic('check',13):''}</span>`:''}<span>${e(label)}</span>${code?`<small>${e(code)}</small>`:checked?ic('check',15):''}</button>`;
-     }).join('');
-     opts.innerHTML=(!multi&&!q?`<button type="button" class="opt" role="option" aria-selected="${!filters[key]}" data-opt="-1">${s.label}</button>`:'')+(markup||'<div class="empty">Sin coincidencias</div>');
-     opts.scrollTop=top;
-     if(multi)el.querySelector('.applybar span').textContent=pending.size&&pending.size<sites.length?n(pending.size)+' de '+sites.length+' bodegas':'Todas las bodegas';
-    }
-
-    function openPicker(key){
-     const was=picker?.key;closePicker(); if(was===key)return;
-     const def=defs[key], btn=$('#as23-p-'+key), multi=key==='wh', el=document.createElement('div');
-     el.className='pop';el.setAttribute('role','dialog');el.setAttribute('aria-label',def.title);
-     const helpPresets=`<div class="presets"><button type="button" data-set="all">Todas</button>${allowPair?'<button type="button" data-set="only">Solo BPC y BVD</button><button type="button" data-set="exclude">Excluir BPC y BVD</button>':''}</div>`;
-     el.innerHTML=`<div class="inputwrap">${ic('search',16)}<input type="search" autocomplete="off" aria-label="Buscar en ${def.title}" placeholder="Buscar ${def.title.toLowerCase()}…"></div>${multi?helpPresets:''}<div class="choices" role="${multi?'group':'listbox'}" aria-label="${def.title}"></div>${multi?'<div class="applybar"><span></span><button type="button" class="primary" data-apply>Aplicar</button></div>':''}`;
-     $('#as23-c-'+key).append(el);picker={el,key,pending:new Set(filters.wh)};
-     btn.setAttribute('aria-expanded','true');makeOptions();
-     if(el.getBoundingClientRect().right>root.getBoundingClientRect().right-10)el.classList.add('right');
-     const left = root.getBoundingClientRect().left;
-     if(el.getBoundingClientRect().left<left+10)el.style.left=(left+12-btn.getBoundingClientRect().left)+'px';
-     const input=el.querySelector('input');
-     input.focus({preventScroll:true});
-     input.oninput=()=>{makeOptions();el.querySelector('.choices').scrollTop=0};
-     el.addEventListener('click',event=>{
-       const b=event.target.closest('button');if(!b)return;
-       if(b.hasAttribute('data-apply')){
-         filters.wh=picker.pending.size===places.length?new Set():new Set(picker.pending);
-       }else if(b.hasAttribute('data-set')){
-         const keyset=b.dataset.set;
-         picker.pending=new Set(places.filter(x=>keyset==='all'?false:(keyset==='only')===pairCodes.includes(x.wcode)).map(x=>x.wid));
-         input.value='';makeOptions();return;
-       }else if(b.hasAttribute('data-opt')){
-         const option=def.options[Number(b.dataset.opt)]?.[0]??'';
-         if(multi){
-           const set=picker.pending;
-           if(set.has(option))set.delete(option);else set.add(option);
-           b.setAttribute('aria-checked',String(set.has(option)));b.querySelector('.box').innerHTML=set.has(option)?ic('check',13):'';
-           el.querySelector('.applybar span').textContent=set.size&&set.size<sites.length?n(set.size)+' de '+sites.length+' bodegas':'Todas las bodegas';
-           return;
-         }
-         filters[key]=option;
-       }else return;
-       closePicker(true);applyFilters();
-     });
-     el.onkeydown=event=>{
-      if(event.key==='Enter'&&event.target===input){event.preventDefault();el.querySelector('.opt')?.click()}
-      if(['ArrowDown','ArrowUp'].includes(event.key)){
-        event.preventDefault();const opts=[...el.querySelectorAll('.opt')],index=opts.indexOf(document.activeElement);
-        opts[Math.max(0,Math.min(opts.length-1,index+(event.key==='ArrowUp'?-1:1)))]?.focus();
-      }
-     };
-    }
-
-    function seed(extras){return {...extras,stock:0,income:null,sales:null,missingSales:0,freq:0,date:null,days:null,rows:[]}}
-
-    function add(a,r){
-     a.stock+=Math.round(r.stock*100);
-     if(r.income!=null)a.income=(a.income??0)+Math.round(r.income*100);
-     if(r.sales!=null)a.sales=(a.sales??0)+Math.round(r.sales*100);
-     else a.missingSales++;
-     a.freq+=r.freq;
-     if(r.date&&(!a.date||r.date>a.date)){a.date=r.date;a.days=r.days}
-     a.rows.push(r);
-    }
-
-    function finish(a){a.stock/=100;if(a.income!==null)a.income/=100;if(a.sales!==null)a.sales/=100;a.places=a.rows.length;return a}
-
-    function alternate(a,b){return b.freq-a.freq||compareStr(b.date||'',a.date||'')||compareStr(a.wh,b.wh)}
-
-    function compute(){
-     const tokens=norm(filters.q).split(' ').filter(Boolean);
-     visible=all.filter(r=>(!filters.wh.size||filters.wh.has(r.wid))&&['brand','line','supplier'].every(k=>!filters[k]||filters[k]===r[k])&&tokens.every(x=>r.search.includes(x)));
-     byProduct=new Map();byPlace=new Map();totals=seed({});
-     for(const r of visible){
-       if(!byProduct.has(r.pid))byProduct.set(r.pid,seed({id:r.pid,pid:r.pid,code:r.code,name:r.name,line:r.line,brand:r.brand,supplier:r.supplier}));
-       if(!byPlace.has(r.wid))byPlace.set(r.wid,seed({...places[r.wid],id:r.wid}));
-       add(byProduct.get(r.pid),r);add(byPlace.get(r.wid),r);add(totals,r);
-     }
-     for(const group of [byPlace,byProduct])group.forEach(finish);
-     finish(totals);
-     idle=visible.filter(r=>r.stock>0&&r.freq===0).map(r=>{
-       const others=byProduct.get(r.pid).rows.filter(x=>x.wid!==r.wid&&x.freq>0).sort(alternate);
-       const dest=others[0];
-       return {...r,others,dest:dest?.wh??null,destFreq:dest?.freq??null,destDate:dest?.date??null};
-     });
-    }
-
-    const makeCol=(key,label,width,right=false)=>({key,label,width,right});
-    const numberCol=(k,l,w)=>makeCol(k,l,w,true);
-    const orderCol=makeCol('index','#',4);
-    const inventoryViews = {
-        prod: {
-            id: 'prod', title: 'Consolidado por producto', sort: 'stock',
-            cols: [
-                orderCol, makeCol('name', 'Producto', 28), numberCol('stock', 'Stock', 10),
-                numberCol('income', 'Ingresos', 10), numberCol('sales', 'Ventas', 10),
-                numberCol('freq', 'Frecuencia', 11), numberCol('places', 'Bodegas', 9),
-                numberCol('days', 'Días', 6), numberCol('date', 'Último mov.', 12),
-            ],
-        },
-        rank: {
-            id: 'rank', title: 'Detalle por bodega', sort: 'freq',
-            cols: [
-                orderCol, makeCol('name', 'Producto', 21), makeCol('wh', 'Bodega', 12),
-                makeCol('brand', 'Marca / Proveedor', 12), numberCol('stock', 'Stock', 8),
-                numberCol('income', 'Ingresos', 8.5), numberCol('sales', 'Ventas', 8.5),
-                numberCol('freq', 'Frecuencia', 10), numberCol('days', 'Días', 5),
-                numberCol('date', 'Último mov.', 11),
-            ],
-        },
-    };
-    const grids = {
-        inventory: {...(preferences.inventoryMode === 'rank' ? inventoryViews.rank : inventoryViews.prod)},
-        wh:{id:'wh',title:'Movimiento por Bodega',sort:'stock',cols:[orderCol,makeCol('wh','Bodega',27),numberCol('stock','Stock · % del total',20),numberCol('freq','Movimientos · % del total',22),numberCol('income','Ingresos',16),numberCol('places','SKU',11)]},
-        idle:{id:'idle',title:'Productos sin movimientos',sort:'stock',cols:[orderCol,makeCol('name','Producto',26),makeCol('wh','Bodega de origen',16),numberCol('stock','Stock',9),makeCol('dest','Otra bodega con actividad',20),numberCol('destFreq','Frecuencia',11),numberCol('destDate','Último mov.',14)]}
-    };
-
-    function setupGrid(g) {
-        const sort = preferences[g.id];
-        if (sort) g.sort = sort.key;
-        g.dir = sort ? sort.dir : -1;
-        g.open = null;
-     g.host.innerHTML=`<div class="mobile-select"><label for="as23-sort-${g.id}">Ordenar por</label><select id="as23-sort-${g.id}" data-sort-select="${g.id}">${g.cols.slice(1).map(c=>`<option value="${c.key}">${c.label}</option>`).join('')}</select><button type="button" class="iconbutton" data-dir="${g.id}" aria-label="Invertir el orden"></button></div><div class="gridbox" tabindex="0" role="region" aria-label="${g.title}"><table class="mainTable ${g.id}" aria-label="${g.title}"><colgroup>${g.cols.map(c=>`<col style="width:${c.width}%">`).join('')}</colgroup><thead></thead><tbody></tbody></table></div><div class="gridfoot"></div>`;
-     g.box=g.host.querySelector('.gridbox');g.body=g.host.querySelector('tbody');g.head=g.host.querySelector('thead');
-     g.foot=g.host.querySelector('.gridfoot');g.select=g.host.querySelector('select');g.reverse=g.host.querySelector('[data-dir]');
-        g.box.onscroll = () => {
-            if (g.box.scrollHeight - g.box.scrollTop - g.box.clientHeight < 110 && g.shown < g.data.length) {
-                more(g);
-            }
+    // Un código puede llevar distinta información descriptiva según la bodega.
+    // El consolidado agrupa por código y la fila detallada conserva la descripción de origen.
+    const ids = new Map();
+    const products = report.catalog.map(([code,name,line,brand,supplier]) => {
+        if (!ids.has(code)) ids.set(code, ids.size);
+        return {pid:ids.get(code),code,name,line,brand,supplier,text:norm([code,name,line,brand,supplier].join(' '))};
+    });
+    const places = report.warehouses.map(([key,raw],wid)=>({key,raw,wid,wh:raw}));
+    const rows = report.rows.map(([p,w,stock,entries,mov,iso,elapsed,units],id)=>{
+        const days = iso && elapsed != null ? elapsed : null;
+        return {
+            ...products[p], ...places[w], stock, mov, days, date:iso || null, id,
+            income:entries == null ? null : Math.round(entries*100),
+            sales:units == null ? null : Math.round(units*100),
+            band:days==null?3:days<90?0:days<=365?1:2,
+            old:days!=null&&days>=90?stock:0, aged:days>365?stock:0, idle:stock>0&&mov===0?stock:0
         };
-        g.select.onchange = () => changeOrder(g, g.select.value);
-        g.reverse.onclick = () => changeOrder(g, g.sort, true);
+    });
+    const isIncident = w => /\b(robos?|hurtos?|incidencias?)\b/.test(norm(w.wh));
+    function group(list,dim){
+     const m=new Map();
+     for(const r of list){
+       const k=dim?r[dim]:0;
+       if(!m.has(k))m.set(k,{...(dim==='wid'?places[k]:dim==='pid'?{pid:k,code:r.code,name:r.name,line:r.line,brand:r.brand,supplier:r.supplier}:{}),k,stock:0,mov:0,income:null,sales:null,old:0,aged:0,idle:0,days:null,date:null,parts:[0,0,0,0],items:[]});
+       const g=m.get(k);
+       g.stock+=r.stock;g.old+=r.old;g.aged+=r.aged;g.mov+=r.mov;g.idle+=r.idle;
+       if(r.sales!=null)g.sales=(g.sales??0)+r.sales;
+       if(r.income!=null)g.income=(g.income??0)+r.income;
+       if(r.date && (!g.date || r.date>g.date)){g.date=r.date;g.days=r.days}
+       g.parts[r.band]+=r.stock;g.items.push(r);
+     }
+     for(const g of m.values()){
+        g.count=g.items.length;
+        for(const key of ['stock','old','aged','idle'])g[key]=roundQty(g[key]);
+        g.parts=g.parts.map(roundQty);
+     }
+     return m
     }
-
-    function renderInventory() {
-        const g = grids.inventory;
-        const consolidated = g.id === 'prod';
-        const count = consolidated ? byProduct.size : visible.length;
-        const unit = consolidated ? (count === 1 ? 'producto' : 'productos')
-                                  : (count === 1 ? 'registro' : 'registros');
-        $('#as23-inventorycount').textContent = n(count) + ' ' + unit;
-        for (const button of $$('[data-inventory]')) {
-            button.setAttribute('aria-pressed', String(button.dataset.inventory === g.id));
-        }
-        bind(g, consolidated ? [...byProduct.values()] : visible);
+    const order=(arr,k,dir=-1)=>[...arr].sort((a,b)=>a[k]==null&&b[k]==null?0:a[k]==null?1:b[k]==null?-1:dir*(typeof a[k]==='number'?a[k]-b[k]:locale(a[k],b[k]))||locale(a.code||a.key||a.k,b.code||b.key||b.k));
+    const empty=()=>({wh:[],line:'',brand:'',supplier:'',q:''});
+    let filters=empty(),tab='home',visible,T,P,W,whList,prodList,I,stats,modal,groups,tableRows;
+    let mode='pid',band='all',segment='all',dim='line',measure='aged',whMeasure='stock',sortKey='stock',direction=-1,page=0;
+    const pages={home:['Resumen','Análisis de inventario'],wh:['Bodegas','Distribución por bodega'],prod:['Productos','Análisis de inventario por producto'],idle:['Sin movimientos','Stock sin movimientos']};
+    const bands=['Menos de 90 días','90 a 365 días','Más de 365 días','Sin fecha'];
+    const names={line:'Línea',brand:'Marca',supplier:'Proveedor',pid:'Producto',wid:'Bodega',stock:'Stock',aged:'Más de 365 días',old:'90 días o más',mov:'Movimientos',income:'Entradas',sales:'Ventas',idle:'Frecuencia cero'};
+    const crit={'all':'Todas las fechas','old':'90 días o más',0:'Menos de 90 días',1:'90 a 365 días',2:'Más de 365 días',3:'Sin fecha'};
+    function filterRows(f){
+     const tokens=norm(f.q).split(' ').filter(Boolean), wh=new Set(f.wh);
+     return rows.filter(r=>(!wh.size||wh.has(r.wid))&&['line','brand','supplier'].every(k=>!f[k]||f[k]===r[k])&&tokens.every(t=>r.text.includes(t)))
     }
-
-    function selectInventory(view) {
-        const g = grids.inventory;
-        if (view === g.id || !Object.prototype.hasOwnProperty.call(inventoryViews, view)) return;
-        preferences.inventoryMode = view;
-        Object.assign(g, inventoryViews[view]);
-        setupGrid(g);
-        if (debounce) applyFilters();
-        else renderInventory();
-        updateNav();
-    }
-
-    function sortGrid(g){
-     const k=g.sort;
-     g.data.sort((a,b)=>{
-       if(a[k]==null||b[k]==null){if(a[k]!=null)return -1;if(b[k]!=null)return 1}
-       else{
-        const d=typeof a[k]==='number'?a[k]-b[k]:compareStr(a[k],b[k]);
-        if(d)return d*g.dir;
-       }
-       if(g.id==='rank'&&k==='freq')return (b.income??-Infinity)-(a.income??-Infinity)||a.id-b.id;
-       return compareStr(a.code||a.wh,b.code||b.wh)||compareStr(a.wh||'',b.wh||'')||a.id-b.id;
+    function calculate(){
+     visible=filterRows(filters);T=group(visible).get(0);
+     P=group(visible,'pid');W=group(visible,'wid');
+     whList=order(W.values(),'stock');prodList=order(P.values(),'stock');
+     I=visible.filter(r=>r.idle).map(r=>{
+        const others=P.get(r.pid).items.filter(x=>x.mov>0).sort((a,b)=>b.mov-a.mov||(b.date||'').localeCompare(a.date||'')||locale(a.wh,b.wh));
+        const ref=others[0],recent=others.some(x=>x.days!=null&&x.days<90);
+        return {...r,ref,others,recent,other:ref?.wh,otherMov:ref?.mov,otherDays:ref?.date};
      });
+     stats={};
+     for(const [key,list] of Object.entries({all:I,yes:I.filter(r=>r.ref),recent:I.filter(r=>r.recent),past:I.filter(r=>r.ref&&!r.recent),no:I.filter(r=>!r.ref)}))
+        stats[key]={list,qty:list.reduce((a,x)=>a+x.stock,0),sku:new Set(list.map(x=>x.pid)).size};
     }
-
-    function changeOrder(g,k,flip=false){
-     g.dir=(flip||g.sort===k)?-g.dir:(['name','wh','brand','dest'].includes(k)?1:-1);
-     g.sort=k;preferences[g.id]={key:k,dir:g.dir};redraw(g);
+    const link=(act,label,extra='',cls='textlink')=>`<button type="button" class="${cls}" data-act="${act}" ${extra}>${label}</button>`;
+    const emptyView=(title,sub='')=>`<div class="empty">${ic('search',26)}<h3>${title}</h3><p>${sub}</p></div>`;
+    const dot=i=>`<i class="dot c${i}"></i>`;
+    const cap=(t,s='',extra='')=>`<div class="cap"><div><h2>${t}</h2>${s?'<p>'+s+'</p>':''}</div>${extra}</div>`;
+    function kpis(){
+     const set=[['cube','Stock neto',T?.stock??0],['box','Productos únicos',P.size],['in','Entradas',T?.income==null?null:T.income/100],['flow','Movimientos',T?.mov??0],['sales','Ventas',T?.sales==null?null:T.sales/100]];
+     return set.map(([icon,label,q],i)=>`<div class="metric m${i}"><div class="metric-icon">${ic(icon,23)}</div><div><span>${label}${i===0||i===2||i===4?'<em> (uds.)</em>':''}</span><div class="metricval">${n(q)}${i===0||i===2||i===4?'<small> uds.</small>':''}</div></div></div>`).join('')
     }
-
-    function meter(v,max,k,share=null){
-     if(v==null)return '<span class="missing">Sin dato</span>';
-     const percent=Math.max(0,Math.min(100,max>0?v*100/max:0));
-     return `<div class="meter ${k}"><span class="ab"><strong>${n(v)}</strong>${share==null?'':`<small>${pct(v,share)}</small>`}</span><span class="track" aria-hidden="true"><i class="${v>0?'positive':''}" style="width:${percent.toFixed(4)}%"></i></span></div>`;
+    function context(){
+     return ic('calendar',16)+'<span>'+e(syncLabel)+'</span><i></i><span>'+plural(W.size,'bodega')+'</span><i></i><span>'+plural(visible.length,'registro')+'</span><i class="roleSep"></i><span class="viewtag">'+e(roleLabel)+'</span>';
     }
-
-    function dateCell(date,days,empty='Sin fecha'){
-     if(!date)return `<span class="missing">${empty}</span>`;
-     return `<span class="date${days>365?' old':''}" title="${days==null?'':n(days)+' días desde el último movimiento'}">${fmtDate(date)}</span>`;
+    const shownFilter=(k)=>k==='wh'?(filters.wh.length<=3?filters.wh.map(id=>places[id].key).join(', '):plural(filters.wh.length,'bodega')):k==='line'?lineName(filters[k]):filters[k];
+    function remember(){
+     Object.assign(preferences,{tab,mode,band,segment,dim,measure,whMeasure,sortKey,direction,page,lineMetric,allLines,
+       filters:{...filters,wh:filters.wh.map(id=>places[id].key)}});
     }
+    function restore(){
+     const saved=preferences.filters;
+     if(!saved)return;
+     filters.q=saved.q;
+     filters.wh=places.filter(w=>saved.wh.includes(w.key)).map(w=>w.wid);
+     for(const k of ['line','brand','supplier'])if(options[k].includes(saved[k]))filters[k]=saved[k];
+     ({tab,mode,band,segment,dim,measure,whMeasure,sortKey,direction,page,lineMetric,allLines}=preferences);
+     if(places.length<2)segment='all';
+    }
+    function refreshShell(){
+     remember();
+     $('nav').innerHTML=Object.entries(pages).map(([id,[label]])=>link('tab',label,`data-to="${id}" ${tab===id?'aria-current="page"':''}`,'tab')).join('');
+     $('title').textContent=pages[tab][1];$('context').innerHTML=context();
+     const applied=Object.keys(filters).filter(k=>filters[k].length);
+     $('chips').innerHTML=applied.length?applied.map(k=>link('remove',`<span>${e(shownFilter(k))}</span>${ic('close',14)}`,`data-key="${k}" title="Quitar filtro"`,'chip')).join('')+link('clear','Limpiar filtros'):'';
+     $('filterBtn').innerHTML=ic('filter')+'Filtros'+(applied.length?' <b>'+applied.length+'</b>':'');
+     $('exportBtn').innerHTML=ic('in',17)+'Exportar CSV';$('exportBtn').disabled=!visible.length;
+     $('exportBtn').title='Exportar todos los registros de los filtros generales';
+     $('kpis').innerHTML=kpis();
+     const missing=visible.reduce((total,r)=>total+Number(r.sales==null),0);
+     $('status').hidden=!missing;
+     $('status').textContent=!missing?'':missing===visible.length?
+        'El ERP aún no ha informado ventas para esta selección. Verifica la sincronización de getstockmov.':
+        'Ventas parciales. Faltan datos en '+n(missing)+' de '+n(visible.length)+' registros.';
 
-    function cell(g,r,k,idx){
-     const opened=g.open===r.id;
-     switch(k){
-     case 'index':return `<span class="index ${idx<3?'lead':''}">${String(idx+1).padStart(2,'0')}</span>`;
-     case 'name':return `<button type="button" class="item" data-detail="${r.id}" aria-expanded="${opened}" aria-label="${opened?'Cerrar':'Ver'} distribución de ${e(r.name)}">${ic('right',16,'caret')}<span><b title="${e(r.name)}">${e(r.name)}</b><span class="sku sub" title="${e(r.code+' · '+r.line)}">${e(r.code)} · ${e(r.line)}</span></span></button>`;
-     case 'wh':
-        if(g.id==='wh')return `<button type="button" class="textlink" data-warehouse="${r.wid}" title="Filtrar por ${e(r.wh)}"><span>${e(r.wh)}<span class="sub">${e(r.wcode)}</span></span>${ic('filter',14)}</button>`;
-        return `<span class="celltitle" title="${e(r.wh)}">${e(r.wh)}</span><span class="sub">${e(r.wcode)}</span>`;
-     case 'brand':return `<span class="celltitle">${e(r.brand)}</span><span class="sub" title="${e(r.supplier)}">${e(r.supplier)}</span>`;
-     case 'date':return dateCell(r.date,r.days);
-     case 'days':return r.date?`<span class="days${r.days>365?' old':''}">${n(r.days)}</span>`:'<span class="missing">—</span>';
-     case 'dest':return r.dest?`<span class="celltitle">${e(r.dest)}</span><span class="sub">Stock ${n(r.others[0].stock)}${r.others.length>1?' · +'+(r.others.length-1)+' más':''}</span>`:'<span class="missing">Sin otra bodega activa</span>';
-     case 'destDate':return dateCell(r.destDate,r.others[0]?.days,'—');
-     case 'destFreq':return r.dest?meter(r[k],g.max[k],'freq'):'<span class="missing">—</span>';
-     default:return meter(r[k],g.max[k],k,g.id==='wh'&&['stock','freq'].includes(k)?totals[k]:null);
+    }
+    function render(){
+     refreshShell();
+     $('view').innerHTML=!rows.length?`<section class="panel clear">${emptyView('Sin inventario disponible','Comprueba las bodegas asignadas a tu perfil y la última sincronización de getstockmov.')}</section>`:!visible.length?`<section class="panel clear">${emptyView('No hay coincidencias','Cambia los filtros para ampliar la búsqueda.')}${link('clear','Mostrar todo','','inv-btn')}</section>`:tab==='home'?home():tab==='idle'?idleView():tab==='prod'?productView():warehouseView();
+     if(tab!=='home'&&visible.length)renderTable();
+    }
+    function nav(target,reset=true){
+     $('toast').hidden=true;
+     tab=target;page=0;sortKey='stock';direction=-1;
+     if(reset){band='all';mode='pid';segment='all';dim='line';measure='aged';whMeasure='stock'}
+     render();root.scrollTo(0,0)
+    }
+    function changeFilter(f,target=tab){filters=f;calculate();nav(target)}
+    function meter(q,total,cls='blue'){
+     return `<span class="track"><i class="${cls}" style="width:${ratio(q,total)}%"></i></span>`;
+    }
+    function ring(){
+     const total=T.stock;
+     let start=0;
+     const arcs=T.parts.map((q,i)=>{
+       if(q<=0)return '';
+       const len=100*q/total,gap=len===100?0:Math.min(.52,len*.16);
+       const arc=`<circle cx="110" cy="110" r="91" fill="none" class="arc${i}" stroke-width="24" pathLength="100" stroke-dasharray="${len-gap} ${100-len+gap}" stroke-dashoffset="${-start-gap/2}" transform="rotate(-90 110 110)" data-act="age" data-value="${i}"><title>${bands[i]} · ${n(q)} uds.</title></circle>`;
+       start+=len;return arc
+     }).join('');
+     return `<button class="donut" data-act="age" data-value="old" title="Ver inventario con 90 días o más"><svg viewBox="0 0 220 220" role="img" aria-label="Antigüedad del stock">${arcs}</svg><span><b>${perc(T.old,total)}</b><small>90 días o más</small></span></button>`;
+    }
+    const totalLabel = value => value === 0 ? 'Sin saldo neto' : 'Saldo por revisar';
+    function agePanel(){
+     const valid=T.stock>0&&T.parts.every(x=>x>=0)&&T.old<=T.stock;
+     const legend=bands.map((label,i)=>link('age',`${dot(i)}<span>${label}</span><b>${n(T.parts[i])}</b><span>${valid?perc(T.parts[i],T.stock):'—'}</span>`,`data-value="${i}" title="Abrir productos de este rango" ${T.parts[i]===0&&!visible.some(x=>x.band===i)?'disabled':''}`,'ageRow')).join('');
+     const note=T.old>0?`<b>${plural(T.old,'unidad','unidades')}</b> con 90 días o más desde el último movimiento.`:valid?'No hay unidades con 90 días o más desde el último movimiento.':T.stock===0?'No hay saldo neto para calcular porcentajes.':'Revisar saldos negativos antes de comparar porcentajes.';
+     return `<article class="panel dark">${cap('Antigüedad del inventario','Tiempo desde el último movimiento en cada bodega',link('guide',ic('info',19),'aria-label="Cómo se calcula la antigüedad"','iconbtn'))}
+     <div class="ageBody">${valid?ring():'<div class="noRing">'+totalLabel(T.stock)+'</div>'}<div class="ageList"><div class="ageHead"><span>Antigüedad</span><span>Unidades</span><span>% stock</span></div>${legend}</div></div>
+     <div class="take">${ic('clock',19)}<div>${note}</div></div></article>`
+    }
+    function shares(){
+     const first=whList.slice(0,whList.length>3?2:3);
+     const other=W.size-first.length;
+     const a=first.reduce((v,w)=>v+w.stock,0), b=first.reduce((v,w)=>v+w.mov,0);
+     const labels=first.map(w=>e(w.key));
+     const set=first.slice();
+     if(other)set.push({wh:'Otras '+plural(other,'bodega'),stock:T.stock-a,mov:T.mov-b});
+     const title=w=>w.key?`<b>${e(w.key)}</b> ${e(w.wh.replace(/^Bodega /,''))}`:w.wh;
+     const vals=set.map(w=>{
+     const k=w.wid==null?'tab':'warehouse',attr=w.wid==null?'data-to="wh"':`data-id="${w.wid}"`;
+     return link(k,`<span class="compareName">${title(w)}</span><span class="paired">${[['stock','blue'],['mov','teal']].map(([m,c])=>`<span>${meter(w[m],T[m],c)}<b>${perc(w[m],T[m])}</b></span>`).join('')}</span>`,attr,'compareRow')}).join('');
+     const note=other&&T.mov>0&&T.stock>0&&a<=T.stock?`<b>${labels.join(' y ')}</b> concentran el <b>${perc(a,T.stock)}</b> del stock y el <b>${perc(b,T.mov)}</b> de los movimientos.`:W.size===1?(places.length===1?`Esta bodega registra <b>${n(T.stock)} unidades</b> y <b>${plural(T.mov,'movimiento')}</b>.`:'Hay una bodega en la selección. Amplía los filtros para comparar.'):'Cada barra indica la participación sobre el total filtrado de su categoría.';
+     return `<article class="panel shares">${cap('Concentración por bodega','Participación en el total de la selección',link('tab','Ver bodegas '+ic('arrow',16),'data-to="wh"'))}
+     <div class="shareBody"><div class="legend"><span><i class="dot blue"></i>Stock</span><span><i class="dot teal"></i>Movimientos</span></div><div class="compareList">${vals}</div></div>
+     <div class="take">${ic('layers',19)}<div>${note}</div></div></article>`
+    }
+    function priorities(){
+     const top=order(whList,'aged')[0], t90=order(whList,'old')[0];
+     const topics=[],make=(label,val,sub,action,attr)=>topics.push({label,val,sub,action,attr});
+     if(top.aged>0){
+       make('Revisar '+e(top.wh.replace(/^Bodega /,'')),n(top.aged)+' uds.','Más de 365 días',`Aquí se encuentra el ${perc(top.aged,T.aged)} del stock con más de 365 días sin movimiento. Revisar ventas y uso de los productos antes de reponerlos.`,`data-act="focusAge" data-id="${top.wid}" data-value="2"`);
+     }else if(t90.old>0)make('Revisar '+e(t90.wh.replace(/^Bodega /,'')),n(t90.old)+' uds.','90 días o más','Contrastar estos productos con ventas recientes y pedidos pendientes antes de reponerlos.',`data-act="focusAge" data-id="${t90.wid}" data-value="old"`);
+     const rob=whList.find(w=>w.stock>0&&isIncident(w));
+     if(rob)make('Confirmar disponibilidad',n(rob.stock)+' uds.',e(rob.key+' · '+rob.wh),'Conciliar este saldo con el registro de incidencias antes de incluirlo en las existencias disponibles para venta.',`data-act="warehouse" data-id="${rob.wid}"`);
+     if(I.length)make('Validar posibles traslados',n(T.idle)+' uds.','Frecuencia cero',W.size===1?(places.length===1?'Revisar la demanda local y consultar la disponibilidad en otras bodegas antes de decidir un traslado.':'Seleccionar más bodegas para comparar la actividad del mismo producto antes de evaluar un traslado.'):stats.yes.qty?`En otras bodegas hay actividad para ${n(stats.yes.qty)} de estas unidades. En ${n(stats.recent.qty)} de ellas, el último movimiento ocurrió hace menos de 90 días.`:'Ninguna otra bodega seleccionada registra actividad para estos productos. Revisar el historial con el responsable de inventario.','data-act="tab" data-to="idle"');
+     const negative=visible.find(x=>x.stock<0);
+     if(!topics.length&&!negative)make('Contrastar con ventas',n(T.stock)+' uds.','Stock de la selección','Revisar las ventas recientes y los pedidos pendientes antes de programar nuevas entradas.','data-act="tab" data-to="prod"');
+     const listing=topics.map((z,i)=>`<button class="priority" ${z.attr}><span class="pnum">0${i+1}</span><strong>${z.label}</strong><span class="amount"><b>${z.val}</b><small>${z.sub}</small></span><span class="why">${z.action}</span>${ic('chevron',18)}</button>`).join('');
+     return `<section class="priorities">${cap('Prioridades para gerencia','',link('guide','Criterios de lectura '+ic('info',16)))}<div class="listbox">${listing}</div>
+     ${negative?link('detail',ic('alert',17)+`<span><b>Saldo por conciliar</b> &nbsp; ${e(negative.key)} · ${e(negative.name)} · ${n(negative.stock)} uds. incluidas en el stock neto.</span>${ic('arrow',16)}`,`data-id="${negative.pid}"`,'quality'):''}</section>`
+    }
+    function oldestStock(){
+     const top=order(visible.filter(x=>x.stock>0&&x.days>365),'stock').slice(0,5);
+     if(!top.length)return '';
+     const total=top.reduce((a,b)=>a+b.stock,0);
+     const wh=new Set(top.map(x=>x.wid)),goal=wh.size===1?e(top[0].wh):'las bodegas indicadas';
+     const rows=top.map((x,i)=>link('detail',`<span class="focusname"><b>${e(x.name)}</b><small>${e(x.key)} · Último movimiento el ${date(x.date)}</small></span>${meter(x.stock,top[0].stock,'c2')}<b>${n(x.stock)} uds.</b><span>${n(x.days)} días</span>${ic('chevron',16)}`,`data-id="${x.pid}" title="${e(x.name)} · ${e(x.wh)}"`,'focusrow')).join('');
+     const intro=top.length===1?'El mayor saldo':('Los '+top.length+' mayores saldos');
+     const text=top.length===1?`El mayor saldo corresponde a ${goal}.`:`${intro} están en ${goal} y suman <b>${n(total)} unidades</b>${T.aged>=total?' ('+perc(total,T.aged)+' del stock de este tramo)':''}.`;
+     const note=' Verificar existencias físicas y ventas recientes antes de decidir una reposición.';
+     return `<section class="panel focuspanel">${cap('Productos con más de 365 días sin movimiento','Mayores saldos por producto y bodega',link('age','Ver detalle '+ic('arrow',16),'data-value="2"'))}<div class="focuslist">${rows}</div><div class="take">${ic('info',18)}<div>${text}${note}</div></div></section>`;
+    }
+    let lineMetric='mov',allLines=false,chartLines=[];
+    function salesByLine(){
+     chartLines=order(group(visible,'line').values(),lineMetric);
+     const shown=allLines?chartLines:chartLines.slice(0,7);
+     const max=chartLines[0]?.[lineMetric]||0;
+     const isSales=lineMetric==='sales',label=isSales?'unidades vendidas':'movimientos';
+     const fmt=value=>value==null?'—':n(isSales?value/100:value);
+     const rows=shown.map((item,i)=>{
+      const name=lineName(item.k),q=item[lineMetric];
+      return link('lineSelect',`<span class="ranklabel">${e(name)}</span>${meter(q,max,isSales?'salesColor':'teal')}<b>${fmt(q)}</b><span class="muted">${perc(q,T[lineMetric])}</span>${ic('chevron',15)}`,`data-id="${i}" title="Ver productos de ${e(name)}"`,'rankrow');
+     }).join('');
+     const first=chartLines[0];
+     const result=T[lineMetric]==null?'Sin información de ventas en esta selección.':max>0?`<b>${e(lineName(first.k))}</b> concentra el <b>${perc(max,T[lineMetric])}</b> del total de ${label}.`:`No se registran ${label} en esta selección.`;
+     const more=chartLines.length>7?link('expandLines',allLines?'Ver las primeras 7':'Ver las '+n(chartLines.length)+' líneas',`aria-expanded="${allLines}"`):'';
+     return `<section class="panel ranking byline" id="as26-byline">${cap('Movimientos por línea de producto',`${fmt(T[lineMetric])} ${label} · ${plural(chartLines.length,'línea')} · Selecciona una barra para ver los productos.`,switcher('lineMetric',{mov:'Movimientos',sales:'Ventas'},lineMetric))}
+     <div class="ranklist" tabindex="0">${rows}</div><div class="take">${ic('info',18)}<div>${result}</div>${more}</div></section>`;
+    }
+    function home(print=false){return `<section class="duo">${agePanel()}${shares()}</section>${priorities()}${print?'':salesByLine()+oldestStock()}`}
+
+    function select(id,entries,value,label){
+     return `<select id="as26-${id}" aria-label="${label}">${Object.entries(entries).map(([key,txt])=>`<option value="${e(key)}" ${String(value)===key?'selected':''}>${e(txt)}</option>`).join('')}</select>`
+    }
+    const switcher=(act,entries,value)=>`<div class="toggle">${Object.entries(entries).map(([k,name])=>link(act,name,`data-value="${k}" aria-pressed="${value===k}"`,'')).join('')}</div>`;
+    const choices=(keys)=>Object.fromEntries(keys.map(k=>[k,names[k]]));
+    const labelFor=(obj,dim)=>dim==='wid'?obj.key+' · '+obj.wh:dim==='pid'?obj.name:dim==='line'?lineName(obj.k):obj.k;
+    function rankPanel(warehouse=false){
+     const field=warehouse?'wid':dim;
+     const m=warehouse?whMeasure:measure;
+     const allGroups=warehouse?whList:field==='pid'?prodList:[...group(visible,field).values()];
+     groups=order(allGroups,m).filter(x=>x[m]>0).slice(0,7);
+     const max=groups[0]?.[m], sum=groups.reduce((s,g)=>s+g[m],0);
+     const displayQ=q=>n(m==='income'||m==='sales'?q/100:q);
+     const unit=m==='mov'?'movimientos':'unidades';
+     const title=warehouse?'Comparación de bodegas':'Concentración por '+names[field].toLowerCase();
+     const displayMetric={stock:'Stock neto',aged:'Stock con más de 365 días',old:'Stock con 90 días o más',mov:'Movimientos',income:'Unidades de entrada',sales:'Unidades vendidas',idle:'Stock con frecuencia cero'};
+     const sub=groups.length?`Se muestran ${groups.length} de ${n(allGroups.length)} · ${displayMetric[m]} y participación en el total filtrado`:'Sin valores positivos para este indicador';
+     const options=`<div class="opts">${warehouse?'':select('dimension',choices(['line','brand','pid','supplier']),dim,'Agrupar por')}${select(warehouse?'whMetric':'metric',choices(['stock','old','aged','mov','income','sales','idle']),m,'Indicador')}</div>`;
+     const bars=groups.map((g,i)=>{
+       const name=labelFor(g,field);
+       const color=m==='sales'?'salesColor':m==='mov'?'teal':m==='old'?'c1':m==='aged'?'c2':m==='idle'?'violet':'blue';
+       const parts=m==='stock'&&g.parts.every(x=>x>=0)?g.parts.map((v,k)=>`<span class="c${k}" style="width:${ratio(v,max)}%" title="${bands[k]} · ${n(v)} uds."></span>`).join(''):`<span class="${color}" style="width:${ratio(g[m],max)}%"></span>`;
+       return link('group',`<span class="ranklabel">${e(name)}</span><span class="track stack">${parts}</span><b>${displayQ(g[m])}</b><span class="muted">${perc(g[m],T[m])}</span>${ic('chevron',16)}`,`data-id="${i}" title="${e(name)} · ${displayQ(g[m])} ${unit}"`,'rankrow')
+     }).join('');
+     const units={wid:['Las','bodegas'],line:['Las','líneas'],brand:['Las','marcas'],pid:['Los','productos'],supplier:['Los','proveedores']}[field];
+     const note=groups.length&&T[m]>0?(groups.length===1?`<b>${e(labelFor(groups[0],field))}</b> representa el ${perc(sum,T[m])} del total de este indicador.`:`${units[0]} ${groups.length} ${units[1]} con mayor volumen suman <b>${displayQ(sum)} ${unit}</b> y representan el <b>${perc(sum,T[m])}</b> del indicador seleccionado.`):'';
+     return `<section class="panel ranking">${cap(title,sub,options)}
+     ${m==='stock'&&groups.length?`<div class="legend">${bands.map((b,i)=>'<span>'+dot(i)+b+'</span>').join('')}</div>`:''}
+     ${bars?'<div class="ranklist">'+bars+'</div>':emptyView('No hay cantidades positivas','Cambia el indicador para ver otra comparación.')}
+     ${note?'<div class="take">'+ic('info',18)+'<div>'+note+'</div></div>':''}</section>`;
+    }
+    const tablePanel=(title,sub,tools='')=>`<section id="as26-details" class="panel tablepanel">${cap(title,sub,tools)}<div id="as26-table"></div></section>`;
+    function warehouseView(){
+     return rankPanel(true)+tablePanel('Movimiento por bodega','Compara las participaciones de stock y movimientos. Selecciona una bodega para ver su inventario.')
+    }
+    function productView(){
+     return rankPanel()+tablePanel('Detalle de inventario','Abre un producto para consultar su distribución. El rango de días se aplica solo a esta tabla.',`<div class="opts">${select('timeBand',Object.fromEntries(['all','old','0','1','2','3'].map(k=>['a'+k,crit[k]])),'a'+band,'Rango desde el último movimiento')}${switcher('mode',{pid:'Consolidado',rows:'Por bodega'},mode)}</div>`);
+    }
+    function idleView(){
+     const inTransit=stats.recent.list.filter(x=>x.others.filter(y=>y.days!=null&&y.days<90).every(y=>/\btransito\b/.test(norm(y.wh)))).reduce((a,x)=>a+x.stock,0);
+     const compare=stats.yes.qty===0?'Ninguna otra bodega seleccionada registra movimientos para estos productos.':`De las ${n(stats.yes.qty)} unidades, ${n(stats.recent.qty)} corresponden a productos con actividad en otra bodega hace menos de 90 días.`;
+     const note=inTransit?` Para ${n(inTransit)} de ellas, la única actividad reciente figura en bodegas de tránsito. Verificar el destino final.`:' Consultar ventas y disponibilidad antes de trasladar.';
+
+     const block=(id,title,sub,color)=>link('segment',`<span class="flowTitle">${title}</span><strong>${n(stats[id].qty)} <small>uds.</small></strong><span>${sub}</span>`,`aria-pressed="${id===segment}" data-value="${id}"`,'branch '+color);
+     const branches=`<div class="flow">${block('all','Frecuencia cero',plural(stats.all.sku,'producto')+' · '+plural(I.length,'registro'),'source')}
+     <svg class="tree" viewBox="0 0 100 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 100 C60 100 40 50 100 50M0 100 C60 100 40 150 100 150"/></svg>
+     <div class="fork">${block('yes','Con actividad en otra bodega',plural(stats.yes.list.length,'registro')+' · '+perc(stats.yes.qty,T.idle),'has')}${block('no','Sin actividad en otra bodega',plural(stats.no.list.length,'registro')+' · '+perc(stats.no.qty,T.idle),'none')}</div>
+     <svg class="tree" viewBox="0 0 100 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50H100M0 150H100"/></svg>
+     <div class="fork"><div class="explain"><h3>Comprobar la demanda</h3><p>${compare}${note}</p></div>
+     <div class="explain"><h3>Revisar el historial</h3><p>Verificar el conteo físico y los movimientos en el ERP. Sin una fecha informada no se puede establecer la antigüedad.</p></div></div></div>`;
+     return `<section class="panel flowpanel">${cap('¿Dónde se mueve el mismo producto?','Stock positivo y frecuencia cero en origen. Solo se comparan las bodegas seleccionadas.')}
+     ${!I.length?emptyView('Sin casos en la selección','Todas las existencias positivas registran algún movimiento.'):W.size<2?`<div class="single"><b>${plural(T.idle,'unidad','unidades')} con frecuencia cero</b>${places.length>1?'<p>Selecciona otras bodegas para comparar su actividad.</p>'+link('filters','Elegir bodegas','','inv-btn'):'<p>Tu perfil tiene una bodega con datos. Puedes revisar los productos de esta bodega en la tabla.</p>'}</div>`:branches}</section>`+
+     (I.length?tablePanel('Productos sin movimientos','La referencia es la bodega de mayor frecuencia. Si hay empate se elige la fecha más reciente. Abre cada producto para ver todas las opciones.',W.size>1?select('segPick',{all:'Todos los casos',yes:'Con actividad en otra bodega',recent:'Con actividad hace menos de 90 días',past:'Solo con actividad de 90 días o más',no:'Sin actividad en otras bodegas'},segment,'Comparar actividad'):''):'');
+    }
+    const matchesBand=r=>band==='all'||(band==='old'?r.days!=null&&r.days>=90:String(r.band)===band);
+    const cols={
+     wh:[['wh','Bodega'],['stock','Stock'],['mov','Movimientos'],['income','Entradas'],['sales','Ventas'],['count','SKU'],['old','≥ 90 días'],['aged','> 365 días'],['idle','Frec. cero']],
+     pid:[['name','Producto'],['stock','Stock'],['income','Entradas'],['sales','Ventas'],['mov','Movimientos'],['count','Bodegas'],['aged','> 365 días'],['days','Días'],['date','Último mov.']],
+     rows:[['name','Producto'],['wh','Bodega'],['stock','Stock'],['income','Entradas'],['sales','Ventas'],['mov','Movimientos'],['days','Días'],['date','Último mov.']],
+     idle:[['name','Producto'],['wh','Origen'],['stock','Stock'],['other','Otra bodega con actividad'],['otherMov','Movimientos'],['otherDays','Último mov.']]
+    };
+    const productLabel=r=>`<strong>${e(r.name)}</strong><small>${e(r.code)} · ${e(r.brand)}</small>`;
+    const whLabel=r=>`<strong>${e(r.wh)}</strong><small>${e(r.key)}</small>`;
+    function cell(r,k){
+     if(k==='name')return productLabel(r);
+     if(k==='wh')return whLabel(r);
+     if(k==='other')return r.ref?whLabel(r.ref):'—';
+     if(k==='otherDays')return date(r.otherDays);
+     if(k==='sales')return r.sales==null?'—':'<b class="salesText">'+n(r.sales/100)+'</b>';
+     if(k==='income')return r.income==null?'—':n(r.income/100);
+     if(k==='date')return date(r.date);
+     if(k==='days')return r.days==null?'—':r.days>365?'<b class="warn">'+n(r.days)+'</b>':n(r.days);
+     if(k==='stock'||k==='mov')return `<b class="${r[k]<0?'warn':''}">${n(r[k])}</b>${tab==='wh'?'<small>'+perc(r[k],T[k])+'</small>':''}`;
+     return n(r[k])
+    }
+    function renderTable(){
+     if(!$('table'))return;
+     const which=tab==='prod'?mode:tab, headers=cols[which], source=tab==='prod'?visible.filter(matchesBand):visible;
+     const list=which==='wh'?whList:which==='idle'?stats[segment].list:which==='pid'?[...group(source,'pid').values()]:source;
+     const amt=tab==='idle'?stats[segment].qty:tab==='prod'?source.reduce((s,r)=>s+r.stock,0):T.stock;
+     tableRows=order(list,sortKey,direction);
+     const size=15,count=list.length, pages=Math.ceil(count/size);page=Math.min(Math.max(0,pages-1),Math.max(0,page));
+     remember();
+     const offset=page*size,mod=tab==='prod'&&band!=='all';
+     const guide=mod?link('allAges','Quitar rango '+ic('close',14),'','chip'):'';
+     const excel=link('tableCSV',ic('in',16)+' CSV de esta tabla','title="Todas las filas de detalle, incluidas las demás páginas"','textlink');
+     const statsline=`<div class="tablemeta"><div><b>${plural(count,which==='wh'?'bodega':which==='pid'?'producto':'registro')}</b> · ${n(amt)} uds. ${guide}</div>${count?excel:''}</div>`;
+     const th=headers.map(([k,l],i)=>`<th class="${['name','wh','other'].includes(k)?'left':''}" ${k===sortKey?'aria-sort="'+(direction===1?'ascending':'descending')+'"':''}>${link('sort',l+ic(sortKey===k?(direction===1?'up':'down'):'sort',13),'data-key="'+k+'"','sort')}</th>`).join('');
+     const body=tableRows.slice(offset,offset+size).map(r=>{
+       const isWh=which==='wh',attr=`data-act="${isWh?'warehouse':'detail'}" data-id="${isWh?r.wid:r.pid}"`;
+       return '<tr '+attr+'>'+headers.map(([k,l],i)=>`<td class="${['name','wh','other'].includes(k)?'left':''}">${i?cell(r,k):'<button class="rowbtn" '+attr+'>'+cell(r,k)+'</button>'}</td>`).join('')+'<td>'+ic('chevron',15)+'</td></tr>'
+     }).join('');
+     $('table').innerHTML=statsline+(count?`<div class="tablewrap" tabindex="0"><table><thead><tr>${th}<th></th></tr></thead><tbody>${body}</tbody></table></div>
+     <div class="pager"><span>${n(offset+1)}–${n(Math.min(offset+size,count))} de ${n(count)}</span><div>${link('page',ic('prev',17),'aria-label="Página anterior" data-by="-1" '+(!page?'disabled':''),'inv-btn square')}<span>Página ${n(page+1)} de ${n(pages)}</span>${link('page',ic('chevron',17),'aria-label="Página siguiente" data-by="1" '+(page+1>=pages?'disabled':''),'inv-btn square')}</div></div>`:emptyView('No hay registros en este grupo','Selecciona otra categoría o cambia los filtros.'));
+    }
+    function showDialog(title,html,cls){
+     const d=$('dialog');
+     d.className=cls;
+     d.innerHTML=`<div class="dialoghead"><h2 id="as26-dtitle">${title}</h2>${link('close',ic('close',21),'aria-label="Cerrar"','iconbtn')}</div>`+html;
+     if(!d.open)d.showModal();
+     d.scrollTop=0;
+    }
+    function productDetail(id){
+     const g=P.get(id),list=order(g.items,'stock'),valid=g.stock>0;
+     const heading=`<div class="productIntro"><h3>${e(g.name)}</h3><p>${e(g.code)} &nbsp; · &nbsp; ${e(lineName(g.line))} &nbsp; · &nbsp; ${e(g.brand)}</p><p>Proveedor &nbsp; <b>${e(g.supplier)}</b></p></div>`;
+     const fields=[['Stock neto',n(g.stock)],['Entradas',g.income==null?'—':n(g.income/100)],['Ventas',g.sales==null?'—':n(g.sales/100)],['Movimientos',n(g.mov)],['Último movimiento',date(g.date)]];
+     const summary=fields.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('');
+     const body=list.map(r=>`<tr class="${r.idle?'highlight':''}"><td class="left">${whLabel(r)}</td><td><b>${n(r.stock)}</b></td><td class="dist"><div>${meter(r.stock,g.stock)}${perc(r.stock,g.stock)}</div></td><td>${cell(r,'income')}</td><td>${cell(r,'sales')}</td><td>${n(r.mov)}</td><td>${cell(r,'days')}</td><td>${date(r.date)}</td></tr>`).join('');
+     showDialog('Distribución del producto',`<div class="dialogbody">${heading}<div class="tinyKpis">${summary}</div><h3>Existencias en ${plural(list.length,'bodega')}</h3><p>Incluye todas las fechas de las bodegas filtradas. El porcentaje se calcula sobre el stock neto de este producto.</p>
+     <div class="tablewrap"><table><thead><tr><th class="left">Bodega</th><th>Stock</th><th>Distribución</th><th>Entradas</th><th>Ventas</th><th>Movimientos</th><th>Días</th><th>Último mov.</th></tr></thead><tbody>${body}</tbody></table></div>
+     ${g.idle?'<p>Las filas en ámbar indican stock positivo con frecuencia cero.</p>':''}${!valid?'<p class="warn">El total no es positivo. Conciliar el saldo antes de interpretar la distribución.</p>':''}</div>`,'wide');
+    }
+    function guide(){
+     showDialog('Guía de lectura',`<div class="dialogbody guide">
+     <h3>Alcance del informe</h3>
+     <p>El informe utiliza la última sincronización de getstockmov disponible en Odoo para <b>${e(report.company)}</b>. El perfil ${e(roleLabel)} tiene acceso a ${plural(places.length,'bodega')} con ${plural(rows.length,'registro')}. Los gráficos, el detalle por producto, las exportaciones y el resumen impreso se limitan a ese alcance.</p>
+     <p>${e(syncLabel)}. La hora usa la zona del navegador. La fecha de cada movimiento procede del ERP.</p>
+     <p>${['administrador','gerente_ventas'].includes(report.role)?'Actualizar información vuelve a consultar la API de stock.':'Recargar vista consulta los últimos registros sincronizados en Odoo.'} Los filtros se conservan al recargar esta vista.</p>
+     <h3>Qué mide cada indicador</h3>
+     <p><b>Stock neto.</b> Suma las existencias de las bodegas filtradas, incluidos los saldos negativos. Puede incluir bodegas de incidencias, tránsito y muestras. Verifica su disponibilidad comercial.</p>
+     <p><b>Productos únicos.</b> Cada código de producto (SKU) cuenta una vez, aunque esté en varias bodegas.</p>
+     <p><b>Entradas.</b> Unidades que el ERP registra como ingresos. Se omiten los valores ausentes. No representan dinero.</p>
+     <p><b>Ventas.</b> Suma de las unidades vendidas que informa el campo Ventas por producto y bodega. La fuente no define el período de acumulación. Selecciona una barra en el gráfico por línea para abrir los productos de esa línea.</p>
+     <p><b>Movimientos.</b> Suma del campo Frecuencia. La fuente no especifica el período acumulado de las entradas ni de los movimientos. Una frecuencia alta por sí sola no permite estimar ventas, rotación ni demanda.</p>
+     <h3>Antigüedad y actividad</h3>
+     <p>Los rangos clasifican las unidades según los días desde el último movimiento del producto en cada bodega. Una fecha reciente en otra bodega no cambia ese cálculo. La antigüedad individual de cada unidad se desconoce.</p>
+     <p>El indicador de 90 días o más incluye el tramo de más de 365 días. Estos cortes orientan la revisión. No determinan obsolescencia. Los registros sin fecha se muestran por separado. Una raya en Ventas o Entradas indica un dato ausente. Un cero representa una cantidad informada.</p>
+     <p><b>Sin movimientos.</b> Stock positivo con frecuencia cero. El análisis contrasta el mismo código en las bodegas seleccionadas. La columna de referencia prioriza mayor frecuencia y luego fecha más reciente. Revisa las ventas y el tipo de ubicación antes de autorizar un traslado.</p>
+     <h3>Cómo explorar</h3>
+     <p>Elige filtros generales para recalcular las cuatro secciones. Una barra de bodega abre sus productos. Una fila de producto muestra su distribución. El consolidado suma las existencias por código y muestra el movimiento más reciente del grupo. En la vista por bodega se ve la fecha local.</p>
+     <p>La longitud de las barras de participación usa una escala del 0 al 100 %. Los gráficos de clasificación usan el máximo del indicador. Los porcentajes siempre toman el total filtrado. El redondeo puede producir diferencias de una décima.</p>
+     <p><b>Exportar CSV</b> incluye todas las combinaciones filtradas de producto y bodega y los 13 campos que usa el módulo. El CSV de cada tabla se limita a su selección, en todas las páginas y con el mismo nivel de detalle por bodega. La impresión genera un resumen gerencial con los filtros generales.</p>
+     <p class="fine">Fuente de criterios · Analytics Sales, Gerente de ventas para Odoo 18, versión 18.0.1.0.26. Se usa nLinea para los gráficos. Se excluyen Costo y el código Linea.</p></div>`,'reading');
+    }
+    const whSorted=[...places].sort((a,b)=>locale(a.wh,b.wh));
+    const options={};
+    for(const k of ['line','brand','supplier'])options[k]=[...new Set(products.map(r=>r[k]))].sort(locale);
+    // Los accesos rápidos se calculan solo sobre las bodegas devueltas por Odoo.
+    const firstPair=order(group(rows,'wid').values(),'stock').slice(0,2).map(w=>w.wid);
+    const specials=places.filter(isIncident);
+    const presets=[['all','Todas']];
+    if(places.length>2){
+     const pairNames=firstPair.map(id=>places[id].key).join(' y ');
+     presets.push(['pair','Solo '+pairNames],['except','Excluir '+pairNames]);
+    }
+    if(specials.length && specials.length<places.length){
+     presets.push(['noIncident',specials.length===1?'Excluir '+specials[0].key:'Excluir incidencias']);
+    }
+    function openFilters(){
+     modal={...filters,wh:[...filters.wh]};
+     const controls=['line','brand','supplier'].map((k,i)=>`<label>${names[k]}${select('f'+k,{'':['Todas las líneas','Todas las marcas','Todos los proveedores'][i],...Object.fromEntries(options[k].map(v=>[v,k==='line'?lineName(v):v]))},modal[k],names[k])}</label>`).join('');
+     showDialog('Filtros del informe',`<div class="dialogbody filters"><label>Buscar producto<input type="search" id="as26-fq" value="${e(filters.q)}" placeholder="Nombre, código o proveedor" maxlength="150"></label>
+     <div class="fields">${controls}</div><div class="whpick"><b>Bodegas</b><span id="as26-howmany"></span></div><div class="presets">
+     ${presets.map(([k,l])=>link('preset',e(l),'data-value="'+k+'"','chip')).join('')}</div>
+     <input type="search" id="as26-wq" placeholder="Buscar por nombre o código de bodega" aria-label="Buscar bodega"><div id="as26-checks"></div></div>
+     <div class="dialogfoot">${link('resetDraft','Restablecer')}<span id="as26-fcounter"></span>${link('apply','Aplicar filtros','','inv-btn primary')}</div>`,'picker');
+     fillChecks();$('fq').focus()
+    }
+    function fillChecks(){
+     const q=norm($('wq').value);
+     $('checks').innerHTML=whSorted.filter(w=>norm(w.key+' '+w.wh).includes(q)).map(w=>`<label><input type="checkbox" value="${w.wid}" ${modal.wh.includes(w.wid)?'checked':''}><b>${e(w.key)}</b> ${e(w.wh)}</label>`).join('')||'<p>Sin coincidencias</p>';
+     $('checks').scrollTop=0;draftCount()
+    }
+    function draftCount(){
+     $('howmany').textContent=modal.wh.length&&modal.wh.length<places.length?plural(modal.wh.length,'seleccionada'):'Todas las autorizadas';
+     $('fcounter').textContent=plural(filterRows(modal).length,'registro');
+    }
+    function notify(msg){
+     $('toast').textContent=msg;$('toast').hidden=false;clearTimeout(notify.timer);notify.timer=setTimeout(()=>$('toast').hidden=true,3200)
+    }
+    function download(detail){
+     const list=detail?tableRows.flatMap(x=>x.items||[x]):visible;
+     if(!list.length)return;
+     const quote=x=>'"'+(typeof x==='string'&&/^[=+@\t\r-]/.test(x)?"'":"")+String(x??'').replaceAll('"','""')+'"';
+     const header=['Stock','producto','nProducto','Bodega','nBodega','nLinea','Marca','Proveedor','Fecha','Dias','Ingresos','Frecuencia','Ventas'];
+     const csv=[header,...list.map(r=>[r.stock,r.code,r.name,r.key,r.raw,r.line,r.brand,r.supplier,r.date?date(r.date):'',r.days,r.income==null?'':r.income/100,r.mov,r.sales==null?'':r.sales/100])].map(row=>row.map(quote).join(';')).join('\r\n');
+     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));a.download='Inventario_'+(detail?pages[tab][0].replaceAll(' ','_')+'_':'')+fileDate+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);notify(plural(list.length,'registro')+' en el CSV')
+    }
+    let printContainer;
+    function finishPrint(){
+     printContainer?.remove();
+     printContainer=null;
+    }
+    function printSummary(){
+     if(!root.isConnected || !root.getClientRects().length)return;
+     finishPrint();
+     printContainer=document.createElement('section');
+     printContainer.className='as-stock-view as26-printing';
+     const pageRule=document.createElement('style');
+     pageRule.textContent='@page { size:A4 portrait; margin:11mm; }';
+     const out=document.createElement('div');
+     out.id='as26-printout';
+     printContainer.append(pageRule,out);
+     document.body.appendChild(printContainer);
+
+     const partial=$('status').hidden?'':'<p class="quality">'+e($('status').textContent)+'</p>';
+     const labels=Object.keys(filters).filter(k=>filters[k].length).map(k=>k==='wh'?filters.wh.map(id=>places[id].key).join(', '):shownFilter(k));
+     const top=order(visible.filter(x=>x.stock>0&&x.days>365),'stock').slice(0,5);
+     const topSum=top.reduce((s,x)=>s+x.stock,0);
+     const printNote=top.length>1&&T.aged>=topSum?`<p>Estos ${top.length} saldos suman <b>${n(topSum)} unidades</b>, el ${perc(topSum,T.aged)} de las existencias con más de 365 días sin movimiento.</p>`:'';
+     const ranking=top.length?`<section class="printRanking"><h2>Mayores saldos con más de 365 días desde el último movimiento</h2><table><thead><tr><th class="left">Producto</th><th>Bodega</th><th>Stock</th><th>Días</th></tr></thead><tbody>${top.map(r=>`<tr><td class="left">${e(r.name)}</td><td>${e(r.key)}</td><td><b>${n(r.stock)}</b></td><td>${n(r.days)}</td></tr>`).join('')}</tbody></table>${printNote}</section>`:'';
+     out.innerHTML=`<div class="printhead"><strong>Analytics Sales &nbsp; / &nbsp; ${e(report.company)}</strong><span>USO INTERNO</span></div><h1>Análisis de inventario</h1><div class="subline">${context()}</div>${labels.length?'<p>'+e(labels.join(' · '))+'</p>':''}<div class="printKpis">${kpis()}</div>${partial}${T?home(true)+ranking:'Sin registros en esta selección.'}
+     <p class="method">Fuente · getstockmov de Analytics Sales. Última sincronización de Odoo. Las fechas y los días provienen del ERP. Las entradas son unidades. Ventas indica unidades vendidas. La frecuencia cuenta movimientos. La fuente no precisa el período. La antigüedad se calcula por producto y bodega. El stock neto incluye ubicaciones de uso especial. Validar qué unidades están disponibles para venta.</p>`
+    }
+    function tableFocus(){
+     const el=$('details');if(el)el.scrollIntoView({block:'start'})
+    }
+    function ageView(v,wh){
+     if(wh!=null){filters.wh=[wh];calculate()}
+     mode='rows';band=v;dim='pid';measure=v==='2'?'aged':v==='old'?'old':v==='3'?'idle':'stock';nav('prod',false);tableFocus()
+    }
+    function selectWh(w){changeFilter({...filters,wh:[w]},'prod')}
+    function setSegment(v){segment=v;page=0;render();tableFocus()}
+    $('guideBtn').innerHTML=ic('guide',18)+'<span>Guía</span>';$('printBtn').innerHTML=ic('print',19);
+    listen(root, 'click',ev=>{
+     const el=ev.target.closest('[data-act]');if(!el||el.disabled)return;
+     const {act,to,key,value,id,by}=el.dataset,idx=Number(id);
+     switch(act){
+     case 'tab':nav(to);break;
+     case 'lineMetric':lineMetric=value;remember();$('byline').outerHTML=salesByLine();break;
+     case 'expandLines':allLines=!allLines;remember();$('byline').outerHTML=salesByLine();$('byline').scrollIntoView({block:'nearest'});break;
+     case 'lineSelect':{
+        const line=chartLines[idx].k;
+        filters={...filters,line};calculate();mode='pid';measure=lineMetric;band='all';dim='pid';nav('prod',false);
+        sortKey=lineMetric;renderTable();break
      }
-    }
-
-    function line(g,r,idx){
-     const classes={index:'num',name:'principal',wh:g.id==='wh'?'principal':'place',brand:'vendor'};
-     return `<tr data-id="${r.id}" class="${g.open===r.id?'active':''}">${g.cols.map(c=>`<td class="${classes[c.key]||''} ${c.right?'right':''} k-${c.key}"><span class="mobile-label">${c.label}</span>${cell(g,r,c.key,idx)}</td>`).join('')}</tr>`;
-    }
-
-    function details(g,r){
-     const p=byProduct.get(r.pid), rowOrder=g.id==='idle'?
-       (a,b)=>Number(b.id===r.id)-Number(a.id===r.id)||alternate(a,b):
-       (a,b)=>b.stock-a.stock||alternate(a,b);
-     const rows=[...p.rows].sort(rowOrder);
-     const largest=p.rows.reduce((x,y)=>y.stock>x.stock?y:x);
-     let snippet='';
-     if(g.id==='idle'){
-        const dest=r.others[0];
-        snippet=dest?`<strong>${e(r.wh)}</strong> tiene ${n(r.stock)} uds. y frecuencia cero. En <strong>${e(dest.wh)}</strong> ${dest.freq===1?'se registró 1 movimiento':'se registraron '+n(dest.freq)+' movimientos'}${dest.date?', el último el '+fmtDate(dest.date):''}.`:'Este SKU no registra movimientos en ninguna otra bodega de la selección.';
-     }else if(p.stock>0&&largest.stock>0){
-        snippet=`<strong>${e(largest.wh)}</strong> concentra ${n(largest.stock)} de ${n(p.stock)} uds. (${pct(largest.stock,p.stock)}). ${largest.date?'Último movimiento en esa bodega el <strong>'+fmtDate(largest.date)+'</strong>.':'Sin fecha de movimiento en esa bodega.'}`;
+     case 'filters':openFilters();break;
+     case 'guide':guide();break;
+     case 'close':$('dialog').close();break;
+     case 'print':window.print();break;
+     case 'csv':case 'tableCSV':download(act==='tableCSV');break;
+     case 'remove':changeFilter({...filters,[key]:key==='wh'?[]:''});break;
+     case 'clear':changeFilter(empty());break;
+     case 'apply':$('dialog').close();if(modal.wh.length===places.length)modal.wh=[];changeFilter({...modal,q:modal.q.trim()});break;
+     case 'resetDraft':modal=empty();for(const k of ['q','line','brand','supplier'])$('f'+k).value='';$('wq').value='';fillChecks();break;
+     case 'preset':modal.wh=places.filter(w=>value==='pair'?firstPair.includes(w.wid):value==='except'?!firstPair.includes(w.wid):value==='noIncident'?!isIncident(w):false).map(w=>w.wid);$('wq').value='';fillChecks();break;
+     case 'warehouse':selectWh(idx);break;
+     case 'detail':productDetail(idx);break;
+     case 'age':ageView(value);break;
+     case 'focusAge':ageView(value,idx);break;
+     case 'group':{
+       const g=groups[idx];
+       if(tab==='wh')selectWh(g.k);
+       else if(dim==='pid')productDetail(g.k);
+       else {filters[dim]=g.k;calculate();dim='pid';page=0;render();root.scrollTo(0,0)}
+       break
      }
-     const source=g.id==='idle';
-     const detailList=rows.map(x=>`<tr class="${r.id===x.id&&g.id!=='prod'?'mark':''}"><td>${e(x.wh)} <small>· ${e(x.wcode)}</small>${g.id!=='prod'&&x.id===r.id?`<span class="origin">${source?'Origen':'Selección'}</span>`:''}</td><td class="right">${n(x.stock)}</td><td class="right">${pct(x.stock,p.stock)}</td><td class="right">${x.income==null?'Sin dato':n(x.income)}</td><td class="right">${x.sales==null?'Sin dato':n(x.sales)}</td><td class="right">${n(x.freq)}</td><td class="right">${dateCell(x.date,x.days)}</td></tr>`).join('');
-     return `<tr class="detailrow"><td colspan="${g.cols.length}"><div class="detail"><div class="detailhead"><div><b>Distribución por bodega · ${n(p.places)} ${p.places===1?'ubicación':'ubicaciones'}</b><p>${e(p.code)} · ${e(p.brand)} · ${e(p.line)} · ${e(p.supplier)}</p></div><button type="button" class="iconbutton" data-close-detail aria-label="Cerrar detalle">${ic('close')}</button></div>${snippet?`<div class="snippet">${snippet}</div>`:''}<div class="breakdown" tabindex="0" aria-label="Existencias del producto por bodega"><table><thead><tr><th>Bodega</th><th class="right">Stock</th><th class="right stock-share" title="Porcentaje del stock de este producto en la bodega, sobre el total de las bodegas seleccionadas">% de distribución del stock</th><th class="right">Ingresos</th><th class="right">Ventas</th><th class="right">Frecuencia</th><th class="right">Último mov.</th></tr></thead><tbody>${detailList}</tbody></table></div></div></td></tr>`;
-    }
-
-    function closeDetail(g,focus=false){
-     const prev=g.body.querySelector('tr.active');
-     prev?.classList.remove('active');const btn=prev?.querySelector('.item');
-     btn?.setAttribute('aria-expanded','false');
-     if(btn)btn.setAttribute('aria-label','Ver distribución de '+btn.querySelector('b').textContent);
-     if(focus)btn?.focus({preventScroll:true});
-     g.body.querySelector('.detailrow')?.remove();g.open=null;
-    }
-
-    function toggleDetail(g,tr){
-     const id=Number(tr.dataset.id),same=id===g.open;
-     closeDetail(g);
-     if(same)return;
-     const r=g.data.find(x=>x.id===id);if(!r)return;
-     g.open=id;tr.classList.add('active');
-     const btn=tr.querySelector('.item');btn.setAttribute('aria-expanded','true');btn.setAttribute('aria-label','Cerrar distribución de '+r.name);
-     tr.insertAdjacentHTML('afterend',details(g,r));
-     const box=g.box.getBoundingClientRect(),line=tr.getBoundingClientRect();
-     const stick=g.head.getBoundingClientRect().height;
-     if(line.bottom+215>box.bottom||line.top<box.top+stick)g.box.scrollTop+=line.top-box.top-stick;
-     const bounds = root.getBoundingClientRect();
-     if (box.top < bounds.top + $('.top').offsetHeight || box.top > bounds.bottom - 270) jump(g.box);
-    }
-
-    function more(g){
-     const end=Math.min(g.data.length,g.shown+50);
-     let frag='';
-     for(let i=g.shown;i<end;i++)frag+=line(g,g.data[i],i);
-     g.body.insertAdjacentHTML('beforeend',frag);
-     g.shown=end;
-     g.foot.innerHTML=`<span>${n(end)} de ${n(g.data.length)} ${g.id==='wh'?'bodegas':g.id==='prod'?'productos':'registros'}</span>${end<g.data.length?`<button type="button" class="link" data-more="${g.id}">Mostrar más ${ic('chevron',15)}</button>`:'<span class="done">Todos los registros</span>'}`;
-    }
-
-    function redraw(g){
-     g.open=null;g.shown=0;sortGrid(g);
-     g.select.value=g.sort;g.reverse.innerHTML=ic(g.dir===1?'up':'arrow');
-     g.head.innerHTML=`<tr>${g.cols.map(c=>{
-       const key=c.key,active=key===g.sort;
-       return `<th scope="col" class="${key==='index'?'num':c.right?'right':''}" ${active?'aria-sort="'+(g.dir===1?'ascending':'descending')+'"':''}>${key==='index'?'#':`<button type="button" data-sort="${key}" title="Ordenar por ${c.label}">${c.label}${ic(active?g.dir===1?'up':'arrow':'sort',14)}</button>`}</th>`;
-     }).join('')}</tr>`;
-     g.box.scrollTop=0;g.body.innerHTML='';g.foot.hidden=!g.data.length;
-     if(!g.data.length){
-        const text=g.id==='idle'?'No hay productos sin movimientos para esta selección.':'Sin resultados para estos filtros.';
-        g.body.innerHTML=`<tr class="nodata"><td colspan="${g.cols.length}" class="empty"><p>${text}</p><button type="button" class="link" data-reset>Limpiar filtros</button></td></tr>`;
-     }else more(g);
-    }
-
-    function bind(g,data){
-     g.data=[...data];g.max={};
-     for(const c of g.cols)if(['stock','income','sales','freq','places','destFreq'].includes(c.key))g.max[c.key]=data.reduce((m,r)=>Math.max(m,r[c.key]||0),0);
-     redraw(g);
-    }
-
-    // Todas las filas visibles ya están restringidas por el servidor y por los
-    // filtros generales. El límite de 50 filas solo se aplica a las tablas.
-    let chartMetric = preferences.lineMetric === 'sales' ? 'sales' : 'freq';
-    const chart = $('#as25-line-chart');
-    function renderLines() {
-        const byLine = new Map();
-        for (const row of visible) {
-            if (!byLine.has(row.line)) byLine.set(row.line, seed({name: row.line}));
-            add(byLine.get(row.line), row);
-        }
-        const key = chartMetric;
-        const groups = Array.from(byLine.values(), finish).sort((a,b) =>
-            (b[key] ?? -Infinity) - (a[key] ?? -Infinity) || compareStr(a.name,b.name));
-        const total = totals[key];
-        const max = Math.max(0, groups[0]?.[key] || 0);
-        const label = key === 'freq' ? 'Movimientos' : 'Ventas en unidades';
-        $('#as25-line-count').textContent = n(groups.length) + (groups.length === 1 ? ' línea' : ' líneas');
-        for (const btn of $$('[data-line-metric]')) {
-            btn.setAttribute('aria-pressed', String(btn.dataset.lineMetric === key));
-        }
-        const summary = $('#as25-sales-status');
-        summary.hidden = !totals.missingSales;
-        summary.textContent = !totals.missingSales ? '' : totals.sales === null
-            ? 'Ventas sin informar. Actualice los datos de getstockmov para consultar las ventas.'
-            : 'Ventas parciales. Faltan datos en ' + n(totals.missingSales) + ' de ' + n(visible.length) + ' registros.';
-        if (!groups.length) {
-            chart.innerHTML = '<div class="empty">Sin líneas para estos filtros.</div>';
-            return;
-        }
-        const bars = groups.map((item) => {
-            const value = item[key];
-            const width = max > 0 && value > 0 ? value * 100 / max : 0;
-            const formatted = value == null ? 'Sin dato' : n(value);
-            const share = pct(value, total);
-            const partial = key === 'sales' && item.missingSales && value != null;
-            return `<button type="button" class="as-line-row" data-line-name="${e(item.name)}"
-                title="${e(item.name)} · ${label} · ${formatted}${partial?' (parcial)':''}" aria-pressed="${filters.line===item.name}">
-                <span class="as-line-label">${e(item.name)}</span>
-                <span class="as-line-track" aria-hidden="true"><i style="width:${width.toFixed(6)}%"></i></span>
-                <strong>${formatted}${partial?' *':''}</strong><span class="as-line-percent">${share}</span>
-            </button>`;
-        }).join('');
-        chart.innerHTML = `<div class="as-line-summary">
-            <span>${label} <b>${total == null ? 'Sin dato' : n(total)}</b></span>
-            <span>${filters.line ? '<button type="button" class="link" data-unpick="line">Ver todas las líneas</button>' : 'Participación en el total filtrado'}</span>
-        </div><div class="as-line-list" data-measure="${key}" tabindex="0" role="group" aria-label="${label} por línea">${bars}</div>`;
-    }
-
-    function renderIdle(){
-     const active=idle.filter(r=>r.dest), others=idle.length-active.length;
-     const entries=mode==='all'?idle:mode==='active'?active:idle.filter(x=>!x.dest);
-     const units=entries.reduce((s,r)=>s+Math.round(r.stock*100),0)/100;
-     const skuCount=uniq(entries,'pid'), whCount=uniq(entries,'wid');
-     const stats=[[units,units===1?'unidad':'unidades'],[skuCount,skuCount===1?'SKU':'SKU distintos'],[whCount,whCount===1?'bodega de origen':'bodegas de origen']];
-     $('#as23-idlecount').textContent=n(entries.length)+' '+(entries.length===1?'ítem':'ítems');
-     $('#as23-idleinfo').innerHTML=stats.map(([v,label])=>`<span class="stat"><strong>${n(v)}</strong>${label}</span>`).join('');
-     $('#as23-segment').innerHTML=[['all','Todos',idle.length],['active','Con actividad en otra bodega',active.length],['none','Sin actividad en otra bodega',others]].map(([id,label,count])=>`<button type="button" data-mode="${id}" aria-pressed="${id===mode}">${label} <b>${n(count)}</b></button>`).join('');
-     bind(grids.idle,entries);
-    }
-
-    function applyFilters(){
-     clearTimeout(debounce);debounce=0;
-     filters.q=$('#as23-search').value;
-     compute();syncFilters();mode='all';
-     $('#as23-context').innerHTML=`<span>${ic('warehouse',15)} ${n(byPlace.size)} ${byPlace.size===1?'bodega':'bodegas'}</span><i></i><span>${n(byProduct.size)} SKU</span>${totals.date?`<i></i><span>${ic('calendar',15)} Último movimiento ${fmtDate(totals.date)}</span>`:''}`;
-     $('#as23-whcount').textContent=n(byPlace.size)+' '+(byPlace.size===1?'bodega':'bodegas');
-     $('#as23-csv').disabled=!visible.length;
-     renderInventory();
-     renderLines();
-     bind(grids.wh,[...byPlace.values()]);
-     $('#as23-kpis').innerHTML=[['cube','','Productos únicos',n(byProduct.size)],['line','aqua','Stock total',n(totals.stock)],['down','blue','Ingresos en unidades',totals.income==null?'Sin dato':n(totals.income)],['rank','sales','Ventas en unidades',totals.sales==null?'Sin dato':n(totals.sales)]].map(([i,cl,label,num])=>`<div class="tile"><div class="stockbadge ${cl}">${ic(i,23)}</div><div><small>${label}</small><strong>${num}</strong></div></div>`).join('');
-     renderIdle();
-    }
-
-    function resetAll(){
-     filters=emptyFilters();$('#as23-search').value='';closePicker();applyFilters();
-    }
-
-    function csvContent(){
-     const cols=[['stock','Stock'],['code','producto'],['name','nProducto'],['wcode','Bodega'],['wh','nBodega'],['line','nLinea'],['brand','Marca'],['supplier','Proveedor'],['date','Fecha'],['days','Dias'],['income','Ingresos'],['freq','Frecuencia'],['sales','Ventas']];
-     function quote(x){let v=String(x??'');if(typeof x==='string'&&/^[=+@\t\r-]/.test(v))v="'"+v;return '"'+v.replaceAll('"','""')+'"'}
-     const inventory = grids.inventory;
-     const records = inventory.id === 'prod' ? inventory.data.flatMap(product => product.rows) : inventory.data;
-     return '\ufeff'+[cols.map(c=>quote(c[1])).join(';'),...records.map(row=>cols.map(([k])=>quote(row[k])).join(';'))].join('\r\n');
-    }
-
-    function download(){
-     if(debounce)applyFilters();
-     if(!visible.length)return;
-     const link=document.createElement('a');
-     const url=URL.createObjectURL(new Blob([csvContent()],{type:'text/csv;charset=utf-8'}));
-     link.href=url;link.download='Analisis_stock_'+new Date().toISOString().slice(0,10)+'.csv';
-     root.appendChild(link);link.click();link.remove();
-     setTimeout(()=>URL.revokeObjectURL(url),3000);
-     showToast('Exportación CSV · '+n(visible.length)+' registros');
-    }
-    let toastTime;
-    function showToast(text){clearTimeout(toastTime);const toast=$('#as23-toast');toast.textContent=text;toast.hidden=false;toastTime=setTimeout(()=>toast.hidden=true,3000)}
-
-    function jump(target) {
-        const destination = target.getBoundingClientRect().top - root.getBoundingClientRect().top;
-        root.scrollTop += destination - $('.top').offsetHeight - 14;
-        updateNav();
-    }
-
-    function openWide(button){
-     const panel=button.closest('.panel');
-     const wide=panel.classList.toggle('full');
-     button.innerHTML=ic(wide?'collapse':'expand');button.title=wide?'Reducir panel':'Ampliar panel';
-     button.setAttribute('aria-label',button.title);button.setAttribute('aria-pressed',String(wide));
-     jump(panel);
-    }
-    $('#as23-search').oninput=()=>{clearTimeout(debounce);$('#as23-clearSearch').hidden=!$('#as23-search').value;debounce=setTimeout(applyFilters,180)};
-    $('#as23-search').onkeydown=event=>{if(event.key==='Enter')applyFilters()};
-    $('#as23-clearSearch').onclick=()=>{$('#as23-search').value='';applyFilters();$('#as23-search').focus()};
-    $('#as23-csv').onclick=download;
-    $('#as23-reset').onclick=resetAll;
-    $('#as23-backtop').onclick=()=>root.scrollTo(0,0);
-    $('#as23-help').onclick=()=>$('#as23-guide').showModal();
-    $('#as23-closehelp').onclick=()=>$('#as23-guide').close();
-    $('#as23-guide').onclick=event=>{if(event.target===$('#as23-guide'))$('#as23-guide').close()};
-    for (const [key, g] of Object.entries(grids)) {
-     g.host = $('#as23-' + key + '-host');
-     setupGrid(g);
-     g.host.addEventListener('click',event=>{
-       const b=event.target.closest('button');
-       if(b?.hasAttribute('data-sort')){changeOrder(g,b.dataset.sort);return}
-       if(b?.hasAttribute('data-reset')){resetAll();return}
-       if(b?.hasAttribute('data-close-detail')){closeDetail(g,true);return}
-       if(b?.hasAttribute('data-more')){more(g);return}
-       if(b?.hasAttribute('data-warehouse')){
-          const w=Number(b.dataset.warehouse);
-          filters.wh=new Set([w]);applyFilters();root.scrollTo(0,0);showToast('Bodega seleccionada · '+places[w].wh);return;
-       }
-       const tr=event.target.closest('tr[data-id]');
-       if(tr&&g.id!=='wh'&&!window.getSelection()?.toString())toggleDetail(g,tr);
-     }, {signal});
-    }
-    root.addEventListener('click',event=>{
-     const b=event.target.closest('button');
-     if(b?.hasAttribute('data-pick')){openPicker(b.dataset.pick);return}
-     if(picker&&!event.composedPath().includes(picker.el))closePicker();
-     if(!b)return;
-     if(b.hasAttribute('data-unpick')){
-       if(b.dataset.wid!=null)filters.wh.delete(Number(b.dataset.wid));
-       else if(b.dataset.unpick==='wh')filters.wh.clear();
-       else filters[b.dataset.unpick]='';
-       applyFilters();
+     case 'segment':setSegment(value);break;
+     case 'allAges':band='all';page=0;render();tableFocus();break;
+     case 'mode':mode=value;sortKey=value==='pid'?'stock':'mov';direction=-1;page=0;render();tableFocus();break;
+     case 'sort':direction=key===sortKey?-direction:['wh','name','other'].includes(key)?1:-1;sortKey=key;page=0;renderTable();break;
+     case 'page':page+=Number(by);renderTable();tableFocus();break;
      }
-     if (b.hasAttribute('data-line-metric')) {
-       preferences.lineMetric = chartMetric = b.dataset.lineMetric;
-       if (debounce) applyFilters();
-       else renderLines();
-       updateNav();
+    });
+    listen(root, 'change',ev=>{
+     const x=ev.target,v=x.value;
+     if(x.closest('#as26-checks')){
+       const num=Number(v);modal.wh=x.checked?[...modal.wh,num]:modal.wh.filter(id=>id!==num);draftCount();return
      }
-     if (b.hasAttribute('data-line-name')) {
-       filters.line = filters.line === b.dataset.lineName ? '' : b.dataset.lineName;
-       applyFilters();
-       jump($('#as23-inventario'));
+     if(['fline','fbrand','fsupplier'].includes(x.id.slice(5))){modal[x.id.slice(6)]=v;draftCount();return}
+     switch(x.id.slice(5)){
+       case 'dimension':dim=v;render();break;
+       case 'whMetric':whMeasure=v;render();break;
+       case 'metric':measure=v;render();break;
+       case 'segPick':setSegment(v);break;
+       case 'timeBand':band=v.slice(1);page=0;renderTable();break;
      }
-     if(b.hasAttribute('data-inventory'))selectInventory(b.dataset.inventory);
-     if(b.hasAttribute('data-mode')){mode=b.dataset.mode;renderIdle();updateNav()}
-     if(b.hasAttribute('data-expand'))openWide(b);
-    }, {signal});
-    document.addEventListener('click', event => {
-        if (picker && !event.composedPath().includes(root)) closePicker();
-    }, {signal});
-    document.addEventListener('keydown',ev=>{
-     if(ev.key!=='Escape'||$('#as23-guide').open)return;
-     if(picker)closePicker(true);
-     else for(const g of Object.values(grids))if(g.open!=null)closeDetail(g);
-    }, {signal});
-
-    const anchors = $$('.section-nav [data-anchor]');
-    for (const button of anchors) {
-        button.addEventListener('click', () => jump($('#' + button.dataset.anchor)), {signal});
-    }
-
-    function updateNav() {
-        let active = anchors[0];
-        const top = root.getBoundingClientRect().top;
-        const threshold = top + $('.top').offsetHeight + 55;
-        for (const button of anchors) {
-            if ($('#' + button.dataset.anchor).getBoundingClientRect().top <= threshold) active = button;
-        }
-        const last = anchors[anchors.length - 1];
-        if (root.scrollTop > 0 && (root.clientHeight + root.scrollTop >= root.scrollHeight - 6 ||
-                $('#' + last.dataset.anchor).getBoundingClientRect().top < top + root.clientHeight * 0.44)) {
-            active = last;
-        }
-        for (const button of anchors) {
-            button.classList.toggle('current', button === active);
-            if (button === active) button.setAttribute('aria-current', 'location');
-            else button.removeAttribute('aria-current');
-        }
-    }
-    root.addEventListener('scroll', updateNav, {passive:true, signal});
-    window.addEventListener('resize', () => {
-        if (picker && document.activeElement?.tagName !== 'INPUT') closePicker();
-        updateNav();
-    }, {signal});
-    applyFilters();
-    updateNav();
+    });
+    listen(root, 'input',ev=>{
+     if(ev.target.id==='as26-fq'){modal.q=ev.target.value;draftCount()}
+     if(ev.target.id==='as26-wq')fillChecks();
+    });
+    listen($('dialog'), 'click',ev=>{if(ev.target===$('dialog')){const b=$('dialog').getBoundingClientRect();if(ev.clientX<b.left||ev.clientX>b.right||ev.clientY<b.top||ev.clientY>b.bottom)$('dialog').close()}});
+    listen($('dialog'), 'keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='as26-fq') {ev.preventDefault();$('dialog').querySelector('[data-act="apply"]').click()}});
+    listen(window,'beforeprint',printSummary);
+    listen(window,'afterprint',finishPrint);
+    restore();
+    calculate();
+    render();
     return () => {
-        controller.abort();
-        clearTimeout(debounce);
-        clearTimeout(toastTime);
-        closePicker();
-        const guide = $('#as23-guide');
-        if (guide?.open) guide.close();
+        abort.abort();
+        clearTimeout(notify.timer);
+        if($('dialog')?.open)$('dialog').close();
+        finishPrint();
     };
 }
