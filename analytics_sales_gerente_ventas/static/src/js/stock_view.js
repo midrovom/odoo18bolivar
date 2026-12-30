@@ -187,23 +187,71 @@ export function mountStockView(root, report, preferences) {
     const makeCol=(key,label,width,right=false)=>({key,label,width,right});
     const numberCol=(k,l,w)=>makeCol(k,l,w,true);
     const orderCol=makeCol('index','#',4);
-    const grids={
-     rank:{id:'rank',title:'Ranking de productos por movimiento',sort:'freq',cols:[orderCol,makeCol('name','Producto',25),makeCol('wh','Bodega',13),makeCol('brand','Marca / Proveedor',14),numberCol('stock','Stock',8),numberCol('income','Ingresos',8.5),numberCol('freq','Frecuencia',10),numberCol('days','Días',6.5),numberCol('date','Último mov.',11)]},
-     wh:{id:'wh',title:'Movimiento por Bodega',sort:'stock',cols:[orderCol,makeCol('wh','Bodega',27),numberCol('stock','Stock · % del total',20),numberCol('freq','Movimientos · % del total',22),numberCol('income','Ingresos',16),numberCol('places','SKU',11)]},
-     prod:{id:'prod',title:'Comparativo de inventario por producto',sort:'stock',cols:[orderCol,makeCol('name','Producto',31),numberCol('stock','Stock',13),numberCol('income','Ingresos',13),numberCol('freq','Frecuencia',13),numberCol('places','Bodegas',11),numberCol('date','Último mov.',15)]},
-     idle:{id:'idle',title:'Productos sin movimientos',sort:'stock',cols:[orderCol,makeCol('name','Producto',26),makeCol('wh','Bodega de origen',16),numberCol('stock','Stock',9),makeCol('dest','Otra bodega con actividad',20),numberCol('destFreq','Frecuencia',11),numberCol('destDate','Último mov.',14)]}
+    const inventoryViews = {
+        prod: {
+            id: 'prod', title: 'Consolidado por producto', sort: 'stock',
+            cols: [
+                orderCol, makeCol('name', 'Producto', 31), numberCol('stock', 'Stock', 11),
+                numberCol('income', 'Ingresos', 11), numberCol('freq', 'Frecuencia', 12),
+                numberCol('places', 'Bodegas', 10), numberCol('days', 'Días', 8),
+                numberCol('date', 'Último mov.', 13),
+            ],
+        },
+        rank: {
+            id: 'rank', title: 'Detalle por bodega', sort: 'freq',
+            cols: [
+                orderCol, makeCol('name', 'Producto', 25), makeCol('wh', 'Bodega', 13),
+                makeCol('brand', 'Marca / Proveedor', 14), numberCol('stock', 'Stock', 8),
+                numberCol('income', 'Ingresos', 8.5), numberCol('freq', 'Frecuencia', 10),
+                numberCol('days', 'Días', 6.5), numberCol('date', 'Último mov.', 11),
+            ],
+        },
     };
-    for(const g of Object.values(grids)){
-     const sort = preferences[g.id];
-     if (sort) g.sort = sort.key;
-     g.dir = sort ? sort.dir : -1;
-     g.open=null;g.host=$('#as23-'+g.id+'-host');
+    const grids = {
+        inventory: {...(preferences.inventoryMode === 'rank' ? inventoryViews.rank : inventoryViews.prod)},
+        wh:{id:'wh',title:'Movimiento por Bodega',sort:'stock',cols:[orderCol,makeCol('wh','Bodega',27),numberCol('stock','Stock · % del total',20),numberCol('freq','Movimientos · % del total',22),numberCol('income','Ingresos',16),numberCol('places','SKU',11)]},
+        idle:{id:'idle',title:'Productos sin movimientos',sort:'stock',cols:[orderCol,makeCol('name','Producto',26),makeCol('wh','Bodega de origen',16),numberCol('stock','Stock',9),makeCol('dest','Otra bodega con actividad',20),numberCol('destFreq','Frecuencia',11),numberCol('destDate','Último mov.',14)]}
+    };
+
+    function setupGrid(g) {
+        const sort = preferences[g.id];
+        if (sort) g.sort = sort.key;
+        g.dir = sort ? sort.dir : -1;
+        g.open = null;
      g.host.innerHTML=`<div class="mobile-select"><label for="as23-sort-${g.id}">Ordenar por</label><select id="as23-sort-${g.id}" data-sort-select="${g.id}">${g.cols.slice(1).map(c=>`<option value="${c.key}">${c.label}</option>`).join('')}</select><button type="button" class="iconbutton" data-dir="${g.id}" aria-label="Invertir el orden"></button></div><div class="gridbox" tabindex="0" role="region" aria-label="${g.title}"><table class="mainTable ${g.id}" aria-label="${g.title}"><colgroup>${g.cols.map(c=>`<col style="width:${c.width}%">`).join('')}</colgroup><thead></thead><tbody></tbody></table></div><div class="gridfoot"></div>`;
      g.box=g.host.querySelector('.gridbox');g.body=g.host.querySelector('tbody');g.head=g.host.querySelector('thead');
      g.foot=g.host.querySelector('.gridfoot');g.select=g.host.querySelector('select');g.reverse=g.host.querySelector('[data-dir]');
-     g.box.addEventListener('scroll',()=>{
-      if(g.box.scrollHeight-g.box.scrollTop-g.box.clientHeight<110&&g.shown<g.data.length)more(g);
-     },{passive:true,signal});
+        g.box.onscroll = () => {
+            if (g.box.scrollHeight - g.box.scrollTop - g.box.clientHeight < 110 && g.shown < g.data.length) {
+                more(g);
+            }
+        };
+        g.select.onchange = () => changeOrder(g, g.select.value);
+        g.reverse.onclick = () => changeOrder(g, g.sort, true);
+    }
+
+    function renderInventory() {
+        const g = grids.inventory;
+        const consolidated = g.id === 'prod';
+        const count = consolidated ? byProduct.size : visible.length;
+        const unit = consolidated ? (count === 1 ? 'producto' : 'productos')
+                                  : (count === 1 ? 'registro' : 'registros');
+        $('#as23-inventorycount').textContent = n(count) + ' ' + unit;
+        for (const button of $$('[data-inventory]')) {
+            button.setAttribute('aria-pressed', String(button.dataset.inventory === g.id));
+        }
+        bind(g, consolidated ? [...byProduct.values()] : visible);
+    }
+
+    function selectInventory(view) {
+        const g = grids.inventory;
+        if (view === g.id || !Object.prototype.hasOwnProperty.call(inventoryViews, view)) return;
+        preferences.inventoryMode = view;
+        Object.assign(g, inventoryViews[view]);
+        setupGrid(g);
+        if (debounce) applyFilters();
+        else renderInventory();
+        updateNav();
     }
 
     function sortGrid(g){
@@ -273,7 +321,7 @@ export function mountStockView(root, report, preferences) {
      }
      const source=g.id==='idle';
      const detailList=rows.map(x=>`<tr class="${r.id===x.id&&g.id!=='prod'?'mark':''}"><td>${e(x.wh)} <small>· ${e(x.wcode)}</small>${g.id!=='prod'&&x.id===r.id?`<span class="origin">${source?'Origen':'Selección'}</span>`:''}</td><td class="right">${n(x.stock)}</td><td class="right">${pct(x.stock,p.stock)}</td><td class="right">${x.income==null?'Sin dato':n(x.income)}</td><td class="right">${n(x.freq)}</td><td class="right">${dateCell(x.date,x.days)}</td></tr>`).join('');
-     return `<tr class="detailrow"><td colspan="${g.cols.length}"><div class="detail"><div class="detailhead"><div><b>Distribución por bodega · ${n(p.places)} ${p.places===1?'ubicación':'ubicaciones'}</b><p>${e(p.code)} · ${e(p.brand)} · ${e(p.line)} · ${e(p.supplier)}</p></div><button type="button" class="iconbutton" data-close-detail aria-label="Cerrar detalle">${ic('close')}</button></div>${snippet?`<div class="snippet">${snippet}</div>`:''}<div class="breakdown" tabindex="0" aria-label="Existencias del producto por bodega"><table><thead><tr><th>Bodega</th><th class="right">Stock</th><th class="right">% del SKU</th><th class="right">Ingresos</th><th class="right">Frecuencia</th><th class="right">Último mov.</th></tr></thead><tbody>${detailList}</tbody></table></div></div></td></tr>`;
+     return `<tr class="detailrow"><td colspan="${g.cols.length}"><div class="detail"><div class="detailhead"><div><b>Distribución por bodega · ${n(p.places)} ${p.places===1?'ubicación':'ubicaciones'}</b><p>${e(p.code)} · ${e(p.brand)} · ${e(p.line)} · ${e(p.supplier)}</p></div><button type="button" class="iconbutton" data-close-detail aria-label="Cerrar detalle">${ic('close')}</button></div>${snippet?`<div class="snippet">${snippet}</div>`:''}<div class="breakdown" tabindex="0" aria-label="Existencias del producto por bodega"><table><thead><tr><th>Bodega</th><th class="right">Stock</th><th class="right stock-share" title="Porcentaje del stock de este producto en la bodega, sobre el total de las bodegas seleccionadas">% de distribución del stock</th><th class="right">Ingresos</th><th class="right">Frecuencia</th><th class="right">Último mov.</th></tr></thead><tbody>${detailList}</tbody></table></div></div></td></tr>`;
     }
 
     function closeDetail(g,focus=false){
@@ -306,7 +354,7 @@ export function mountStockView(root, report, preferences) {
      for(let i=g.shown;i<end;i++)frag+=line(g,g.data[i],i);
      g.body.insertAdjacentHTML('beforeend',frag);
      g.shown=end;
-     g.foot.innerHTML=`<span>${n(end)} de ${n(g.data.length)} ${g.id==='wh'?'bodegas':g.id==='prod'?'SKU':'registros'}</span>${end<g.data.length?`<button type="button" class="link" data-more="${g.id}">Mostrar más ${ic('chevron',15)}</button>`:'<span class="done">Todos los registros</span>'}`;
+     g.foot.innerHTML=`<span>${n(end)} de ${n(g.data.length)} ${g.id==='wh'?'bodegas':g.id==='prod'?'productos':'registros'}</span>${end<g.data.length?`<button type="button" class="link" data-more="${g.id}">Mostrar más ${ic('chevron',15)}</button>`:'<span class="done">Todos los registros</span>'}`;
     }
 
     function redraw(g){
@@ -346,11 +394,10 @@ export function mountStockView(root, report, preferences) {
      filters.q=$('#as23-search').value;
      compute();syncFilters();mode='all';
      $('#as23-context').innerHTML=`<span>${ic('warehouse',15)} ${n(byPlace.size)} ${byPlace.size===1?'bodega':'bodegas'}</span><i></i><span>${n(byProduct.size)} SKU</span>${totals.date?`<i></i><span>${ic('calendar',15)} Último movimiento ${fmtDate(totals.date)}</span>`:''}`;
-     $('#as23-rankcount').textContent=n(visible.length)+' '+(visible.length===1?'ítem':'ítems');
      $('#as23-whcount').textContent=n(byPlace.size)+' '+(byPlace.size===1?'bodega':'bodegas');
-     $('#as23-prodcount').textContent=n(byProduct.size)+' SKU';
      $('#as23-csv').disabled=!visible.length;
-     bind(grids.rank,visible);bind(grids.wh,[...byPlace.values()]);bind(grids.prod,[...byProduct.values()]);
+     renderInventory();
+     bind(grids.wh,[...byPlace.values()]);
      $('#as23-kpis').innerHTML=[['cube','','Productos únicos',n(byProduct.size)],['line','aqua','Stock total',n(totals.stock)],['down','blue','Ingresos en unidades',totals.income==null?'Sin dato':n(totals.income)]].map(([i,cl,label,num])=>`<div class="tile"><div class="stockbadge ${cl}">${ic(i,23)}</div><div><small>${label}</small><strong>${num}</strong></div></div>`).join('');
      renderIdle();
     }
@@ -362,7 +409,9 @@ export function mountStockView(root, report, preferences) {
     function csvContent(){
      const cols=[['stock','Stock'],['code','producto'],['name','nProducto'],['wcode','Bodega'],['wh','nBodega'],['line','nLinea'],['brand','Marca'],['supplier','Proveedor'],['date','Fecha'],['days','Dias'],['income','Ingresos'],['freq','Frecuencia']];
      function quote(x){let v=String(x??'');if(typeof x==='string'&&/^[=+@\t\r-]/.test(v))v="'"+v;return '"'+v.replaceAll('"','""')+'"'}
-     return '\ufeff'+[cols.map(c=>quote(c[1])).join(';'),...grids.rank.data.map(row=>cols.map(([k])=>quote(row[k])).join(';'))].join('\r\n');
+     const inventory = grids.inventory;
+     const records = inventory.id === 'prod' ? inventory.data.flatMap(product => product.rows) : inventory.data;
+     return '\ufeff'+[cols.map(c=>quote(c[1])).join(';'),...records.map(row=>cols.map(([k])=>quote(row[k])).join(';'))].join('\r\n');
     }
 
     function download(){
@@ -400,9 +449,9 @@ export function mountStockView(root, report, preferences) {
     $('#as23-help').onclick=()=>$('#as23-guide').showModal();
     $('#as23-closehelp').onclick=()=>$('#as23-guide').close();
     $('#as23-guide').onclick=event=>{if(event.target===$('#as23-guide'))$('#as23-guide').close()};
-    for(const g of Object.values(grids)){
-     g.select.onchange=()=>changeOrder(g,g.select.value);
-     g.reverse.onclick=()=>changeOrder(g,g.sort,true);
+    for (const [key, g] of Object.entries(grids)) {
+     g.host = $('#as23-' + key + '-host');
+     setupGrid(g);
      g.host.addEventListener('click',event=>{
        const b=event.target.closest('button');
        if(b?.hasAttribute('data-sort')){changeOrder(g,b.dataset.sort);return}
@@ -428,6 +477,7 @@ export function mountStockView(root, report, preferences) {
        else filters[b.dataset.unpick]='';
        applyFilters();
      }
+     if(b.hasAttribute('data-inventory'))selectInventory(b.dataset.inventory);
      if(b.hasAttribute('data-mode')){mode=b.dataset.mode;renderIdle();updateNav()}
      if(b.hasAttribute('data-expand'))openWide(b);
     }, {signal});

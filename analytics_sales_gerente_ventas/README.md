@@ -2,21 +2,20 @@
 
 Complemento independiente del módulo **analytics_sales 18.0.1.1.94**.
 
-## 18.0.1.0.23 — Análisis de stock
+## 18.0.1.0.24 — Análisis de inventario por producto
 
-Para actualizar desde la 18.0.1.0.22, conserva el módulo base. Sustituye la carpeta `analytics_sales_gerente_ventas` por la del ZIP, reinicia Odoo y actualiza **Analytics Sales - Gerente de Ventas** en Aplicaciones. Recarga el navegador. Se conservan la configuración de `getstockmov`, las asignaciones de locales y los datos sincronizados.
+Para actualizar desde la 18.0.1.0.23, sustituye la carpeta `analytics_sales_gerente_ventas`, reinicia Odoo y actualiza **Analytics Sales - Gerente de Ventas** en Aplicaciones. Recarga el navegador. Se conservan la configuración de `getstockmov`, las asignaciones de locales y los datos sincronizados.
 
-El tablero conserva el orden de la vista aprobada.
+1. **Análisis de inventario por producto** reúne las dos vistas del inventario en una sola tabla.
+   - **Consolidado por producto** abre con una fila por código, ordenada por stock de mayor a menor. Suma las existencias, los ingresos informados y la frecuencia de las bodegas seleccionadas. La fecha y los días son los del movimiento más reciente.
+   - **Detalle por bodega** muestra una fila por combinación de producto y bodega. Empieza ordenado por frecuencia de mayor a menor.
+   - Pulsa una fila para ver la distribución. El **% de distribución del stock** es el stock de la bodega dividido por el total del mismo producto en las bodegas filtradas y multiplicado por 100. Si el total no es positivo o la existencia de esa bodega es negativa, se muestra una raya.
+2. **Movimiento por Bodega** conserva los porcentajes de participación en el stock y los movimientos filtrados. Pulsar el nombre de una bodega filtra el tablero.
+3. **Productos con stock y sin movimientos** muestra los registros con stock positivo y frecuencia cero, y permite identificar los productos con actividad en otras bodegas de la selección.
 
-1. **Ranking de productos por movimiento** permite ordenar por frecuencia, ingresos, stock, días y fecha. Cada fila corresponde a un producto en una bodega.
-2. **Movimiento por Bodega** indica la participación de cada bodega en el stock y los movimientos filtrados. Al pulsar el nombre se filtra el tablero por esa bodega.
-3. Los indicadores muestran productos únicos, stock total e ingresos en unidades.
-4. **Comparativo de inventario por producto** suma los registros del mismo código de producto. La fecha consolidada es la más reciente de la selección. Abre una fila para ver el stock y la fecha de cada bodega.
-5. **Productos con stock y sin movimientos** identifica los registros con stock positivo y frecuencia cero, y distingue los que tienen movimientos en otras bodegas seleccionadas. La frecuencia no determina la demanda ni genera traslados.
+Cambiar la vista conserva los filtros y el orden de cada modalidad. Las tablas muestran grupos de 50 filas. Los indicadores se calculan sobre toda la selección. El CSV mantiene las 12 columnas y todas las filas por producto y bodega. En el consolidado agrupa las filas por producto en el orden elegido.
 
-El servidor comprueba el perfil y los locales de la compañía activa antes de entregar el inventario. El administrador recibe la compañía activa y el gerente recibe sus bodegas autorizadas. La pestaña de stock sigue reservada a esos dos perfiles. El tablero utiliza los datos de la última sincronización y se puede renovar con **Actualizar información**.
-
-Las listas muestran bloques de 50. Los indicadores y el CSV incluyen todas las filas del ranking que cumplen los filtros. Los ingresos no informados y las fechas ausentes se conservan en blanco en el CSV. Una fecha en ámbar indica que el ERP informó más de 365 días. Los accesos rápidos para BPC y BVD aparecen cuando ambas bodegas forman parte del alcance y hay otras bodegas para comparar.
+La pestaña de stock sigue disponible para el administrador de la compañía activa y para el gerente en sus bodegas autorizadas. Se utiliza la última sincronización del ERP. Los ingresos y las fechas que no fueron informados quedan en blanco en el CSV. Una fecha en ámbar indica más de 365 días según el ERP.
 
 ## Acceso y alcance
 

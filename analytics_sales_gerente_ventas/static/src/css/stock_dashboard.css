@@ -94,7 +94,7 @@
 .as-stock-view .count {display:inline-flex;align-items:center;padding:5px 11px;font-size:12px;line-height:1.3;font-weight:600;border-radius:7px;background:#202d43;color:#c6d3eb;font-variant-numeric:tabular-nums;white-space:nowrap}
 .as-stock-view .gridbox {overflow:auto;max-height:435px;background:#101929;position:relative;scrollbar-gutter:stable;scrollbar-width:thin}
 .as-stock-view #as23-bodegas .gridbox {max-height:383px}
-.as-stock-view #as23-productos .gridbox {max-height:486px}
+.as-stock-view #as23-inventario .gridbox {max-height:486px}
 .as-stock-view #as23-sin-movimientos .gridbox {max-height:438px}
 .as-stock-view .full .gridbox {max-height:calc(100dvh - 220px)!important}
 .as-stock-view .gridbox:focus-visible {outline-offset:-2px}
@@ -419,4 +419,58 @@
     .as-stock-view .identity small {font-size:7.5px}
     .as-stock-view .headline {margin-top:14px}
     .as-stock-view .tools .reset {padding-block:6px}
+}
+
+.as-stock-view .inventory-head {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 14px 20px;
+}
+.as-stock-view .inventory-switch {
+    display: inline-flex;
+    padding: 4px;
+    gap: 4px;
+    background: #0c1424;
+    border: 1px solid #304059;
+    border-radius: 11px;
+}
+.as-stock-view .inventory-switch button {
+    padding: 8px 13px;
+    font-size: 12px;
+    line-height: 1.3;
+    font-weight: 600;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    color: #aebfda;
+}
+.as-stock-view .inventory-switch button:hover {
+    background: #1a273e;
+    color: #f2f5ff;
+}
+.as-stock-view .inventory-switch button[aria-pressed="true"] {
+    background: #342c54;
+    color: #efeaff;
+    border-color: #705ca0;
+}
+.as-stock-view .inventory-switch button[aria-pressed="true"] svg {color:var(--purple)}
+.as-stock-view .breakdown th.stock-share {
+    white-space: normal;
+    line-height: 1.22;
+    width: 160px;
+    padding-block: 6px;
+}
+@media(max-width:1080px) {
+    .as-stock-view .inventory-head {grid-template-columns: minmax(0,1fr) auto; gap: 11px}
+    .as-stock-view .inventory-switch {grid-column:1/-1; grid-row:2; justify-self:start}
+    .as-stock-view .inventory-head .headright {grid-column:2;grid-row:1}
+}
+@media(max-width:760px) {
+    .as-stock-view .inventory-head {align-items:center; gap:9px}
+    .as-stock-view .inventory-switch {display:grid; grid-template-columns:1.22fr 1fr; width:100%; gap:3px}
+    .as-stock-view .inventory-switch button {padding:8px 5px; font-size:11.5px; min-height:37px}
+    .as-stock-view .mainTable.prod>tbody>tr[data-id]>td:is(.k-places,.k-days,.k-date) {grid-column:span 2}
+    .as-stock-view .breakdown th.stock-share {width:114px}
+}
+@media(max-width:495px) {
+    .as-stock-view .inventory-switch button svg {display:none}
 }

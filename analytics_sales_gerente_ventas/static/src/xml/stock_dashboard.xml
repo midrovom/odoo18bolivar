@@ -22,9 +22,8 @@
               <img t-if="props.report.logo_url" t-att-src="props.report.logo_url" alt="Logo de la compañía"/>
               <svg t-else="" viewBox="0 0 36 36" width="33" height="33" fill="none" aria-hidden="true"><path d="M18 2 34 10.8 18 19.7 2 10.8Z" fill="#c4afff"/><path d="m2 15 16 8.9L34 15v5.3L18 29 2 20.3Z" fill="#9575f6"/><path d="m2 24 16 8.9L34 24" stroke="#65decd" stroke-width="3" stroke-linejoin="round"/></svg><div><strong t-esc="props.report.company"/><small>INTELIGENCIA COMERCIAL</small></div></div>
           <nav class="section-nav" aria-label="Secciones del análisis">
-            <button type="button" data-anchor="as23-ranking" class="current">Ranking</button>
+            <button type="button" data-anchor="as23-inventario" class="current">Inventario</button>
             <button type="button" data-anchor="as23-bodegas">Bodegas</button>
-            <button type="button" data-anchor="as23-productos">Productos</button>
             <button type="button" data-anchor="as23-sin-movimientos">Sin movimientos</button>
           </nav>
           <div class="topend"><span class="viewtag" t-esc="profileName"/><button type="button" id="as23-help" class="iconbutton" aria-label="Cómo leer este análisis" title="Cómo leer este análisis" data-icon="help"></button></div>
@@ -44,7 +43,7 @@
             <button type="button" class="secondary" t-on-click="props.onUpdate" t-att-disabled="props.syncing">
               <t t-esc="props.syncing ? 'Actualizando…' : 'Actualizar información'"/>
             </button>
-            <button type="button" id="as23-reset" class="reset" data-icon="reset">Limpiar filtros</button><button type="button" class="primary" id="as23-csv" data-icon="down">Exportar CSV</button></div>
+            <button type="button" id="as23-reset" class="reset" data-icon="reset">Limpiar filtros</button><button type="button" class="primary" id="as23-csv" title="Exportar todos los registros filtrados por producto y bodega" data-icon="down">Exportar CSV</button></div>
         </div>
         <section class="filters" aria-label="Filtros generales">
           <div class="control query"><label for="as23-search">Buscar producto</label><div class="inputwrap"><span data-icon="search"></span><input autocomplete="off" placeholder="Producto, código o proveedor" id="as23-search" type="search"/><button type="button" id="as23-clearSearch" data-icon="close" hidden="hidden" aria-label="Borrar búsqueda"></button></div></div>
@@ -52,12 +51,22 @@
         </section>
         <div id="as23-active"></div>
 
-        <section class="panel" id="as23-ranking">
-          <div class="panelhead">
-            <div class="heading"><div class="stockbadge" data-icon="rank"></div><div><h2>Ranking de productos por movimiento</h2><p>Selecciona un producto para ver su distribución por bodega.</p></div></div>
-            <div class="headright"><span id="as23-rankcount" class="count"></span><button type="button" class="iconbutton" title="Ampliar ranking" data-icon="expand" aria-label="Ampliar ranking" data-expand="rank"></button></div>
+        <section class="panel" id="as23-inventario" aria-labelledby="as23-inventory-title">
+          <div class="panelhead inventory-head">
+            <div class="heading">
+              <div class="stockbadge" data-icon="cube"></div>
+              <h2 id="as23-inventory-title">Análisis de inventario por producto</h2>
+            </div>
+            <div class="inventory-switch" role="group" aria-label="Vista de inventario">
+              <button type="button" data-inventory="prod" aria-pressed="true" aria-controls="as23-inventory-host" data-icon="line">Consolidado por producto</button>
+              <button type="button" data-inventory="rank" aria-pressed="false" aria-controls="as23-inventory-host" data-icon="warehouse">Detalle por bodega</button>
+            </div>
+            <div class="headright">
+              <span id="as23-inventorycount" class="count" aria-live="polite"></span>
+              <button type="button" class="iconbutton" title="Ampliar inventario" data-icon="expand" aria-label="Ampliar inventario" data-expand="inventory"></button>
+            </div>
           </div>
-          <div class="gridhost" id="as23-rank-host"></div>
+          <div class="gridhost" id="as23-inventory-host"></div>
         </section>
         <section class="panel" id="as23-bodegas">
           <div class="panelhead">
@@ -67,13 +76,6 @@
           <div class="gridhost" id="as23-wh-host"></div>
         </section>
         <div class="kpis" id="as23-kpis" aria-label="Totales de la selección"></div>
-        <section class="panel" id="as23-productos">
-          <div class="panelhead">
-            <div class="heading"><div class="stockbadge blue" data-icon="cube"></div><div><h2>Comparativo de inventario por producto</h2><p>Un registro por SKU. Despliega una fila para ver el stock y la fecha de cada bodega.</p></div></div>
-            <div class="headright"><span id="as23-prodcount" class="count"></span><button type="button" class="iconbutton" title="Ampliar comparativo" aria-label="Ampliar comparativo por producto" data-icon="expand" data-expand="prod"></button></div>
-          </div>
-          <div class="gridhost" id="as23-prod-host"></div>
-        </section>
         <section class="panel" id="as23-sin-movimientos">
           <div class="panelhead">
             <div class="heading"><div class="stockbadge amber" data-icon="pause"></div><div><h2>Productos con stock y sin movimientos</h2><p>Stock positivo y frecuencia cero en la bodega de origen. Compara la actividad del mismo SKU en las demás bodegas seleccionadas.</p></div></div>
@@ -90,15 +92,17 @@
         <div class="modalhead"><h2 id="as23-gt">Cómo leer el inventario</h2><button type="button" class="iconbutton" id="as23-closehelp" data-icon="close" aria-label="Cerrar guía"></button></div>
         <div class="helptext">
           <p>El tablero usa la última sincronización de <b>getstockmov</b> para la compañía activa y las bodegas autorizadas. Usa <b>Actualizar información</b> para consultar el ERP.</p>
-          <h3>Ranking y productos</h3>
-          <p>El ranking muestra una fila por producto y bodega. El comparativo reúne cada código de producto en una sola fila. La fecha general es la más reciente entre las bodegas filtradas. Abre la fila para consultar las fechas individuales.</p>
+          <h3>Análisis de inventario por producto</h3>
+          <p><b>Consolidado por producto</b> agrupa las bodegas seleccionadas en una fila por código de producto. Suma el stock, los ingresos informados y la frecuencia. La fecha y los días corresponden al movimiento más reciente del producto en esas bodegas.</p>
+          <p><b>Detalle por bodega</b> muestra una fila por producto y bodega. Puedes cambiar de vista sin perder tus filtros. Cada vista conserva su propio orden.</p>
+          <p>Abre una fila para ver la distribución. El <b>% de distribución del stock</b> indica qué parte del stock de ese producto está en cada bodega seleccionada. Si el total es cero o negativo, se muestra una raya.</p>
           <h3>Lectura de las barras</h3>
           <p>El largo de cada barra se calcula con respecto al mayor valor de su columna en la selección completa. Los porcentajes indican la parte del total filtrado. Selecciona un encabezado para ordenar y vuelve a seleccionarlo para invertir el orden.</p>
           <p><b>Stock</b> representa las unidades existentes. <b>Ingresos</b> suma las unidades de entrada informadas. <b>Frecuencia</b> cuenta los movimientos reportados. Una fecha en ámbar indica más de 365 días desde el último movimiento, según el campo Días del ERP.</p>
           <h3>Sin movimientos</h3>
           <p>La tabla muestra el stock positivo con frecuencia cero. Si hay más de una bodega con actividad para ese producto, se destaca la de mayor frecuencia. En caso de empate se prioriza la fecha más reciente. Abre la fila para revisar todas las bodegas seleccionadas.</p>
           <h3>Filtros y exportación</h3>
-          <p>La selección de bodegas se aplica a todos los apartados. El CSV reúne todas las filas del ranking filtrado en el orden elegido y conserva los campos originales permitidos. Las fechas e ingresos ausentes quedan vacíos.</p>
+          <p>La selección de bodegas se aplica a todos los apartados. En ambas vistas el CSV conserva las 12 columnas originales y todas las filas filtradas por producto y bodega. En el consolidado, las filas de cada producto aparecen juntas. Las fechas e ingresos ausentes quedan vacíos.</p>
         </div>
       </dialog>
       <div id="as23-toast" role="status" hidden="hidden"></div>
