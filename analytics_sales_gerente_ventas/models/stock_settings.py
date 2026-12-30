@@ -13,8 +13,7 @@ class AnalyticsStockSettings(models.Model):
     @api.model
     def _available_api_records(self):
         options = super()._available_api_records()
-        saved = self.env['analytics.sales.sync'].sudo()._saved_binding(
-            self.env.company, 'stock_api_id', 'api_stock_id')
+        saved = self.env['analytics.sales.sync'].sudo()._stock_api_binding(self.env.company)
         if saved and saved != '0' and saved not in dict(options):
             options.append((saved, _('API guardada [ID %s] (no disponible)') % saved))
         return options
@@ -23,8 +22,7 @@ class AnalyticsStockSettings(models.Model):
     def default_get(self, names):
         values = super().default_get(names)
         if 'stock_api_id' in names:
-            saved = self.env['analytics.sales.sync'].sudo()._saved_binding(
-                self.env.company, 'stock_api_id', 'api_stock_id')
+            saved = self.env['analytics.sales.sync'].sudo()._stock_api_binding(self.env.company)
             if saved is not None:
                 values['stock_api_id'] = saved if saved != '0' else False
         return values

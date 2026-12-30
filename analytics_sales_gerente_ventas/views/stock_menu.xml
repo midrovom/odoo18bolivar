@@ -7,5 +7,5 @@
     <menuitem id="menu_analytics_sales_stock_analysis" name="Análisis de stock"
         parent="analytics_sales.menu_analytics_sales_root"
         action="action_analytics_sales_stock_analysis" sequence="2"
-        groups="analytics_sales.group_analytics_sales_admin,analytics_sales_gerente_ventas.group_analytics_sales_gerente_ventas"/>
+        groups="analytics_sales.group_analytics_sales_tienda,analytics_sales.group_analytics_sales_supervisor,analytics_sales.group_analytics_sales_admin,analytics_sales_gerente_ventas.group_analytics_sales_gerente_ventas"/>
 </odoo>

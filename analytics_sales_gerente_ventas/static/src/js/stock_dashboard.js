@@ -27,7 +27,15 @@ class StockView extends Component {
     }
 
     get profileName() {
-        return this.props.report.role === "administrador" ? "Administrador" : "Gerente de ventas";
+        const names = {
+            administrador: "Administrador", gerente_ventas: "Gerente de ventas",
+            supervisor: "Supervisor", tienda: "Tienda",
+        };
+        return names[this.props.report.role] || "";
+    }
+
+    get canSyncStock() {
+        return ["administrador", "gerente_ventas"].includes(this.props.report.role);
     }
 }
 
@@ -71,6 +79,11 @@ class StockAnalysis extends Component {
         if (this.state.syncing || this.state.loading) return;
         this.state.syncing = true;
         try {
+            // Los perfiles de consulta solo vuelven a leer su instantánea autorizada.
+            if (!["administrador", "gerente_ventas"].includes(this.report?.role)) {
+                await this.refresh();
+                return;
+            }
             const result = await this.orm.call("analytics.sales.sync", "action_sync_stock_now", []);
             if (result.error) {
                 this.notification.add(result.error, { title: "Actualización de stock", type: "danger", sticky: true });

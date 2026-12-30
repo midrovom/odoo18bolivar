@@ -56,7 +56,7 @@ def _date(value, index):
 def normalize_stock(row, index):
     if not isinstance(row, dict):
         raise ValueError('Fila %s: se esperaba un objeto JSON.' % index)
-    # Solo se leen los campos habilitados. Costo, Linea y Ventas se descartan.
+    # Solo se leen los campos habilitados. Se omiten Costo y el código Linea. Para la agrupación se usa nLinea.
     normalized = {str(key).strip().casefold(): value for key, value in row.items()}
 
     def txt(key):
@@ -75,6 +75,10 @@ def normalize_stock(row, index):
     income_raw = normalized.get('ingresos')
     income_reported = income_raw is not None and str(income_raw).strip() != ''
     income = _decimal(income_raw, 'Ingresos', index) if income_reported else Decimal('0')
+    # No convertir la ausencia de ventas en una venta de cero unidades.
+    sales_raw = normalized.get('ventas')
+    sales_reported = sales_raw is not None and str(sales_raw).strip() != ''
+    sales = _decimal(sales_raw, 'Ventas', index) if sales_reported else Decimal('0')
     if days != days.to_integral_value() or frequency != frequency.to_integral_value() or days < 0 or frequency < 0:
         raise ValueError('Fila %s: Dias y Frecuencia deben ser enteros no negativos.' % index)
     return {
@@ -91,6 +95,8 @@ def normalize_stock(row, index):
         'stock_qty': float(_decimal(normalized.get('stock'), 'Stock', index)),
         'income_qty': float(income),
         'income_reported': income_reported,
+        'sales_qty': float(sales),
+        'sales_reported': sales_reported,
         'frequency': int(frequency),
     }
 

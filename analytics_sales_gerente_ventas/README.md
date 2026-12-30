@@ -2,6 +2,38 @@
 
 Complemento independiente del módulo **analytics_sales 18.0.1.1.94**.
 
+## 18.0.1.0.25 — Ventas y movimientos por línea
+
+### Actualización desde la versión 18.0.1.0.24
+
+1. Conserva el módulo principal **analytics_sales 18.0.1.1.94**. Sustituye la carpeta `analytics_sales_gerente_ventas` por la del ZIP y reinicia Odoo.
+2. En Aplicaciones, actualiza **Analytics Sales - Gerente de Ventas** sin desinstalarlo. Recarga el navegador con **Ctrl + F5**.
+3. En **Analytics Sales → Análisis de stock**, pulsa **Actualizar información** con el perfil Administrador o Gerente de ventas. Este paso obtiene el campo `Ventas` de `getstockmov` que la versión anterior descartaba. También se puede esperar a la próxima sincronización programada.
+
+### Lectura del tablero
+
+- **Análisis de inventario por producto** muestra la columna ordenable **Ventas** junto a Ingresos y Frecuencia. El consolidado suma las unidades vendidas por código en las bodegas filtradas. El detalle y el desglose muestran las ventas de cada bodega.
+- **Movimientos por línea de producto** agrupa por `nLinea`. La opción **Movimientos** suma `Frecuencia` y la opción **Ventas** suma las unidades vendidas. El porcentaje expresa la participación de la línea sobre el total filtrado. La barra más larga corresponde al mayor valor. Pulsa una barra para consultar sus productos.
+- Los totales y el gráfico consideran toda la selección, incluidas las filas fuera de la primera página. El CSV conserva las 12 columnas originales y agrega `Ventas` como columna 13.
+- El reporte utiliza la última respuesta del ERP. Si falta `Ventas`, el tablero lo advierte y el CSV deja la celda en blanco. Un cero recibido se registra como cero. Las ventas representan cantidades, sin conversión a dólares.
+
+### Perfiles de Análisis de stock
+
+| Perfil | Bodegas visibles | Acción desde la vista de stock |
+| --- | --- | --- |
+| Administrador | Todas las de la compañía activa | Actualizar información |
+| Gerente de ventas | Las autorizadas por sus locales | Actualizar información |
+| Supervisor | Las autorizadas por sus locales | Recargar vista |
+| Tienda | Las autorizadas por su local | Recargar vista |
+
+El servidor limita los datos antes de enviarlos al navegador. Compara el nombre de la bodega (`nBodega`) con el nombre del local autorizado y admite las bodegas de un establecimiento cuando el perfil tiene asignados todos sus locales. Los filtros, los indicadores y el CSV respetan ese alcance. **Recargar vista** consulta los datos ya sincronizados en Odoo. Se conservan los permisos de configuración, costos y rentabilidad.
+
+---
+
+## Historial de versiones anteriores
+
+Las siguientes notas describen las funciones disponibles en cada versión. Para los perfiles, las columnas y los cálculos vigentes, consulta la sección 18.0.1.0.25.
+
 ## 18.0.1.0.24 — Análisis de inventario por producto
 
 Para actualizar desde la 18.0.1.0.23, sustituye la carpeta `analytics_sales_gerente_ventas`, reinicia Odoo y actualiza **Analytics Sales - Gerente de Ventas** en Aplicaciones. Recarga el navegador. Se conservan la configuración de `getstockmov`, las asignaciones de locales y los datos sincronizados.

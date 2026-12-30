@@ -36,6 +36,9 @@ class AnalyticsStockMove(models.Model):
     # Permite distinguir un cero REAL de una cantidad ausente en getstockmov.
     # El indicador solo suma cantidades efectivamente informadas.
     income_reported = fields.Boolean(string='Ingresos informados', default=True, readonly=True)
+    sales_qty = fields.Float(string='Ventas en unidades', digits=(20, 2), readonly=True)
+    # Las filas de la versión anterior no tienen ventas hasta la próxima sincronización.
+    sales_reported = fields.Boolean(string='Ventas informadas', default=False, readonly=True)
     frequency = fields.Integer(string='Frecuencia', readonly=True)
     updated_at = fields.Datetime(readonly=True)
 
@@ -58,6 +61,10 @@ class AnalyticsStockMove(models.Model):
         inserts = []
         updated = 0
         for key, vals in mapped.items():
+            # Odoo devuelve date. Comparar con la fecha normalizada evita
+            # reescribir filas sin cambios durante cada sincronización.
+            if vals['movement_date']:
+                vals['movement_date'] = fields.Date.to_date(vals['movement_date'])
             rec = existing.pop(key, False)
             if rec:
                 changes = {field: value for field, value in vals.items()
@@ -85,8 +92,17 @@ class AnalyticsStockSync(models.AbstractModel):
     _inherit = 'analytics.sales.sync'
 
     @api.model
+    def _stock_api_binding(self, company):
+        # La versión 18.0.1.1.94 del módulo base resuelve el vínculo guardado.
+        # Versiones anteriores almacenan la selección en ir.config_parameter.
+        if hasattr(self, '_saved_binding'):
+            return self._saved_binding(company, 'stock_api_id', 'api_stock_id')
+        return self.env['ir.config_parameter'].sudo().get_param(
+            'analytics_sales.api_stock_id.%s' % company.id, None)
+
+    @api.model
     def _configured_stock_api(self, company, raise_missing=True):
-        saved = self._saved_binding(company, 'stock_api_id', 'api_stock_id')
+        saved = self._stock_api_binding(company)
         if saved and saved != '0':
             try:
                 return self._api_record_by_id(company, saved)
@@ -147,7 +163,7 @@ class AnalyticsStockSync(models.AbstractModel):
         company = self.env.company
         role, _scope = self.env['analytics.sales.security'].get_role_and_scope()
         result = super().action_sync_now()
-        if self._saved_binding(company, 'stock_api_id', 'api_stock_id') in (None, False, '', '0'):
+        if self._stock_api_binding(company) in (None, False, '', '0'):
             return result
         stock_result = self.sudo().with_company(company)._run_stock(company)
         if role == 'administrador':
@@ -164,7 +180,7 @@ class AnalyticsStockSync(models.AbstractModel):
         if not self.env.user.has_group('base.group_system'):
             raise AccessError(_('Solo el cron técnico puede actualizar stock.'))
         for company in self.env['res.company'].sudo().search([]):
-            if self._saved_binding(company, 'stock_api_id', 'api_stock_id') in (None, False, '', '0'):
+            if self._stock_api_binding(company) in (None, False, '', '0'):
                 continue
             try:
                 with self.env.cr.savepoint():
@@ -181,16 +197,18 @@ class AnalyticsStockReport(models.AbstractModel):
     @api.model
     def _scope_domain(self):
         role, local_ids = self.env['analytics.sales.security'].get_role_and_scope()
-        if role not in ('administrador', 'gerente_ventas'):
+        if role not in ('administrador', 'gerente_ventas', 'supervisor', 'tienda'):
             raise AccessError(_('El perfil no puede acceder al Análisis de stock.'))
         company = self.env.company
         domain = [('company_id', '=', company.id)]
         if role == 'administrador':
             return role, domain
         if not local_ids:
-            raise AccessError(_('El gerente no tiene locales autorizados.'))
+            raise AccessError(_('El perfil no tiene locales autorizados.'))
         assigned = self.env['analytics.sales.local'].sudo().search([
             ('company_id', '=', company.id), ('id', 'in', local_ids)])
+        if set(assigned.ids) != set(local_ids):
+            raise AccessError(_('El perfil contiene locales ajenos a la compañía activa.'))
         # Relación estricta por nBodega == nlocal. No se infiere acceso desde
         # una bodega de un establecimiento cuando solo se asignó 1 de sus locales.
         names = {' '.join(local.name.upper().split()) for local in assigned if local.name}
@@ -225,7 +243,7 @@ class AnalyticsStockReport(models.AbstractModel):
             domain,
             ['product_code', 'product_name', 'line_name', 'brand', 'supplier',
              'warehouse_code', 'warehouse_name', 'stock_qty', 'income_qty',
-             'income_reported', 'frequency', 'movement_date', 'days'],
+             'income_reported', 'frequency', 'movement_date', 'days', 'sales_qty', 'sales_reported'],
             order='id asc',
         )
         catalog = {}
@@ -246,6 +264,7 @@ class AnalyticsStockReport(models.AbstractModel):
                 row['stock_qty'], row['income_qty'] if row['income_reported'] else None,
                 row['frequency'], str(movement) if movement else None,
                 row['days'] if movement else None,
+                row['sales_qty'] if row['sales_reported'] else None,
             ))
         latest = self.env['analytics.sales.sync.log'].sudo().search([
             ('company_id', '=', company.id), ('origin', '=', 'api'),
@@ -328,7 +347,8 @@ class AnalyticsStockReport(models.AbstractModel):
         total = stock.search_count(domain)
         fields_list = ['id', 'product_code', 'product_name', 'warehouse_code', 'warehouse_name',
                        'line_name', 'brand', 'supplier', 'movement_date',
-                       'days', 'stock_qty', 'income_qty', 'income_reported', 'frequency']
+                       'days', 'stock_qty', 'income_qty', 'income_reported', 'frequency',
+                       'sales_qty', 'sales_reported']
         paged = stock.search_read(domain, fields_list, limit=50, offset=offset,
                                   order='frequency desc, income_qty desc, id asc')
         result = {
@@ -348,7 +368,8 @@ class AnalyticsStockReport(models.AbstractModel):
         result['updated_at'] = fields.Datetime.to_string(latest.ended_at) if latest else False
         # Métricas agregadas de todos los resultados filtrados, no solo del Top 50.
         group = stock.read_group(domain, ['stock_qty:sum', 'income_qty:sum',
-                                          'frequency:sum', 'days:avg', 'product_code:count_distinct'], [])
+                                          'frequency:sum', 'sales_qty:sum', 'sales_reported:bool_or',
+                                          'days:avg', 'product_code:count_distinct'], [])
         sums = group[0] if group else {}
         # No considerar los Dias=0 asociados a Fecha=null como un movimiento
         # del día de hoy; esos productos van en una categoría independiente.
@@ -373,10 +394,17 @@ class AnalyticsStockReport(models.AbstractModel):
         result['metrics'] = {
             'products': sums.get('product_code', 0), 'stock': sums.get('stock_qty', 0),
             'frequency': sums.get('frequency', 0), 'income': sums.get('income_qty', 0),
+            'sales': sums.get('sales_qty', 0) if sums.get('sales_reported') else None,
+            'missing_sales': stock.search_count(list(domain) + [('sales_reported', '=', False)]),
             'missing_income': stock.search_count(list(domain) + [('income_reported', '=', False)]),
             'days': round(dated_days), 'old': aging[3]['value'],
         }
         result['aging'] = aging
+        line_groups = stock.read_group(domain, ['frequency:sum'], ['line_name'], lazy=False)
+        result['lines'] = [
+            {'name': entry['line_name'] or 'SIN LÍNEA', 'frequency': entry['frequency'] or 0}
+            for entry in sorted(line_groups, key=lambda g: (-(g['frequency'] or 0), g['line_name'] or ''))
+        ]
         # Frecuencia total de movimientos por bodega, calculada sobre TODOS
         # los ítems filtrados y autorizados; no solo los 50 de la tabla.
         # Agrupar por código y nombre evita fusionar bodegas distintas con

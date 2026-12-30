@@ -23,6 +23,7 @@
               <svg t-else="" viewBox="0 0 36 36" width="33" height="33" fill="none" aria-hidden="true"><path d="M18 2 34 10.8 18 19.7 2 10.8Z" fill="#c4afff"/><path d="m2 15 16 8.9L34 15v5.3L18 29 2 20.3Z" fill="#9575f6"/><path d="m2 24 16 8.9L34 24" stroke="#65decd" stroke-width="3" stroke-linejoin="round"/></svg><div><strong t-esc="props.report.company"/><small>INTELIGENCIA COMERCIAL</small></div></div>
           <nav class="section-nav" aria-label="Secciones del análisis">
             <button type="button" data-anchor="as23-inventario" class="current">Inventario</button>
+            <button type="button" data-anchor="as25-lineas">Líneas</button>
             <button type="button" data-anchor="as23-bodegas">Bodegas</button>
             <button type="button" data-anchor="as23-sin-movimientos">Sin movimientos</button>
           </nav>
@@ -41,7 +42,9 @@
           <div><h1>Análisis de stock</h1><div id="as23-context" aria-live="polite"></div></div>
           <div class="tools">
             <button type="button" class="secondary" t-on-click="props.onUpdate" t-att-disabled="props.syncing">
-              <t t-esc="props.syncing ? 'Actualizando…' : 'Actualizar información'"/>
+              <t t-if="props.syncing">Actualizando…</t>
+              <t t-elif="canSyncStock">Actualizar información</t>
+              <t t-else="">Recargar vista</t>
             </button>
             <button type="button" id="as23-reset" class="reset" data-icon="reset">Limpiar filtros</button><button type="button" class="primary" id="as23-csv" title="Exportar todos los registros filtrados por producto y bodega" data-icon="down">Exportar CSV</button></div>
         </div>
@@ -66,7 +69,28 @@
               <button type="button" class="iconbutton" title="Ampliar inventario" data-icon="expand" aria-label="Ampliar inventario" data-expand="inventory"></button>
             </div>
           </div>
+          <p id="as25-sales-status" class="note" role="status" hidden="hidden"></p>
           <div class="gridhost" id="as23-inventory-host"></div>
+        </section>
+        <section class="panel" id="as25-lineas" aria-labelledby="as25-line-title">
+          <div class="panelhead">
+            <div class="heading">
+              <div class="stockbadge blue" data-icon="rank"></div>
+              <div>
+                <h2 id="as25-line-title">Movimientos por línea de producto</h2>
+                <p>La frecuencia suma los movimientos de cada línea. Selecciona una barra para filtrar el inventario.</p>
+              </div>
+            </div>
+            <div class="headright">
+              <div class="inventory-switch" role="group" aria-label="Medida del gráfico por línea">
+                <button type="button" data-line-metric="freq" aria-pressed="true">Movimientos</button>
+                <button type="button" data-line-metric="sales" aria-pressed="false">Ventas</button>
+              </div>
+              <span id="as25-line-count" class="count"></span>
+              <button type="button" class="iconbutton" title="Ampliar gráfico" data-icon="expand" aria-label="Ampliar movimientos por línea" data-expand="lines"></button>
+            </div>
+          </div>
+          <div id="as25-line-chart"></div>
         </section>
         <section class="panel" id="as23-bodegas">
           <div class="panelhead">
@@ -91,18 +115,20 @@
       <dialog id="as23-guide" aria-labelledby="as23-gt">
         <div class="modalhead"><h2 id="as23-gt">Cómo leer el inventario</h2><button type="button" class="iconbutton" id="as23-closehelp" data-icon="close" aria-label="Cerrar guía"></button></div>
         <div class="helptext">
-          <p>El tablero usa la última sincronización de <b>getstockmov</b> para la compañía activa y las bodegas autorizadas. Usa <b>Actualizar información</b> para consultar el ERP.</p>
+          <p>El tablero usa la última sincronización de <b>getstockmov</b> para la compañía activa y las bodegas autorizadas. <t t-if="canSyncStock">Usa <b>Actualizar información</b> para consultar el ERP.</t><t t-else="">Usa <b>Recargar vista</b> para leer los últimos datos guardados de tus locales.</t></p>
           <h3>Análisis de inventario por producto</h3>
-          <p><b>Consolidado por producto</b> agrupa las bodegas seleccionadas en una fila por código de producto. Suma el stock, los ingresos informados y la frecuencia. La fecha y los días corresponden al movimiento más reciente del producto en esas bodegas.</p>
+          <p><b>Consolidado por producto</b> agrupa las bodegas seleccionadas en una fila por código de producto. Suma el stock, los ingresos y las ventas informadas, y la frecuencia. La fecha y los días corresponden al movimiento más reciente del producto en esas bodegas.</p>
           <p><b>Detalle por bodega</b> muestra una fila por producto y bodega. Puedes cambiar de vista sin perder tus filtros. Cada vista conserva su propio orden.</p>
           <p>Abre una fila para ver la distribución. El <b>% de distribución del stock</b> indica qué parte del stock de ese producto está en cada bodega seleccionada. Si el total es cero o negativo, se muestra una raya.</p>
           <h3>Lectura de las barras</h3>
           <p>El largo de cada barra se calcula con respecto al mayor valor de su columna en la selección completa. Los porcentajes indican la parte del total filtrado. Selecciona un encabezado para ordenar y vuelve a seleccionarlo para invertir el orden.</p>
-          <p><b>Stock</b> representa las unidades existentes. <b>Ingresos</b> suma las unidades de entrada informadas. <b>Frecuencia</b> cuenta los movimientos reportados. Una fecha en ámbar indica más de 365 días desde el último movimiento, según el campo Días del ERP.</p>
+          <p><b>Stock</b> representa las unidades existentes. <b>Ingresos</b> suma las unidades de entrada informadas. <b>Ventas</b> suma las unidades vendidas que informa el ERP, incluidos los ceros. «Sin dato» indica que no hay ventas informadas. <b>Frecuencia</b> cuenta los movimientos reportados. Una fecha en ámbar indica más de 365 días desde el último movimiento, según el campo Días del ERP.</p>
+          <h3>Movimientos por línea</h3>
+          <p>El gráfico agrupa por nLinea y suma la frecuencia de todas las filas filtradas. El porcentaje indica la participación sobre el total de movimientos. La barra más larga corresponde al máximo de la selección. Cambia a Ventas para comparar unidades vendidas por línea. El asterisco indica una suma parcial. Cuando el total no es positivo, se omite el porcentaje.</p>
           <h3>Sin movimientos</h3>
           <p>La tabla muestra el stock positivo con frecuencia cero. Si hay más de una bodega con actividad para ese producto, se destaca la de mayor frecuencia. En caso de empate se prioriza la fecha más reciente. Abre la fila para revisar todas las bodegas seleccionadas.</p>
           <h3>Filtros y exportación</h3>
-          <p>La selección de bodegas se aplica a todos los apartados. En ambas vistas el CSV conserva las 12 columnas originales y todas las filas filtradas por producto y bodega. En el consolidado, las filas de cada producto aparecen juntas. Las fechas e ingresos ausentes quedan vacíos.</p>
+          <p>La selección de bodegas se aplica a todos los apartados. En ambas vistas el CSV conserva las 12 columnas originales más Ventas y todas las filas filtradas por producto y bodega. En el consolidado, las filas de cada producto aparecen juntas. Las fechas, ingresos y ventas ausentes quedan vacíos.</p>
         </div>
       </dialog>
       <div id="as23-toast" role="status" hidden="hidden"></div>

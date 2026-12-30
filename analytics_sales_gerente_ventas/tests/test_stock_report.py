@@ -52,8 +52,8 @@ class TestStockAnalysis(TransactionCase):
         self.assertEqual(len(limited['catalog']), 2)
         self.assertNotIn('PROVEEDOR EXCLUSIVO B', str(limited))
         data = {limited['catalog'][r[0]][0]: r for r in limited['rows']}
-        self.assertEqual(data['SHARED'][2:], (1.0, None, 0, None, None))
-        self.assertEqual(data['ZERO'][2:], (1.0, 0.0, 2, '2026-03-10', 293))
+        self.assertEqual(data['SHARED'][2:], (1.0, None, 0, None, None, 777.0))
+        self.assertEqual(data['ZERO'][2:], (1.0, 0.0, 2, '2026-03-10', 293, 777.0))
 
     def test_dashboard_includes_all_authorized_pages(self):
         records = [self._row(self.local_a.name, 'ITEM-%03d' % i, i, '2.00')
@@ -76,7 +76,7 @@ class TestStockAnalysis(TransactionCase):
         self.assertEqual(admin['metrics']['products'], 2)
         self.assertEqual(admin['metrics']['frequency'], 18)
         self.assertEqual(admin['rows'][0]['product_code'], 'SKU002')
-        self.assertEqual(admin['rows'][0]['movement_date'], '2026-03-10')
+        self.assertEqual(str(admin['rows'][0]['movement_date']), '2026-03-10')
         limited = self.env['analytics.sales.stock.report'].with_user(self.manager).get_analysis({})
         self.assertEqual(limited['role'], 'gerente_ventas')
         self.assertEqual({row['product_code'] for row in limited['rows']}, {'SKU001'})
@@ -149,7 +149,7 @@ class TestStockAnalysis(TransactionCase):
         self.assertEqual(report['aging'][-1], {'name': 'Sin último movimiento', 'value': 1})
         self.assertEqual(report['aging'][0]['value'], 0)
         self.assertEqual(report['metrics']['days'], 293)
-        self.assertEqual(report['last_movement_date'], '2026-03-10')
+        self.assertEqual(str(report['last_movement_date']), '2026-03-10')
         self.assertEqual(len(report['recent_movements']), 1)
         self.assertEqual(report['recent_movements'][0]['product_code'], 'SKU-DATE-OK')
 
@@ -175,10 +175,10 @@ class TestStockAnalysis(TransactionCase):
         report = self.env['analytics.sales.stock.report']
         admin = report.get_analysis({})
         self.assertEqual(admin['rows'][0]['product_code'], 'SKU-OLD')
-        self.assertEqual(admin['last_movement_date'], '2026-03-10')
+        self.assertEqual(str(admin['last_movement_date']), '2026-03-10')
         self.assertEqual([r['product_code'] for r in admin['recent_movements']], ['SKU-OLD', 'SKU-NEW', 'SKU-OTHER'])
         manager = report.with_user(self.manager).get_analysis({})
-        self.assertEqual(manager['last_movement_date'], '2026-03-10')
+        self.assertEqual(str(manager['last_movement_date']), '2026-03-10')
         self.assertEqual([r['product_code'] for r in manager['recent_movements']], ['SKU-OLD', 'SKU-NEW'])
         self.assertNotIn('SKU-OTHER', [r['product_code'] for r in manager['recent_movements']])
 
@@ -197,7 +197,7 @@ class TestStockAnalysis(TransactionCase):
         # El ranking por frecuencia y el de antigüedad son independientes.
         self.assertEqual(result['rows'][0]['product_code'], 'SKU-12')
         self.assertEqual(result['total'], 13)
-        self.assertEqual(result['last_movement_date'], '2026-01-01')
+        self.assertEqual(str(result['last_movement_date']), '2026-01-01')
         self.assertEqual([r['product_code'] for r in result['recent_movements']],
                          ['SKU-%02d' % day for day in range(1, 11)])
         self.assertNotIn('SKU-NO-DATE',
@@ -212,23 +212,72 @@ class TestStockAnalysis(TransactionCase):
         self.assertEqual(self.stock.sudo().search_count([('company_id', '=', self.company.id),
                                                          ('product_code', '=', 'SKU003')]), 1)
 
-    def test_supervisor_does_not_access_stock(self):
-        supervisor = self.env['res.users'].sudo().with_context(no_reset_password=True).create({
-            'name': 'Prueba Supervisor Stock', 'login': 'stock_supervisor_%s' % self.company.id,
-            'company_id': self.company.id,
-            'company_ids': [(6, 0, [self.company.id])],
-            'groups_id': [(6, 0, [self.env.ref('base.group_user').id])],
-        })
-        self.env['analytics.sales.user.access'].create({
-            'user_id': supervisor.id, 'company_id': self.company.id,
-            'role': 'supervisor', 'local_ids': [(6, 0, [self.local_a.id])],
-        })
+    def test_all_stock_profiles_are_scoped(self):
+        own = dict(self._row(self.local_a.name, 'LOCAL', 1, '7'),
+                   Bodega='AAA', Ventas='6.25', nLinea='LÍNEA A')
+        other = dict(self._row(self.local_b.name, 'EXTERNO', 0, None),
+                     Bodega='BBB', Ventas='999', nLinea='LÍNEA B')
+        self.stock._replace_stock_snapshot([own, other], self.company)
+        report = self.env['analytics.sales.stock.report']
+        self.assertEqual(report.get_analysis()['metrics']['sales'], 1005.25)
+        profile = self.env['analytics.sales.user.access'].search([
+            ('user_id', '=', self.manager.id), ('company_id', '=', self.company.id)])
+        menu = self.env.ref('analytics_sales_gerente_ventas.menu_analytics_sales_stock_analysis')
+        for role in ('gerente_ventas', 'supervisor', 'tienda'):
+            with self.subTest(role=role):
+                profile.write({'role': role})
+                self.assertTrue(menu.groups_id & self.manager.groups_id)
+                user_report = report.with_user(self.manager)
+                snapshot = user_report.get_stock_dashboard()
+                self.assertEqual(snapshot['role'], role)
+                self.assertEqual(snapshot['warehouses'], [('AAA', self.local_a.name)])
+                self.assertEqual([item[-1] for item in snapshot['rows']], [6.25])
+                self.assertNotIn('EXTERNO', str(snapshot))
+                report_data = user_report.get_analysis()
+                self.assertEqual(report_data['metrics']['sales'], 6.25)
+                self.assertEqual(report_data['lines'], [{'name': 'LÍNEA A', 'frequency': 1}])
+                self.assertEqual(user_report.get_analysis({'warehouse': self.local_b.name})['total'], 0)
+                self.assertEqual(user_report.get_analysis({}, 0, 'no_movement')['total'], 0)
+                with self.assertRaises(AccessError):
+                    self.stock.with_user(self.manager).search_read([], ['sales_qty'])
+                if role in ('tienda', 'supervisor'):
+                    with self.assertRaises(AccessError):
+                        self.env['analytics.sales.sync'].with_user(self.manager).action_sync_stock_now()
+        profile.unlink()
         with self.assertRaises(AccessError):
-            self.env['analytics.sales.stock.report'].with_user(supervisor).get_analysis({})
-        with self.assertRaises(AccessError):
-            self.env['analytics.sales.stock.report'].with_user(supervisor).get_analysis({}, 0, 'no_movement')
-        with self.assertRaises(AccessError):
-            self.env['analytics.sales.sync'].with_user(supervisor).action_sync_stock_now()
+            report.with_user(self.manager).get_stock_dashboard()
+
+    def test_units_missing_zero_updates_and_invalid_values(self):
+        first = dict(self._row(self.local_a.name, 'ONE', 4, '4'), Ventas='2.75')
+        zero = dict(first, producto='ZERO', Ventas='0')
+        missing = dict(first, producto='MISSING', Ventas=None)
+        report = self.env['analytics.sales.stock.report']
+        self.stock._replace_stock_snapshot([first, zero, missing], self.company)
+        view = report.get_stock_dashboard()
+        self.assertEqual({view['catalog'][row[0]][0]: row[-1] for row in view['rows']},
+                         {'ONE': 2.75, 'ZERO': 0, 'MISSING': None})
+        full = report.get_analysis()
+        self.assertEqual(full['metrics']['missing_sales'], 1)
+        self.assertEqual(full['metrics']['sales'], 2.75)
+        self.assertIsNone(report.get_analysis({'search': 'MISSING'})['metrics']['sales'])
+        first['Ventas'] = '1.50'
+        self.assertEqual(self.stock._replace_stock_snapshot(
+            [first, zero, missing], self.company)['updated'], 1)
+        with self.assertRaisesRegex(ValidationError, 'Ventas no es numérico'):
+            self.stock._replace_stock_snapshot([dict(first, Ventas='mal')], self.company)
+        self.assertEqual(report.get_analysis()['metrics']['sales'], 1.5)
+        self.assertEqual(report.get_analysis()['total'], 3)
+
+    def test_line_movements_include_all_pages_and_filters(self):
+        rows = [dict(self._row(self.local_a.name, str(i), 2, '4'), nLinea='ALFA', Ventas='1')
+                for i in range(62)]
+        rows.append(dict(self._row(self.local_a.name, 'LAST', 9, '45'), nLinea='BETA', Ventas='36'))
+        self.stock._replace_stock_snapshot(rows, self.company)
+        report = self.env['analytics.sales.stock.report'].with_user(self.manager)
+        self.assertEqual(report.get_analysis()['lines'], [
+            {'name': 'ALFA', 'frequency': 124}, {'name': 'BETA', 'frequency': 9}])
+        self.assertEqual(report.get_analysis({'line': 'BETA'})['metrics']['sales'], 36)
+        self.assertEqual(report.get_analysis({'line': 'ALFA'})['metrics']['sales'], 62)
 
     def test_product_charts_by_code_and_alerts_by_warehouse(self):
         a = dict(self._row(self.local_a.name, 'SKU-A', 10, '7.25'),

@@ -37,7 +37,7 @@ export function mountStockView(root, report, preferences) {
     const nf=new Intl.NumberFormat('es-EC',{maximumFractionDigits:2}), compareStr=new Intl.Collator('es',{numeric:true,sensitivity:'base'}).compare;
     const n=x=>x==null?'—':nf.format(x);
     const fmtDate=x=>x?x.split('-').reverse().join('/'):'—';
-    const pct=(v,t)=>t>0&&v>=0?(v&&v*100/t<0.01?'&lt;0,01 %':n(v*100/t)+' %'):'—';
+    const pct=(v,t)=>v!=null&&t>0&&v>=0?(v&&v*100/t<0.01?'&lt;0,01 %':n(v*100/t)+' %'):'—';
     const uniq=(rows,key)=>new Set(rows.map(r=>r[key])).size;
     const { catalog, warehouses: sites, rows: raw } = report;
     const productIds = new Map();
@@ -46,7 +46,7 @@ export function mountStockView(root, report, preferences) {
     }
     const products=catalog.map(([code,name,line,brand,supplier])=>({code,name,line,brand,supplier,pid:productIds.get(code),search:norm([code,name,supplier,brand,line].join(' '))}));
     const places=sites.map(([code,name],id)=>({wid:id,wh:name,wcode:code}));
-    const all=raw.map(([p,w,stock,income,freq,date,days],id)=>({...products[p],...places[w],id,stock,income,freq,date,days}));
+    const all=raw.map(([p,w,stock,income,freq,date,days,sales=null],id)=>({...products[p],...places[w],id,stock,income,freq,date,days,sales}));
     const emptyFilters=()=>({q:'',wh:new Set(),line:'',brand:'',supplier:''});
     let filters=emptyFilters(), visible=[], byProduct,byPlace,totals, idle=[], mode='all', picker=null, debounce=0;
 
@@ -152,17 +152,19 @@ export function mountStockView(root, report, preferences) {
      };
     }
 
-    function seed(extras){return {...extras,stock:0,income:null,freq:0,date:null,days:null,rows:[]}}
+    function seed(extras){return {...extras,stock:0,income:null,sales:null,missingSales:0,freq:0,date:null,days:null,rows:[]}}
 
     function add(a,r){
      a.stock+=Math.round(r.stock*100);
      if(r.income!=null)a.income=(a.income??0)+Math.round(r.income*100);
+     if(r.sales!=null)a.sales=(a.sales??0)+Math.round(r.sales*100);
+     else a.missingSales++;
      a.freq+=r.freq;
      if(r.date&&(!a.date||r.date>a.date)){a.date=r.date;a.days=r.days}
      a.rows.push(r);
     }
 
-    function finish(a){a.stock/=100;if(a.income!==null)a.income/=100;a.places=a.rows.length;return a}
+    function finish(a){a.stock/=100;if(a.income!==null)a.income/=100;if(a.sales!==null)a.sales/=100;a.places=a.rows.length;return a}
 
     function alternate(a,b){return b.freq-a.freq||compareStr(b.date||'',a.date||'')||compareStr(a.wh,b.wh)}
 
@@ -191,19 +193,20 @@ export function mountStockView(root, report, preferences) {
         prod: {
             id: 'prod', title: 'Consolidado por producto', sort: 'stock',
             cols: [
-                orderCol, makeCol('name', 'Producto', 31), numberCol('stock', 'Stock', 11),
-                numberCol('income', 'Ingresos', 11), numberCol('freq', 'Frecuencia', 12),
-                numberCol('places', 'Bodegas', 10), numberCol('days', 'Días', 8),
-                numberCol('date', 'Último mov.', 13),
+                orderCol, makeCol('name', 'Producto', 28), numberCol('stock', 'Stock', 10),
+                numberCol('income', 'Ingresos', 10), numberCol('sales', 'Ventas', 10),
+                numberCol('freq', 'Frecuencia', 11), numberCol('places', 'Bodegas', 9),
+                numberCol('days', 'Días', 6), numberCol('date', 'Último mov.', 12),
             ],
         },
         rank: {
             id: 'rank', title: 'Detalle por bodega', sort: 'freq',
             cols: [
-                orderCol, makeCol('name', 'Producto', 25), makeCol('wh', 'Bodega', 13),
-                makeCol('brand', 'Marca / Proveedor', 14), numberCol('stock', 'Stock', 8),
-                numberCol('income', 'Ingresos', 8.5), numberCol('freq', 'Frecuencia', 10),
-                numberCol('days', 'Días', 6.5), numberCol('date', 'Último mov.', 11),
+                orderCol, makeCol('name', 'Producto', 21), makeCol('wh', 'Bodega', 12),
+                makeCol('brand', 'Marca / Proveedor', 12), numberCol('stock', 'Stock', 8),
+                numberCol('income', 'Ingresos', 8.5), numberCol('sales', 'Ventas', 8.5),
+                numberCol('freq', 'Frecuencia', 10), numberCol('days', 'Días', 5),
+                numberCol('date', 'Último mov.', 11),
             ],
         },
     };
@@ -320,8 +323,8 @@ export function mountStockView(root, report, preferences) {
         snippet=`<strong>${e(largest.wh)}</strong> concentra ${n(largest.stock)} de ${n(p.stock)} uds. (${pct(largest.stock,p.stock)}). ${largest.date?'Último movimiento en esa bodega el <strong>'+fmtDate(largest.date)+'</strong>.':'Sin fecha de movimiento en esa bodega.'}`;
      }
      const source=g.id==='idle';
-     const detailList=rows.map(x=>`<tr class="${r.id===x.id&&g.id!=='prod'?'mark':''}"><td>${e(x.wh)} <small>· ${e(x.wcode)}</small>${g.id!=='prod'&&x.id===r.id?`<span class="origin">${source?'Origen':'Selección'}</span>`:''}</td><td class="right">${n(x.stock)}</td><td class="right">${pct(x.stock,p.stock)}</td><td class="right">${x.income==null?'Sin dato':n(x.income)}</td><td class="right">${n(x.freq)}</td><td class="right">${dateCell(x.date,x.days)}</td></tr>`).join('');
-     return `<tr class="detailrow"><td colspan="${g.cols.length}"><div class="detail"><div class="detailhead"><div><b>Distribución por bodega · ${n(p.places)} ${p.places===1?'ubicación':'ubicaciones'}</b><p>${e(p.code)} · ${e(p.brand)} · ${e(p.line)} · ${e(p.supplier)}</p></div><button type="button" class="iconbutton" data-close-detail aria-label="Cerrar detalle">${ic('close')}</button></div>${snippet?`<div class="snippet">${snippet}</div>`:''}<div class="breakdown" tabindex="0" aria-label="Existencias del producto por bodega"><table><thead><tr><th>Bodega</th><th class="right">Stock</th><th class="right stock-share" title="Porcentaje del stock de este producto en la bodega, sobre el total de las bodegas seleccionadas">% de distribución del stock</th><th class="right">Ingresos</th><th class="right">Frecuencia</th><th class="right">Último mov.</th></tr></thead><tbody>${detailList}</tbody></table></div></div></td></tr>`;
+     const detailList=rows.map(x=>`<tr class="${r.id===x.id&&g.id!=='prod'?'mark':''}"><td>${e(x.wh)} <small>· ${e(x.wcode)}</small>${g.id!=='prod'&&x.id===r.id?`<span class="origin">${source?'Origen':'Selección'}</span>`:''}</td><td class="right">${n(x.stock)}</td><td class="right">${pct(x.stock,p.stock)}</td><td class="right">${x.income==null?'Sin dato':n(x.income)}</td><td class="right">${x.sales==null?'Sin dato':n(x.sales)}</td><td class="right">${n(x.freq)}</td><td class="right">${dateCell(x.date,x.days)}</td></tr>`).join('');
+     return `<tr class="detailrow"><td colspan="${g.cols.length}"><div class="detail"><div class="detailhead"><div><b>Distribución por bodega · ${n(p.places)} ${p.places===1?'ubicación':'ubicaciones'}</b><p>${e(p.code)} · ${e(p.brand)} · ${e(p.line)} · ${e(p.supplier)}</p></div><button type="button" class="iconbutton" data-close-detail aria-label="Cerrar detalle">${ic('close')}</button></div>${snippet?`<div class="snippet">${snippet}</div>`:''}<div class="breakdown" tabindex="0" aria-label="Existencias del producto por bodega"><table><thead><tr><th>Bodega</th><th class="right">Stock</th><th class="right stock-share" title="Porcentaje del stock de este producto en la bodega, sobre el total de las bodegas seleccionadas">% de distribución del stock</th><th class="right">Ingresos</th><th class="right">Ventas</th><th class="right">Frecuencia</th><th class="right">Último mov.</th></tr></thead><tbody>${detailList}</tbody></table></div></div></td></tr>`;
     }
 
     function closeDetail(g,focus=false){
@@ -373,8 +376,56 @@ export function mountStockView(root, report, preferences) {
 
     function bind(g,data){
      g.data=[...data];g.max={};
-     for(const c of g.cols)if(['stock','income','freq','places','destFreq'].includes(c.key))g.max[c.key]=data.reduce((m,r)=>Math.max(m,r[c.key]||0),0);
+     for(const c of g.cols)if(['stock','income','sales','freq','places','destFreq'].includes(c.key))g.max[c.key]=data.reduce((m,r)=>Math.max(m,r[c.key]||0),0);
      redraw(g);
+    }
+
+    // Todas las filas visibles ya están restringidas por el servidor y por los
+    // filtros generales. El límite de 50 filas solo se aplica a las tablas.
+    let chartMetric = preferences.lineMetric === 'sales' ? 'sales' : 'freq';
+    const chart = $('#as25-line-chart');
+    function renderLines() {
+        const byLine = new Map();
+        for (const row of visible) {
+            if (!byLine.has(row.line)) byLine.set(row.line, seed({name: row.line}));
+            add(byLine.get(row.line), row);
+        }
+        const key = chartMetric;
+        const groups = Array.from(byLine.values(), finish).sort((a,b) =>
+            (b[key] ?? -Infinity) - (a[key] ?? -Infinity) || compareStr(a.name,b.name));
+        const total = totals[key];
+        const max = Math.max(0, groups[0]?.[key] || 0);
+        const label = key === 'freq' ? 'Movimientos' : 'Ventas en unidades';
+        $('#as25-line-count').textContent = n(groups.length) + (groups.length === 1 ? ' línea' : ' líneas');
+        for (const btn of $$('[data-line-metric]')) {
+            btn.setAttribute('aria-pressed', String(btn.dataset.lineMetric === key));
+        }
+        const summary = $('#as25-sales-status');
+        summary.hidden = !totals.missingSales;
+        summary.textContent = !totals.missingSales ? '' : totals.sales === null
+            ? 'Ventas sin informar. Actualice los datos de getstockmov para consultar las ventas.'
+            : 'Ventas parciales. Faltan datos en ' + n(totals.missingSales) + ' de ' + n(visible.length) + ' registros.';
+        if (!groups.length) {
+            chart.innerHTML = '<div class="empty">Sin líneas para estos filtros.</div>';
+            return;
+        }
+        const bars = groups.map((item) => {
+            const value = item[key];
+            const width = max > 0 && value > 0 ? value * 100 / max : 0;
+            const formatted = value == null ? 'Sin dato' : n(value);
+            const share = pct(value, total);
+            const partial = key === 'sales' && item.missingSales && value != null;
+            return `<button type="button" class="as-line-row" data-line-name="${e(item.name)}"
+                title="${e(item.name)} · ${label} · ${formatted}${partial?' (parcial)':''}" aria-pressed="${filters.line===item.name}">
+                <span class="as-line-label">${e(item.name)}</span>
+                <span class="as-line-track" aria-hidden="true"><i style="width:${width.toFixed(6)}%"></i></span>
+                <strong>${formatted}${partial?' *':''}</strong><span class="as-line-percent">${share}</span>
+            </button>`;
+        }).join('');
+        chart.innerHTML = `<div class="as-line-summary">
+            <span>${label} <b>${total == null ? 'Sin dato' : n(total)}</b></span>
+            <span>${filters.line ? '<button type="button" class="link" data-unpick="line">Ver todas las líneas</button>' : 'Participación en el total filtrado'}</span>
+        </div><div class="as-line-list" data-measure="${key}" tabindex="0" role="group" aria-label="${label} por línea">${bars}</div>`;
     }
 
     function renderIdle(){
@@ -397,8 +448,9 @@ export function mountStockView(root, report, preferences) {
      $('#as23-whcount').textContent=n(byPlace.size)+' '+(byPlace.size===1?'bodega':'bodegas');
      $('#as23-csv').disabled=!visible.length;
      renderInventory();
+     renderLines();
      bind(grids.wh,[...byPlace.values()]);
-     $('#as23-kpis').innerHTML=[['cube','','Productos únicos',n(byProduct.size)],['line','aqua','Stock total',n(totals.stock)],['down','blue','Ingresos en unidades',totals.income==null?'Sin dato':n(totals.income)]].map(([i,cl,label,num])=>`<div class="tile"><div class="stockbadge ${cl}">${ic(i,23)}</div><div><small>${label}</small><strong>${num}</strong></div></div>`).join('');
+     $('#as23-kpis').innerHTML=[['cube','','Productos únicos',n(byProduct.size)],['line','aqua','Stock total',n(totals.stock)],['down','blue','Ingresos en unidades',totals.income==null?'Sin dato':n(totals.income)],['rank','sales','Ventas en unidades',totals.sales==null?'Sin dato':n(totals.sales)]].map(([i,cl,label,num])=>`<div class="tile"><div class="stockbadge ${cl}">${ic(i,23)}</div><div><small>${label}</small><strong>${num}</strong></div></div>`).join('');
      renderIdle();
     }
 
@@ -407,7 +459,7 @@ export function mountStockView(root, report, preferences) {
     }
 
     function csvContent(){
-     const cols=[['stock','Stock'],['code','producto'],['name','nProducto'],['wcode','Bodega'],['wh','nBodega'],['line','nLinea'],['brand','Marca'],['supplier','Proveedor'],['date','Fecha'],['days','Dias'],['income','Ingresos'],['freq','Frecuencia']];
+     const cols=[['stock','Stock'],['code','producto'],['name','nProducto'],['wcode','Bodega'],['wh','nBodega'],['line','nLinea'],['brand','Marca'],['supplier','Proveedor'],['date','Fecha'],['days','Dias'],['income','Ingresos'],['freq','Frecuencia'],['sales','Ventas']];
      function quote(x){let v=String(x??'');if(typeof x==='string'&&/^[=+@\t\r-]/.test(v))v="'"+v;return '"'+v.replaceAll('"','""')+'"'}
      const inventory = grids.inventory;
      const records = inventory.id === 'prod' ? inventory.data.flatMap(product => product.rows) : inventory.data;
@@ -476,6 +528,17 @@ export function mountStockView(root, report, preferences) {
        else if(b.dataset.unpick==='wh')filters.wh.clear();
        else filters[b.dataset.unpick]='';
        applyFilters();
+     }
+     if (b.hasAttribute('data-line-metric')) {
+       preferences.lineMetric = chartMetric = b.dataset.lineMetric;
+       if (debounce) applyFilters();
+       else renderLines();
+       updateNav();
+     }
+     if (b.hasAttribute('data-line-name')) {
+       filters.line = filters.line === b.dataset.lineName ? '' : b.dataset.lineName;
+       applyFilters();
+       jump($('#as23-inventario'));
      }
      if(b.hasAttribute('data-inventory'))selectInventory(b.dataset.inventory);
      if(b.hasAttribute('data-mode')){mode=b.dataset.mode;renderIdle();updateNav()}

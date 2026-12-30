@@ -474,3 +474,45 @@
 @media(max-width:495px) {
     .as-stock-view .inventory-switch button svg {display:none}
 }
+
+/* Ventas y frecuencia son indicadores distintos. */
+.as-stock-view .meter.sales {--ink:#ffbc8e}
+.as-stock-view .stockbadge.sales {color:#ffc49d;background:#49312c}
+.as-stock-view .kpis {grid-template-columns:repeat(4,minmax(0,1fr))}
+.as-stock-view #as25-sales-status {color:var(--amber);padding:0 22px 14px}
+.as-stock-view .mainTable.rank {min-width:1160px}
+.as-stock-view .mainTable.prod {min-width:1000px}
+.as-stock-view .breakdown table {min-width:755px}
+.as-stock-view #as25-lineas .panelhead {flex-wrap:wrap}
+.as-stock-view #as25-lineas .heading {flex:1 1 400px}
+.as-stock-view .as-line-summary {padding:13px 23px;background:#19263b;display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--dim);font-size:12px}
+.as-stock-view .as-line-summary b {margin-left:6px;color:var(--fg);font-size:14px}
+.as-stock-view .as-line-list {overflow-y:auto;max-height:400px;padding:6px 10px;background:#101929;scrollbar-gutter:stable}
+.as-stock-view .full .as-line-list {max-height:calc(100dvh - 260px)}
+.as-stock-view .as-line-row {width:100%;display:grid;grid-template-columns:minmax(195px,30%) minmax(60px,1fr) 96px 78px;gap:16px;align-items:center;min-height:46px;text-align:right;padding:10px 14px;border-radius:8px;font-size:13px;font-variant-numeric:tabular-nums}
+.as-stock-view .as-line-row:hover, .as-stock-view .as-line-row[aria-pressed=true] {background:#1a2941}
+.as-stock-view .as-line-row:focus-visible {outline-offset:-2px}
+.as-stock-view .as-line-label {text-align:left;overflow-wrap:anywhere;font-weight:600;color:#dfe9fa;font-size:12px}
+.as-stock-view .as-line-track {border-radius:4px;background:#24324a;height:13px;overflow:hidden}
+.as-stock-view .as-line-track i {display:block;height:100%;background:#b59bfa;border-radius:4px}
+.as-stock-view [data-measure="sales"] .as-line-track i {background:#ffbc8e}
+.as-stock-view .as-line-percent {color:#aec0da}
+.as-stock-view .section-nav {min-width:0;overflow-x:auto;scrollbar-width:none}
+.as-stock-view .section-nav button {flex-shrink:0}
+@media(max-width:1100px) {
+    .as-stock-view .kpis {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .as-stock-view .section-nav {gap:14px}
+}
+@media(max-width:760px) {
+    .as-stock-view #as25-lineas .inventory-switch {display:flex;width:auto}
+    .as-stock-view #as25-lineas .headright {width:100%;justify-content:space-between;flex-wrap:wrap}
+    .as-stock-view .as-line-summary {padding:11px 14px;font-size:11px;flex-wrap:wrap}
+    .as-stock-view .as-line-list {padding:5px;max-height:360px}
+    .as-stock-view .as-line-row {grid-template-columns:minmax(0,1fr) auto auto;gap:7px 11px;padding:11px 10px;font-size:12px}
+    .as-stock-view .as-line-label {font-size:11px}
+    .as-stock-view .as-line-track {grid-column:1/-1;grid-row:2;height:10px}
+    .as-stock-view .mainTable:is(.prod,.rank)>tbody>tr[data-id]>td:is(.k-stock,.k-income,.k-sales,.k-freq) {grid-column:span 3}
+    .as-stock-view .mainTable.rank>tbody>tr[data-id]>td:is(.k-days,.k-date) {grid-column:span 3}
+    .as-stock-view .section-nav {gap:11px}
+    .as-stock-view .section-nav button {font-size:11px}
+}
