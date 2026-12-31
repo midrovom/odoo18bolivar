@@ -638,3 +638,119 @@
     .as-stock-view .wide .tablewrap {max-height:none}
     .as-stock-view .wide .tablewrap th {position:static}
 }
+
+/* Selectores de Analytics Sales. El color también se aplica a la lista abierta. */
+.as-stock-view select,
+.as-stock-view select:focus,
+.as-stock-view select:hover,
+.as-stock-view select option,
+.as-stock-view select optgroup,
+.as-sales .as-app select,
+.as-sales .as-app select option,
+.as-sales .as-app select optgroup,
+.as-sales .as-app .as-dropdown-trigger,
+.as-sales .as-app .as-dropdown-menu,
+.as-sales .as-app .as-dropdown-option,
+.as-sales .as-app .as-dropdown-empty {
+    color-scheme:dark !important;
+    background-color:#000 !important;
+    color:#fff !important;
+    -webkit-text-fill-color:#fff !important;
+}
+.as-stock-view select,
+.as-sales .as-app select {
+    border-color:#485871;
+    text-overflow:ellipsis;
+}
+.as-stock-view select:hover,
+.as-stock-view select:focus-visible,
+.as-sales .as-app select:focus-visible {border-color:#b69cf4}
+.as-stock-view select option:checked,
+.as-sales .as-app select option:checked,
+.as-sales .as-app .as-dropdown-option.is-selected {
+    background-color:#000 !important;
+    box-shadow:inset 3px 0 #bca3ff;
+    font-weight:700;
+}
+.as-stock-view select option:hover,
+.as-stock-view select option:focus-visible,
+.as-sales .as-app select option:hover,
+.as-sales .as-app .as-dropdown-option:hover,
+.as-sales .as-app .as-dropdown-option:focus-visible {
+    background-color:#000 !important;
+    outline:1px solid #bca3ff;
+    outline-offset:-2px;
+}
+@supports (appearance:base-select) {
+    .as-stock-view select,
+    .as-stock-view select::picker(select),
+    .as-sales .as-app select,
+    .as-sales .as-app select::picker(select) {appearance:base-select}
+    .as-stock-view select::picker(select),
+    .as-sales .as-app select::picker(select) {
+        color-scheme:dark;
+        color:#fff;
+        background:#000;
+        border:1px solid #526079;
+        padding:4px;
+        border-radius:10px;
+        max-height:min(340px,48dvh);
+        max-width:calc(100vw - 20px);
+        overflow:auto;
+        overscroll-behavior:contain;
+        scrollbar-color:#655b82 #000;
+        box-shadow:0 12px 30px rgba(0,0,0,.45);
+    }
+    .as-stock-view select::picker-icon, .as-sales .as-app select::picker-icon {color:#fff}
+    .as-stock-view .filters label select {display:flex;align-items:center;justify-content:space-between}
+    .as-stock-view select option, .as-sales .as-app select option {
+        padding:8px 11px;
+        border-radius:6px;
+        min-height:34px;
+        white-space:normal;
+        overflow-wrap:anywhere;
+        cursor:pointer;
+    }
+}
+.as-stock-view .fields label:last-child:nth-child(2) {grid-column:auto}
+.as-stock-view .bar-chart .bar-navigation {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+    margin-top:16px;
+    padding-top:14px;
+    border-top:1px solid var(--rule);
+    font-size:13px;
+    color:var(--muted);
+}
+.as-stock-view .bar-navigation b {color:var(--fg)}
+.as-stock-view .bar-pager {display:flex;align-items:center;gap:14px;font-size:12px;white-space:nowrap}
+.as-stock-view .bar-pager .inv-btn {gap:6px;font-size:12px;min-height:34px;padding:7px 11px}
+.as-stock-view .bar-pager .inv-btn:enabled {color:var(--primary);border-color:#564b77;background:#211f3b}
+.as-stock-view .bar-pager .inv-btn:enabled:hover {border-color:#b69cf4;background:#363054}
+.as-stock-view .bar-chart .ranklist {margin:12px 0}
+.as-stock-view .bar-chart .rankrow {padding-block:7px}
+.as-stock-view .rank-index {display:inline-block;width:3.3em;color:var(--muted);font-weight:500;font-size:11px}
+.as-stock-view .bar-chart .ranklabel {min-width:0}
+@media screen and (max-width:690px) {
+    .as-stock-view .bar-chart .bar-navigation {gap:10px;margin-top:13px;padding-top:13px;font-size:12px}
+    .as-stock-view .bar-pager {gap:7px;justify-content:space-between;width:100%}
+    .as-stock-view .bar-pager .inv-btn {padding:7px 9px;gap:3px;min-height:36px}
+    .as-stock-view .bar-chart .rankrow {padding-block:9px}
+    .as-stock-view .bar-chart .rank-index {width:2.7em}
+    .as-stock-view .bar-chart .ranklabel {font-size:12px}
+}
+@media screen and (max-width:400px) {
+    .as-stock-view .bar-pager .inv-btn {padding:7px;font-size:11.5px}
+    .as-stock-view .bar-pager .inv-btn svg {display:none}
+    .as-stock-view .bar-pager {font-size:11px}
+}
+
+.as-stock-view .bar-range {display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px}
+.as-stock-view .bar-range .rank-scale {font-size:12px}
+.as-stock-view .bar-range .rank-scale[aria-pressed=true] {color:#6ae2ce}
+@media screen and (max-width:690px) {
+    .as-stock-view .bar-range {width:100%;justify-content:space-between}
+}

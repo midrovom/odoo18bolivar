@@ -247,6 +247,58 @@ class TestStockAnalysis(TransactionCase):
         with self.assertRaises(AccessError):
             report.with_user(self.manager).get_stock_dashboard()
 
+    def test_supplier_not_sent_or_searchable_by_supervisor(self):
+        marker = 'FABRICANTE RESERVADO 721'
+        records = [dict(self._row(self.local_a.name, 'PRD-%03d' % i, 2, '3.50'),
+                        Proveedor=marker if i == 0 else 'FABRICANTE ALTERNATIVO')
+                   for i in range(54)]
+        self.stock._replace_stock_snapshot(records, self.company)
+        profile = self.env['analytics.sales.user.access'].search([
+            ('user_id', '=', self.manager.id), ('company_id', '=', self.company.id)])
+        profile.write({'role': 'supervisor'})
+        report = self.env['analytics.sales.stock.report'].with_user(self.manager)
+        data = report.get_stock_dashboard()
+        self.assertFalse(data['show_supplier'])
+        self.assertTrue(all(len(row) == 4 for row in data['catalog']))
+        self.assertEqual(len(data['rows']), 54)
+        self.assertNotIn(marker, str(data))
+        result = report.get_analysis()
+        self.assertNotIn('supplier', result['options'])
+        self.assertNotIn(marker, str(result))
+        for offset in (0, 50):
+            page = report.get_analysis(offset=offset)
+            self.assertTrue(page['rows'])
+            self.assertTrue(all('supplier' not in row for row in page['rows']))
+        self.assertEqual(report.get_analysis({'search': marker})['total'], 0)
+        self.assertEqual(report.get_analysis({'search': 'PRD-000'})['total'], 1)
+        for chart in (None, 'product_stock', 'product_income', 'no_movement'):
+            with self.assertRaises(AccessError):
+                report.get_analysis({'supplier': marker}, chart=chart)
+        with self.assertRaises(AccessError):
+            self.stock.with_user(self.manager).search_read([], ['supplier'])
+
+    def test_other_stock_profiles_keep_supplier(self):
+        marker = 'FABRICANTE 1842'
+        self.stock._replace_stock_snapshot([
+            dict(self._row(self.local_a.name, 'PRD-01', 1, '7'), Proveedor=marker)
+        ], self.company)
+        report = self.env['analytics.sales.stock.report']
+        profile = self.env['analytics.sales.user.access'].search([
+            ('user_id', '=', self.manager.id), ('company_id', '=', self.company.id)])
+        for role in ('administrador', 'gerente_ventas', 'tienda'):
+            with self.subTest(role=role):
+                if role != 'administrador':
+                    profile.write({'role': role})
+                user_report = report if role == 'administrador' else report.with_user(self.manager)
+                data = user_report.get_stock_dashboard()
+                self.assertTrue(data['show_supplier'])
+                self.assertEqual(data['catalog'][0][4], marker)
+                result = user_report.get_analysis({'search': marker})
+                self.assertEqual(result['total'], 1)
+                self.assertIn(marker, result['options']['supplier'])
+                self.assertEqual(result['rows'][0]['supplier'], marker)
+                self.assertEqual(user_report.get_analysis({'supplier': marker})['total'], 1)
+
     def test_units_missing_zero_updates_and_invalid_values(self):
         first = dict(self._row(self.local_a.name, 'ONE', 4, '4'), Ventas='2.75')
         zero = dict(first, producto='ZERO', Ventas='0')

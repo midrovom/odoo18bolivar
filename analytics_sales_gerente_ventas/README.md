@@ -2,6 +2,26 @@
 
 Complemento independiente del módulo **analytics_sales 18.0.1.1.94**.
 
+## 18.0.1.0.27 — Selectores, proveedor y gráficos paginados
+
+### Actualización
+
+1. Conserva el módulo base **analytics_sales 18.0.1.1.94** y reemplaza la carpeta `analytics_sales_gerente_ventas` por la del ZIP.
+2. Reinicia Odoo y actualiza **Analytics Sales - Gerente de Ventas** en Aplicaciones sin desinstalarlo.
+3. Recarga las pestañas abiertas con **Ctrl + F5** para cargar los estilos y las restricciones de esta versión.
+
+Al actualizar desde la versión 18.0.1.0.26 se mantienen las asignaciones de locales, las conexiones a las API, las tareas programadas y los datos sincronizados. No se necesita una nueva descarga de inventario para ver estos cambios.
+
+### Cambios en la consulta
+
+- Los selectores de los paneles de Analytics Sales tienen fondo negro y texto blanco, incluidas las opciones de línea, marca y proveedor. Los estilos se limitan a estos paneles.
+- En **Análisis de stock**, el perfil **Supervisor** no recibe el proveedor desde el servidor. Se omite en los filtros, la búsqueda, la agrupación, la ficha del producto y las dos exportaciones CSV. El CSV del supervisor tiene 12 columnas. Administrador, Gerente de ventas y Tienda conservan las 13 columnas y el acceso previo al proveedor dentro de sus bodegas autorizadas.
+- En **Bodegas → Comparación de bodegas** y **Productos → Concentración por línea**, el gráfico presenta hasta 15 resultados por página, ordenados de mayor a menor. **Anterior** y **Siguiente** permiten consultar el resto de la selección. La tabla inferior tiene su propia paginación. Al cambiar el indicador o la agrupación, el gráfico vuelve a la primera página.
+- También aparecen las categorías cuyo valor sea cero o esté sin informar. Una raya identifica la ausencia del dato. La escala utiliza el máximo de todos los resultados filtrados. Cuando el máximo de una página es positivo y menor que el general, **Ampliar barras** permite comparar mejor las cantidades pequeñas. Los porcentajes se calculan siempre sobre el total filtrado. **Restaurar escala** o cambiar de página recupera la escala general.
+
+---
+
+
 ## 18.0.1.0.26 — Análisis de stock con el diseño del informe gerencial
 
 ### Cómo actualizar

@@ -239,13 +239,16 @@ class AnalyticsStockReport(models.AbstractModel):
         role, domain = self._scope_domain()
         company = self.env.company
         stock = self.env['analytics.sales.stock.move'].sudo().with_company(company)
-        rows = stock.search_read(
-            domain,
-            ['product_code', 'product_name', 'line_name', 'brand', 'supplier',
-             'warehouse_code', 'warehouse_name', 'stock_qty', 'income_qty',
-             'income_reported', 'frequency', 'movement_date', 'days', 'sales_qty', 'sales_reported'],
-            order='id asc',
-        )
+        # No se debe entregar el proveedor al navegador del supervisor.
+        show_supplier = role != 'supervisor'
+        columns = [
+            'product_code', 'product_name', 'line_name', 'brand',
+            'warehouse_code', 'warehouse_name', 'stock_qty', 'income_qty',
+            'income_reported', 'frequency', 'movement_date', 'days', 'sales_qty', 'sales_reported',
+        ]
+        if show_supplier:
+            columns.append('supplier')
+        rows = stock.search_read(domain, columns, order='id asc')
         catalog = {}
         warehouses = {}
         entries = []
@@ -253,8 +256,9 @@ class AnalyticsStockReport(models.AbstractModel):
             product = (
                 row['product_code'], row['product_name'] or row['product_code'],
                 row['line_name'] or 'SIN LÍNEA', row['brand'] or 'SIN MARCA',
-                row['supplier'] or 'SIN PROVEEDOR',
             )
+            if show_supplier:
+                product += (row['supplier'] or 'SIN PROVEEDOR',)
             warehouse = row['warehouse_code']
             if warehouse not in warehouses:
                 warehouses[warehouse] = (len(warehouses), row['warehouse_name'] or warehouse)
@@ -276,6 +280,7 @@ class AnalyticsStockReport(models.AbstractModel):
             'logo_url': ('/web/image?model=res.company&id=%s&field=logo' % company.id)
                         if company.logo else False,
             'role': role,
+            'show_supplier': show_supplier,
             'updated_at': fields.Datetime.to_string(latest.ended_at) if latest else False,
             'catalog': list(catalog),
             'warehouses': [(code, item[1]) for code, item in warehouses.items()],
@@ -326,8 +331,12 @@ class AnalyticsStockReport(models.AbstractModel):
         role, domain = self._scope_domain()
         scope_domain = list(domain)
         # Nunca se permite que el cliente cambie el alcance de la compañía.
-        mapping = {'warehouse': 'warehouse_name', 'line': 'line_name',
-                   'brand': 'brand', 'supplier': 'supplier'}
+        mapping = {'warehouse': 'warehouse_name', 'line': 'line_name', 'brand': 'brand'}
+        show_supplier = role != 'supervisor'
+        if show_supplier:
+            mapping['supplier'] = 'supplier'
+        elif filters.get('supplier'):
+            raise AccessError(_('Este filtro no está disponible para su perfil.'))
         for key, field in mapping.items():
             value = str(filters.get(key) or '').strip()
             if value:
@@ -336,9 +345,11 @@ class AnalyticsStockReport(models.AbstractModel):
         if query:
             if len(query) > 256:
                 raise ValidationError(_('Búsqueda demasiado larga.'))
-            term = query
-            domain += ['|', '|', ('product_code', 'ilike', term),
-                       ('product_name', 'ilike', term), ('supplier', 'ilike', term)]
+            search_fields = ['product_code', 'product_name']
+            if show_supplier:
+                search_fields.append('supplier')
+            domain += ['|'] * (len(search_fields) - 1)
+            domain += [(field, 'ilike', query) for field in search_fields]
         stock = self.env['analytics.sales.stock.move'].sudo().with_company(self.env.company)
         if chart is not None:
             if chart not in _PRODUCT_CHARTS:
@@ -346,9 +357,11 @@ class AnalyticsStockReport(models.AbstractModel):
             return self._product_chart(stock, domain, chart, offset)
         total = stock.search_count(domain)
         fields_list = ['id', 'product_code', 'product_name', 'warehouse_code', 'warehouse_name',
-                       'line_name', 'brand', 'supplier', 'movement_date',
+                       'line_name', 'brand', 'movement_date',
                        'days', 'stock_qty', 'income_qty', 'income_reported', 'frequency',
                        'sales_qty', 'sales_reported']
+        if show_supplier:
+            fields_list.append('supplier')
         paged = stock.search_read(domain, fields_list, limit=50, offset=offset,
                                   order='frequency desc, income_qty desc, id asc')
         result = {
@@ -450,15 +463,14 @@ class AnalyticsStockReport(models.AbstractModel):
         result['charts'] = {
             key: self._product_chart(stock, domain, key) for key in _PRODUCT_CHARTS
         }
-        result['options'] = self._filter_options(stock, scope_domain)
+        result['options'] = self._filter_options(stock, scope_domain, mapping)
         return result
 
     @api.model
-    def _filter_options(self, stock, domain):
+    def _filter_options(self, stock, domain, mapping):
         # Se calculan desde el alcance autorizado (sin exponer bodegas ajenas).
         result = {}
-        for key, field in [('warehouse', 'warehouse_name'), ('line', 'line_name'),
-                           ('brand', 'brand'), ('supplier', 'supplier')]:
+        for key, field in mapping.items():
             groups = stock.read_group(domain, [field], [field], lazy=False)
             result[key] = sorted([g[field] for g in groups if g.get(field)])
         return result

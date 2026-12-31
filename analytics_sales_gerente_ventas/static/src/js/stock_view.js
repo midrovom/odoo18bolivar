@@ -9,6 +9,11 @@ export function mountStockView(root, report, preferences) {
         administrador: 'Administrador', gerente_ventas: 'Gerente de ventas',
         supervisor: 'Supervisor', tienda: 'Tienda',
     }[report.role] || '';
+    const showSupplier = report.role !== 'supervisor' && report.show_supplier !== false;
+    const filterKeys = showSupplier ? ['line', 'brand', 'supplier'] : ['line', 'brand'];
+    const dimensions = showSupplier ? ['line','brand','pid','supplier'] : ['line','brand','pid'];
+    const barsPerPage = 15;
+    let rankPage = 0;
     const syncTime = report.updated_at ? new Date(report.updated_at.replace(' ', 'T') + 'Z') : null;
     const synchronized = syncTime && Number.isFinite(syncTime.valueOf());
     const syncLabel = synchronized
@@ -56,7 +61,8 @@ export function mountStockView(root, report, preferences) {
     // Un código puede llevar distinta información descriptiva según la bodega.
     // El consolidado agrupa por código y la fila detallada conserva la descripción de origen.
     const ids = new Map();
-    const products = report.catalog.map(([code,name,line,brand,supplier]) => {
+    const products = report.catalog.map(([code,name,line,brand,sourceSupplier]) => {
+        const supplier=showSupplier ? sourceSupplier : undefined;
         if (!ids.has(code)) ids.set(code, ids.size);
         return {pid:ids.get(code),code,name,line,brand,supplier,text:norm([code,name,line,brand,supplier].join(' '))};
     });
@@ -92,7 +98,7 @@ export function mountStockView(root, report, preferences) {
      return m
     }
     const order=(arr,k,dir=-1)=>[...arr].sort((a,b)=>a[k]==null&&b[k]==null?0:a[k]==null?1:b[k]==null?-1:dir*(typeof a[k]==='number'?a[k]-b[k]:locale(a[k],b[k]))||locale(a.code||a.key||a.k,b.code||b.key||b.k));
-    const empty=()=>({wh:[],line:'',brand:'',supplier:'',q:''});
+    const empty=()=>({wh:[],line:'',brand:'',...(showSupplier?{supplier:''}:{}),q:''});
     let filters=empty(),tab='home',visible,T,P,W,whList,prodList,I,stats,modal,groups,tableRows;
     let mode='pid',band='all',segment='all',dim='line',measure='aged',whMeasure='stock',sortKey='stock',direction=-1,page=0;
     const pages={home:['Resumen','Análisis de inventario'],wh:['Bodegas','Distribución por bodega'],prod:['Productos','Análisis de inventario por producto'],idle:['Sin movimientos','Stock sin movimientos']};
@@ -101,7 +107,7 @@ export function mountStockView(root, report, preferences) {
     const crit={'all':'Todas las fechas','old':'90 días o más',0:'Menos de 90 días',1:'90 a 365 días',2:'Más de 365 días',3:'Sin fecha'};
     function filterRows(f){
      const tokens=norm(f.q).split(' ').filter(Boolean), wh=new Set(f.wh);
-     return rows.filter(r=>(!wh.size||wh.has(r.wid))&&['line','brand','supplier'].every(k=>!f[k]||f[k]===r[k])&&tokens.every(t=>r.text.includes(t)))
+     return rows.filter(r=>(!wh.size||wh.has(r.wid))&&filterKeys.every(k=>!f[k]||f[k]===r[k])&&tokens.every(t=>r.text.includes(t)))
     }
     function calculate(){
      visible=filterRows(filters);T=group(visible).get(0);
@@ -129,7 +135,7 @@ export function mountStockView(root, report, preferences) {
     }
     const shownFilter=(k)=>k==='wh'?(filters.wh.length<=3?filters.wh.map(id=>places[id].key).join(', '):plural(filters.wh.length,'bodega')):k==='line'?lineName(filters[k]):filters[k];
     function remember(){
-     Object.assign(preferences,{tab,mode,band,segment,dim,measure,whMeasure,sortKey,direction,page,lineMetric,allLines,
+     Object.assign(preferences,{tab,mode,band,segment,dim,measure,whMeasure,sortKey,direction,page,rankPage,lineMetric,allLines,
        filters:{...filters,wh:filters.wh.map(id=>places[id].key)}});
     }
     function restore(){
@@ -137,8 +143,10 @@ export function mountStockView(root, report, preferences) {
      if(!saved)return;
      filters.q=saved.q;
      filters.wh=places.filter(w=>saved.wh.includes(w.key)).map(w=>w.wid);
-     for(const k of ['line','brand','supplier'])if(options[k].includes(saved[k]))filters[k]=saved[k];
-     ({tab,mode,band,segment,dim,measure,whMeasure,sortKey,direction,page,lineMetric,allLines}=preferences);
+     for(const k of filterKeys)if(options[k].includes(saved[k]))filters[k]=saved[k];
+     ({tab,mode,band,segment,dim,measure,whMeasure,sortKey,direction,page,rankPage,lineMetric,allLines}=preferences);
+     if(!dimensions.includes(dim))dim='line';
+     if(!Number.isInteger(rankPage))rankPage=0;
      if(places.length<2)segment='all';
     }
     function refreshShell(){
@@ -165,7 +173,7 @@ export function mountStockView(root, report, preferences) {
     }
     function nav(target,reset=true){
      $('toast').hidden=true;
-     tab=target;page=0;sortKey='stock';direction=-1;
+     tab=target;page=0;rankPage=0;sortKey='stock';direction=-1;
      if(reset){band='all';mode='pid';segment='all';dim='line';measure='aged';whMeasure='stock'}
      render();root.scrollTo(0,0)
     }
@@ -260,30 +268,85 @@ export function mountStockView(root, report, preferences) {
     const switcher=(act,entries,value)=>`<div class="toggle">${Object.entries(entries).map(([k,name])=>link(act,name,`data-value="${k}" aria-pressed="${value===k}"`,'')).join('')}</div>`;
     const choices=(keys)=>Object.fromEntries(keys.map(k=>[k,names[k]]));
     const labelFor=(obj,dim)=>dim==='wid'?obj.key+' · '+obj.wh:dim==='pid'?obj.name:dim==='line'?lineName(obj.k):obj.k;
-    function rankPanel(warehouse=false){
-     const field=warehouse?'wid':dim;
-     const m=warehouse?whMeasure:measure;
-     const allGroups=warehouse?whList:field==='pid'?prodList:[...group(visible,field).values()];
-     groups=order(allGroups,m).filter(x=>x[m]>0).slice(0,7);
-     const max=groups[0]?.[m], sum=groups.reduce((s,g)=>s+g[m],0);
-     const displayQ=q=>n(m==='income'||m==='sales'?q/100:q);
-     const unit=m==='mov'?'movimientos':'unidades';
-     const title=warehouse?'Comparación de bodegas':'Concentración por '+names[field].toLowerCase();
-     const displayMetric={stock:'Stock neto',aged:'Stock con más de 365 días',old:'Stock con 90 días o más',mov:'Movimientos',income:'Unidades de entrada',sales:'Unidades vendidas',idle:'Stock con frecuencia cero'};
-     const sub=groups.length?`Se muestran ${groups.length} de ${n(allGroups.length)} · ${displayMetric[m]} y participación en el total filtrado`:'Sin valores positivos para este indicador';
-     const options=`<div class="opts">${warehouse?'':select('dimension',choices(['line','brand','pid','supplier']),dim,'Agrupar por')}${select(warehouse?'whMetric':'metric',choices(['stock','old','aged','mov','income','sales','idle']),m,'Indicador')}</div>`;
-     const bars=groups.map((g,i)=>{
-       const name=labelFor(g,field);
-       const color=m==='sales'?'salesColor':m==='mov'?'teal':m==='old'?'c1':m==='aged'?'c2':m==='idle'?'violet':'blue';
-       const parts=m==='stock'&&g.parts.every(x=>x>=0)?g.parts.map((v,k)=>`<span class="c${k}" style="width:${ratio(v,max)}%" title="${bands[k]} · ${n(v)} uds."></span>`).join(''):`<span class="${color}" style="width:${ratio(g[m],max)}%"></span>`;
-       return link('group',`<span class="ranklabel">${e(name)}</span><span class="track stack">${parts}</span><b>${displayQ(g[m])}</b><span class="muted">${perc(g[m],T[m])}</span>${ic('chevron',16)}`,`data-id="${i}" title="${e(name)} · ${displayQ(g[m])} ${unit}"`,'rankrow')
-     }).join('');
-     const units={wid:['Las','bodegas'],line:['Las','líneas'],brand:['Las','marcas'],pid:['Los','productos'],supplier:['Los','proveedores']}[field];
-     const note=groups.length&&T[m]>0?(groups.length===1?`<b>${e(labelFor(groups[0],field))}</b> representa el ${perc(sum,T[m])} del total de este indicador.`:`${units[0]} ${groups.length} ${units[1]} con mayor volumen suman <b>${displayQ(sum)} ${unit}</b> y representan el <b>${perc(sum,T[m])}</b> del indicador seleccionado.`):'';
-     return `<section class="panel ranking">${cap(title,sub,options)}
-     ${m==='stock'&&groups.length?`<div class="legend">${bands.map((b,i)=>'<span>'+dot(i)+b+'</span>').join('')}</div>`:''}
-     ${bars?'<div class="ranklist">'+bars+'</div>':emptyView('No hay cantidades positivas','Cambia el indicador para ver otra comparación.')}
-     ${note?'<div class="take">'+ic('info',18)+'<div>'+note+'</div></div>':''}</section>`;
+    // El rango de barras no afecta los totales, la escala ni la tabla inferior.
+    function rankPanel(warehouse=false, zoom=false) {
+        const field=warehouse?'wid':dim;
+        const m=warehouse?whMeasure:measure;
+        const source=warehouse?whList:field==='pid'?prodList:group(visible,field).values();
+        const ordered=order(source,m);
+        const total=ordered.length;
+        const pageCount=Math.max(1,Math.ceil(total / barsPerPage));
+        rankPage=Math.max(0,Math.min(rankPage,pageCount-1));
+        const start=rankPage*barsPerPage;
+        groups=ordered.slice(start,start+barsPerPage);
+        const overallMax=Math.max(0,ordered[0]?.[m]??0);
+        const pageMax=Math.max(0,groups[0]?.[m]??0);
+        const adjustable=pageMax>0 && pageMax<overallMax;
+        const enlarged=adjustable && zoom;
+        const max=enlarged?pageMax:overallMax;
+        const scale=adjustable ? link('rankScale',
+            enlarged?'Restaurar escala':'Ampliar barras',
+            `aria-pressed="${enlarged}" title="${enlarged?'Usar el máximo de la selección':'Usar el máximo de esta página sin cambiar los porcentajes'}"`,
+            'textlink rank-scale') : '';
+        const displayQ=q=>q==null?'—':n(m==='income'||m==='sales'?q/100:q);
+        const unit=m==='mov'?'movimientos':'unidades';
+        const title=warehouse?'Comparación de bodegas':'Concentración por '+names[field].toLowerCase();
+        const metricLabels={
+            stock:'Stock neto',aged:'Stock con más de 365 días',old:'Stock con 90 días o más',
+            mov:'Movimientos',income:'Unidades de entrada',sales:'Unidades vendidas',idle:'Stock con frecuencia cero',
+        };
+        const sub=metricLabels[m]+' y participación en el total filtrado';
+        const options=`<div class="opts">${warehouse?'':select('dimension',choices(dimensions),dim,'Agrupar por')}${select(warehouse?'whMetric':'metric',choices(['stock','old','aged','mov','income','sales','idle']),m,'Indicador')}</div>`;
+        const plurals={wid:'bodegas',line:'líneas',brand:'marcas',pid:'productos',supplier:'proveedores'};
+        const label=total===1?names[field].toLowerCase():plurals[field];
+        const range=pageCount>1?`${n(start+1)}–${n(start+groups.length)} de ${n(total)}`:n(total);
+        const rangeText=`<span class="bar-count" aria-live="polite"><b>${range}</b> ${label}</span>`;
+        const prev=link('rankPage',ic('prev',16)+'Anterior',
+            'aria-label="Página anterior del gráfico" data-by="-1"'+(rankPage===0?' disabled':''),'inv-btn rank-prev');
+        const next=link('rankPage','Siguiente'+ic('chevron',16),
+            'aria-label="Página siguiente del gráfico" data-by="1"'+(rankPage===pageCount-1?' disabled':''),'inv-btn rank-next');
+        const pager=pageCount>1?`<div class="bar-pager" role="group" aria-label="Paginación del gráfico">
+            ${prev}<span>Página <b>${n(rankPage+1)}</b> de ${n(pageCount)}</span>${next}</div>`:'';
+        const color=m==='sales'?'salesColor':m==='mov'?'teal':m==='old'?'c1':m==='aged'?'c2':m==='idle'?'violet':'blue';
+        const bars=groups.map((g,i)=>{
+            const name=labelFor(g,field);
+            const value=g[m];
+            const parts=m==='stock'&&g.parts.every(x=>x>=0)
+                ?g.parts.map((v,k)=>`<span class="c${k}" style="width:${ratio(v,max)}%" title="${bands[k]} · ${n(v)} uds."></span>`).join('')
+                :`<span class="${color}" style="width:${ratio(value,max)}%"></span>`;
+            const hint=value==null?'Sin dato':displayQ(value)+' '+unit;
+            const row=`<span class="ranklabel"><span class="rank-index">${n(start+i+1)}</span>${e(name)}</span><span class="track stack">${parts}</span><b>${displayQ(value)}</b><span class="muted">${perc(value,T[m])}</span>${ic('chevron',16)}`;
+            return link('group',row,`data-id="${i}" title="${e(name)} · ${hint}"`,'rankrow');
+        }).join('');
+        const known=groups.filter(g=>g[m]!=null);
+        const sum=known.reduce((a,g)=>a+g[m],0);
+        let note='';
+        if(!known.length)note='El ERP no ha informado este indicador para los registros de esta página.';
+        else if(groups.length>1){
+            const pct=T[m]>0 && sum>=0 && sum<=T[m]?` (${perc(sum,T[m])} del total filtrado)`:'';
+            note=`Total de esta página · <b>${displayQ(sum)} ${unit}</b>${pct}. `;
+            if(known.length<groups.length)note+='La raya indica un dato sin informar.';
+            else if(pageCount>1 && !enlarged)note+='La escala es la misma en todas las páginas.';
+        }
+        if(enlarged)note+=' Las barras usan el máximo de esta página. Los porcentajes siguen correspondiendo al total filtrado.';
+        return `<section class="panel ranking bar-chart" id="as26-ranking">${cap(title,sub,options)}
+            <div class="bar-navigation"><div class="bar-range">${rangeText}${scale}</div>${pager}</div>
+            ${m==='stock'?'<div class="legend">'+bands.map((b,i)=>'<span>'+dot(i)+b+'</span>').join('')+'</div>':''}
+            <div class="ranklist">${bars}</div>
+            ${note?'<div class="take">'+ic('info',18)+'<div>'+note+'</div></div>':''}</section>`;
+    }
+    function moveRankPage(by) {
+        const current=$('ranking');
+        if (!current) return;
+        rankPage+=by;
+        current.outerHTML=rankPanel(tab==='wh');
+        remember();
+        const chart=$('ranking');
+        const button=chart.querySelector(`[data-by="${by}"]:enabled`) || chart.querySelector('.bar-pager button:enabled');
+        button?.focus({preventScroll:true});
+        if(chart.getBoundingClientRect().top < root.getBoundingClientRect().top+root.querySelector('header').offsetHeight) {
+            chart.scrollIntoView({block:'start'});
+        }
     }
     const tablePanel=(title,sub,tools='')=>`<section id="as26-details" class="panel tablepanel">${cap(title,sub,tools)}<div id="as26-table"></div></section>`;
     function warehouseView(){
@@ -358,7 +421,7 @@ export function mountStockView(root, report, preferences) {
     }
     function productDetail(id){
      const g=P.get(id),list=order(g.items,'stock'),valid=g.stock>0;
-     const heading=`<div class="productIntro"><h3>${e(g.name)}</h3><p>${e(g.code)} &nbsp; · &nbsp; ${e(lineName(g.line))} &nbsp; · &nbsp; ${e(g.brand)}</p><p>Proveedor &nbsp; <b>${e(g.supplier)}</b></p></div>`;
+     const heading=`<div class="productIntro"><h3>${e(g.name)}</h3><p>${e(g.code)} &nbsp; · &nbsp; ${e(lineName(g.line))} &nbsp; · &nbsp; ${e(g.brand)}</p>${showSupplier?'<p>Proveedor &nbsp; <b>'+e(g.supplier)+'</b></p>':''}</div>`;
      const fields=[['Stock neto',n(g.stock)],['Entradas',g.income==null?'—':n(g.income/100)],['Ventas',g.sales==null?'—':n(g.sales/100)],['Movimientos',n(g.mov)],['Último movimiento',date(g.date)]];
      const summary=fields.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('');
      const body=list.map(r=>`<tr class="${r.idle?'highlight':''}"><td class="left">${whLabel(r)}</td><td><b>${n(r.stock)}</b></td><td class="dist"><div>${meter(r.stock,g.stock)}${perc(r.stock,g.stock)}</div></td><td>${cell(r,'income')}</td><td>${cell(r,'sales')}</td><td>${n(r.mov)}</td><td>${cell(r,'days')}</td><td>${date(r.date)}</td></tr>`).join('');
@@ -383,14 +446,14 @@ export function mountStockView(root, report, preferences) {
      <p>El indicador de 90 días o más incluye el tramo de más de 365 días. Estos cortes orientan la revisión. No determinan obsolescencia. Los registros sin fecha se muestran por separado. Una raya en Ventas o Entradas indica un dato ausente. Un cero representa una cantidad informada.</p>
      <p><b>Sin movimientos.</b> Stock positivo con frecuencia cero. El análisis contrasta el mismo código en las bodegas seleccionadas. La columna de referencia prioriza mayor frecuencia y luego fecha más reciente. Revisa las ventas y el tipo de ubicación antes de autorizar un traslado.</p>
      <h3>Cómo explorar</h3>
-     <p>Elige filtros generales para recalcular las cuatro secciones. Una barra de bodega abre sus productos. Una fila de producto muestra su distribución. El consolidado suma las existencias por código y muestra el movimiento más reciente del grupo. En la vista por bodega se ve la fecha local.</p>
+     <p>Elige filtros generales para recalcular las cuatro secciones. Comparación de bodegas y Concentración muestran hasta 15 resultados por página. Anterior y Siguiente cambian las barras sin alterar los totales ni la tabla. Ampliar barras ajusta la escala a los valores de la página actual. Al cambiar de página se recupera la escala general. Una barra de bodega abre sus productos. Una fila de producto muestra su distribución. El consolidado suma las existencias por código y muestra el movimiento más reciente del grupo. En la vista por bodega se ve la fecha local.</p>
      <p>La longitud de las barras de participación usa una escala del 0 al 100 %. Los gráficos de clasificación usan el máximo del indicador. Los porcentajes siempre toman el total filtrado. El redondeo puede producir diferencias de una décima.</p>
-     <p><b>Exportar CSV</b> incluye todas las combinaciones filtradas de producto y bodega y los 13 campos que usa el módulo. El CSV de cada tabla se limita a su selección, en todas las páginas y con el mismo nivel de detalle por bodega. La impresión genera un resumen gerencial con los filtros generales.</p>
-     <p class="fine">Fuente de criterios · Analytics Sales, Gerente de ventas para Odoo 18, versión 18.0.1.0.26. Se usa nLinea para los gráficos. Se excluyen Costo y el código Linea.</p></div>`,'reading');
+     <p><b>Exportar CSV</b> incluye todas las combinaciones filtradas de producto y bodega y los ${showSupplier?13:12} campos visibles para tu perfil. El CSV de cada tabla se limita a su selección, en todas las páginas y con el mismo nivel de detalle por bodega. La impresión genera un resumen gerencial con los filtros generales.</p>
+     <p class="fine">Fuente de criterios · Analytics Sales, Gerente de ventas para Odoo 18, versión 18.0.1.0.27. Se usa nLinea para los gráficos. Se excluyen Costo y el código Linea.</p></div>`,'reading');
     }
     const whSorted=[...places].sort((a,b)=>locale(a.wh,b.wh));
     const options={};
-    for(const k of ['line','brand','supplier'])options[k]=[...new Set(products.map(r=>r[k]))].sort(locale);
+    for(const k of filterKeys)options[k]=[...new Set(products.map(r=>r[k]))].sort(locale);
     // Los accesos rápidos se calculan solo sobre las bodegas devueltas por Odoo.
     const firstPair=order(group(rows,'wid').values(),'stock').slice(0,2).map(w=>w.wid);
     const specials=places.filter(isIncident);
@@ -404,8 +467,8 @@ export function mountStockView(root, report, preferences) {
     }
     function openFilters(){
      modal={...filters,wh:[...filters.wh]};
-     const controls=['line','brand','supplier'].map((k,i)=>`<label>${names[k]}${select('f'+k,{'':['Todas las líneas','Todas las marcas','Todos los proveedores'][i],...Object.fromEntries(options[k].map(v=>[v,k==='line'?lineName(v):v]))},modal[k],names[k])}</label>`).join('');
-     showDialog('Filtros del informe',`<div class="dialogbody filters"><label>Buscar producto<input type="search" id="as26-fq" value="${e(filters.q)}" placeholder="Nombre, código o proveedor" maxlength="150"></label>
+     const controls=filterKeys.map((k,i)=>`<label>${names[k]}${select('f'+k,{'':['Todas las líneas','Todas las marcas','Todos los proveedores'][i],...Object.fromEntries(options[k].map(v=>[v,k==='line'?lineName(v):v]))},modal[k],names[k])}</label>`).join('');
+     showDialog('Filtros del informe',`<div class="dialogbody filters"><label>Buscar producto<input type="search" id="as26-fq" value="${e(filters.q)}" placeholder="${showSupplier?'Nombre, código o proveedor':'Nombre, código o marca'}" maxlength="150"></label>
      <div class="fields">${controls}</div><div class="whpick"><b>Bodegas</b><span id="as26-howmany"></span></div><div class="presets">
      ${presets.map(([k,l])=>link('preset',e(l),'data-value="'+k+'"','chip')).join('')}</div>
      <input type="search" id="as26-wq" placeholder="Buscar por nombre o código de bodega" aria-label="Buscar bodega"><div id="as26-checks"></div></div>
@@ -428,8 +491,8 @@ export function mountStockView(root, report, preferences) {
      const list=detail?tableRows.flatMap(x=>x.items||[x]):visible;
      if(!list.length)return;
      const quote=x=>'"'+(typeof x==='string'&&/^[=+@\t\r-]/.test(x)?"'":"")+String(x??'').replaceAll('"','""')+'"';
-     const header=['Stock','producto','nProducto','Bodega','nBodega','nLinea','Marca','Proveedor','Fecha','Dias','Ingresos','Frecuencia','Ventas'];
-     const csv=[header,...list.map(r=>[r.stock,r.code,r.name,r.key,r.raw,r.line,r.brand,r.supplier,r.date?date(r.date):'',r.days,r.income==null?'':r.income/100,r.mov,r.sales==null?'':r.sales/100])].map(row=>row.map(quote).join(';')).join('\r\n');
+     const header=['Stock','producto','nProducto','Bodega','nBodega','nLinea','Marca',...(showSupplier?['Proveedor']:[]),'Fecha','Dias','Ingresos','Frecuencia','Ventas'];
+     const csv=[header,...list.map(r=>[r.stock,r.code,r.name,r.key,r.raw,r.line,r.brand,...(showSupplier?[r.supplier]:[]),r.date?date(r.date):'',r.days,r.income==null?'':r.income/100,r.mov,r.sales==null?'':r.sales/100])].map(row=>row.map(quote).join(';')).join('\r\n');
      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));a.download='Inventario_'+(detail?pages[tab][0].replaceAll(' ','_')+'_':'')+fileDate+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);notify(plural(list.length,'registro')+' en el CSV')
     }
     let printContainer;
@@ -488,17 +551,23 @@ export function mountStockView(root, report, preferences) {
      case 'remove':changeFilter({...filters,[key]:key==='wh'?[]:''});break;
      case 'clear':changeFilter(empty());break;
      case 'apply':$('dialog').close();if(modal.wh.length===places.length)modal.wh=[];changeFilter({...modal,q:modal.q.trim()});break;
-     case 'resetDraft':modal=empty();for(const k of ['q','line','brand','supplier'])$('f'+k).value='';$('wq').value='';fillChecks();break;
+     case 'resetDraft':modal=empty();for(const k of ['q',...filterKeys])$('f'+k).value='';$('wq').value='';fillChecks();break;
      case 'preset':modal.wh=places.filter(w=>value==='pair'?firstPair.includes(w.wid):value==='except'?!firstPair.includes(w.wid):value==='noIncident'?!isIncident(w):false).map(w=>w.wid);$('wq').value='';fillChecks();break;
      case 'warehouse':selectWh(idx);break;
      case 'detail':productDetail(idx);break;
      case 'age':ageView(value);break;
      case 'focusAge':ageView(value,idx);break;
+     case 'rankScale':{
+       $('ranking').outerHTML=rankPanel(tab==='wh',el.getAttribute('aria-pressed')!=='true');
+       $('ranking').querySelector('.rank-scale')?.focus({preventScroll:true});
+       break
+     }
+     case 'rankPage':moveRankPage(Number(by));break;
      case 'group':{
        const g=groups[idx];
        if(tab==='wh')selectWh(g.k);
        else if(dim==='pid')productDetail(g.k);
-       else {filters[dim]=g.k;calculate();dim='pid';page=0;render();root.scrollTo(0,0)}
+       else {filters[dim]=g.k;calculate();dim='pid';page=0;rankPage=0;render();root.scrollTo(0,0)}
        break
      }
      case 'segment':setSegment(value);break;
@@ -513,11 +582,11 @@ export function mountStockView(root, report, preferences) {
      if(x.closest('#as26-checks')){
        const num=Number(v);modal.wh=x.checked?[...modal.wh,num]:modal.wh.filter(id=>id!==num);draftCount();return
      }
-     if(['fline','fbrand','fsupplier'].includes(x.id.slice(5))){modal[x.id.slice(6)]=v;draftCount();return}
+     if(x.id.startsWith('as26-f')&&filterKeys.includes(x.id.slice(6))){modal[x.id.slice(6)]=v;draftCount();return}
      switch(x.id.slice(5)){
-       case 'dimension':dim=v;render();break;
-       case 'whMetric':whMeasure=v;render();break;
-       case 'metric':measure=v;render();break;
+       case 'dimension':if(dimensions.includes(v)){dim=v;rankPage=0;render()}break;
+       case 'whMetric':whMeasure=v;rankPage=0;render();break;
+       case 'metric':measure=v;rankPage=0;render();break;
        case 'segPick':setSegment(v);break;
        case 'timeBand':band=v.slice(1);page=0;renderTable();break;
      }
