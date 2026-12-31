@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from PIL import Image
 
-from ..models import catalog_web
+from ..models import catalog_local, catalog_web
 from odoo.tests.common import TransactionCase
 from odoo.exceptions import AccessError, ValidationError
 
@@ -692,7 +692,7 @@ class TestStockAnalysis(TransactionCase):
         with patch.object(catalog_web, 'fetch_sheet') as get:
             self.assertEqual(report.get_product_sheet(code), {'state': 'not_found'})
             products = self.env['product.product'].create([
-                {'name': 'Opción A', 'default_code': code, 'company_id': False},
+                {'name': 'Opción A', 'default_code': code, 'company_id': False, 'description_sale': 'Ficha A'},
                 {'name': 'Opción B', 'default_code': code, 'company_id': self.company.id},
             ])
             self.assertEqual(report.get_product_sheet(code), {'state': 'ambiguous'})
@@ -718,3 +718,41 @@ class TestStockAnalysis(TransactionCase):
         variant.default_code = code
         card = report.get_product_sheet(code)
         self.assertEqual(card['attributes'], [['Color local', 'Negro']])
+
+    def test_local_sheet_keeps_available_sections(self):
+        code = 'AS33-LOCAL-01'
+        config, rows, report = self._config_card(code)
+        config.write({'stock_sheet_source': 'odoo', 'stock_web_url': False})
+        image = BytesIO()
+        Image.new('RGB', (90, 90), '#00a079').save(image, 'PNG')
+        template = self.env['product.template'].create({
+            'name': 'Producto local', 'company_id': self.company.id,
+            'description_sale': 'Ficha de ventas', 'image_1920': base64.b64encode(image.getvalue()),
+        })
+        template.product_variant_id.default_code = code
+        self.assertEqual(template.default_code, code)
+        with patch.object(catalog_local._SheetReader, 'attributes', side_effect=AccessError('Atributos')):
+            result = report.get_product_sheet(code)
+            self.assertEqual(result['state'], 'ready')
+            self.assertEqual(result['description'], 'Ficha de ventas')
+            self.assertTrue(result['photo'])
+            self.assertEqual(result['attributes'], [])
+        with patch.object(catalog_local._SheetReader, 'photo', side_effect=AccessError('Imagen')):
+            result = report.get_product_sheet(code)
+            self.assertFalse(result['photo'])
+            self.assertEqual(result['description'], 'Ficha de ventas')
+
+        lookup = catalog_local._by_sku
+
+        def template_lookup(env, model, sku):
+            if model == 'product.product':
+                raise AccessError('Variante')
+            return lookup(env, model, sku)
+
+        with patch.object(catalog_local, '_by_sku', side_effect=template_lookup):
+            result = report.get_product_sheet(code)
+            self.assertEqual(result['state'], 'ready')
+            self.assertTrue(result['photo'])
+            self.assertEqual(result['description'], 'Ficha de ventas')
+        with patch.object(catalog_local, '_by_sku', side_effect=AccessError('Catálogo')):
+            self.assertEqual(report.get_product_sheet(code), {'state': 'forbidden'})

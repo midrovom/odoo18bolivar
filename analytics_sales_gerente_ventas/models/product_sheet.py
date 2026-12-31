@@ -6,7 +6,7 @@ import re
 from datetime import timedelta
 
 from odoo import api, fields, models, _
-from odoo.exceptions import AccessError, MissingError, ValidationError
+from odoo.exceptions import AccessError, ValidationError
 
 from . import catalog_local, catalog_web
 
@@ -157,10 +157,7 @@ class ProductSheetReport(models.AbstractModel):
         if not settings or not (settings.stock_web_enabled or refresh):
             return {'state': 'disabled'}
         if settings.stock_sheet_source == 'odoo':
-            try:
-                return _filter_sheet(catalog_local.read_sheet(self.env, code), role)
-            except (AccessError, MissingError):
-                return {'state': 'unavailable'}
+            return _filter_sheet(catalog_local.read_sheet(self.env, code), role)
         if settings.stock_sheet_source != 'web' or not settings.stock_web_url:
             return {'state': 'disabled'}
         return self._read_or_fetch_sheet(settings, code, role, refresh)

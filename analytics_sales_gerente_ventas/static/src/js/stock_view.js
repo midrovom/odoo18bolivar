@@ -461,7 +461,13 @@ export function mountStockView(root, report, preferences, fetchCard) {
         if (!area) return;
         let info;
         try { info=await loadCard(g.code); }
-        catch { info={state:'unavailable'}; }
+        catch (error) {
+            const name = error?.data?.name;
+            info = {state: name === 'odoo.exceptions.AccessError' ? 'forbidden' :
+                name === 'odoo.exceptions.MissingError' ? 'missing' :
+                error?.data ? 'read_error' : 'connection_error'};
+        }
+        if (!info?.state) info = {state:'read_error'};
         if (abort.signal.aborted || !area.isConnected || !dialog.open) return;
         const status=area.querySelector('.webStatus');
         status.setAttribute('aria-busy','false');
@@ -469,10 +475,17 @@ export function mountStockView(root, report, preferences, fetchCard) {
         if (info.state!=='ready') {
             const messages = {
                 busy: 'Se está guardando la ficha. Vuelve a abrir el producto en unos instantes.',
-                ambiguous: 'Hay más de una variante con esta referencia interna. Revisa el SKU en Odoo.',
+                ambiguous: 'No hay una coincidencia única para esta referencia interna. Revisa el SKU en Odoo.',
+                forbidden: 'Tu usuario no tiene acceso a los datos de esta ficha en Odoo.',
+                missing: 'La ficha cambió o se eliminó. Actualiza la vista para volver a consultarla.',
+                empty: 'Odoo encontró el producto sin imagen, atributos ni descripción comercial disponibles.',
+                invalid_photo: 'Odoo encontró el producto, pero no pudo interpretar la imagen.',
+                read_error: 'Odoo no pudo leer la ficha. Revisa el registro del servidor para este SKU.',
+                connection_error: 'No se pudo completar la consulta. Vuelve a abrir el producto.',
+                unavailable: 'La tienda web no devolvió la ficha del producto.',
                 not_found: 'No se encontró un producto activo con esta referencia interna en Odoo.',
             };
-            status.textContent = messages[info.state] || 'Ficha de producto no disponible.';
+            status.textContent = messages[info.state] || messages.read_error;
             return;
         }
         if (info.photo) {
