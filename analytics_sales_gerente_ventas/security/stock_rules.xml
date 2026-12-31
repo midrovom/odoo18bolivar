@@ -10,4 +10,9 @@
         <field name="perm_create" eval="False"/>
         <field name="perm_unlink" eval="False"/>
     </record>
+    <record id="rule_stock_sheet_company" model="ir.rule">
+        <field name="name">Fichas de inventario de la compañía activa</field>
+        <field name="model_id" ref="model_analytics_sales_product_sheet"/>
+        <field name="domain_force">[('company_id', '=', company_id)]</field>
+    </record>
 </odoo>

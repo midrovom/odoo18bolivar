@@ -1,0 +1,191 @@
+# -*- coding: utf-8 -*-
+"""Ficha técnica compartida, independiente de las existencias por bodega."""
+import hashlib
+import logging
+import re
+from datetime import timedelta
+
+from odoo import api, fields, models, _
+from odoo.exceptions import AccessError, ValidationError
+
+from . import catalog_web
+
+_logger = logging.getLogger(__name__)
+
+
+class ProductSheet(models.Model):
+    _name = 'analytics.sales.product.sheet'
+    _description = 'Ficha de producto de Analytics Sales'
+    _rec_name = 'product_code'
+
+    company_id = fields.Many2one('res.company', required=True, ondelete='cascade', index=True)
+    product_code = fields.Char(required=True)
+    source_key = fields.Char(required=True)
+    description = fields.Text()
+    attributes = fields.Json()
+    photo = fields.Binary(attachment=True, prefetch=False)
+    saved_at = fields.Datetime()
+    retry_after = fields.Datetime()
+    failed_source = fields.Char()
+
+    _sql_constraints = [
+        ('sheet_company_code_unique', 'unique(company_id,product_code)',
+         'Ya existe una ficha de este producto en la compañía.'),
+    ]
+
+    def _payload(self, role):
+        self.ensure_one()
+        photo = self.with_context(bin_size=False, bin_size_photo=False).photo
+        description = self.description or ''
+        attributes = self.attributes or []
+        if role == 'supervisor':
+            sensitive = re.compile(r'\b(proveedor(?:es)?|supplier|vendor)\b', re.I)
+            if sensitive.search(description):
+                description = ''
+            attributes = [[k, v] for k, v in attributes if not sensitive.search(k + ' ' + v)]
+        return {
+            'state': 'ready',
+            'description': description,
+            'attributes': attributes,
+            'photo': photo.decode('ascii') if isinstance(photo, bytes) else photo or False,
+        }
+
+
+class ProductSheetSettings(models.Model):
+    _inherit = 'analytics.sales.settings'
+
+    stock_web_enabled = fields.Boolean(string='Mostrar ficha web en inventario', default=False)
+    stock_web_url = fields.Char(
+        string='URL de la tienda', default='https://advance.com.ec/',
+        help='Dominio de la tienda Odoo o URL de una ficha HTML o JSON que contenga {codigo}.')
+    stock_image_url = fields.Char(
+        string='URL de imagen alternativa',
+        help='Opcional. Si la imagen viene de otra ruta, usa {codigo}. Para Advance, deja el campo vacío.')
+    stock_test_code = fields.Char(string='Código para probar o actualizar')
+
+    @api.constrains('stock_web_enabled', 'stock_web_url', 'stock_image_url')
+    def _check_website(self):
+        for rec in self:
+            try:
+                if rec.stock_web_enabled or rec.stock_web_url:
+                    catalog_web.source_url(rec.stock_web_url)
+                if rec.stock_image_url:
+                    catalog_web.render_url(rec.stock_image_url, 'SKU')
+            except ValueError as error:
+                raise ValidationError(_('Indica una tienda pública como https://advance.com.ec/ '
+                                        'o una URL válida con {codigo}.')) from error
+
+    def action_test_product_sheet(self):
+        self.ensure_one()
+        self.check_access('write')
+        self._check_settings_company()
+        if not self.stock_web_url or not (self.stock_test_code or '').strip():
+            raise ValidationError(_('Indica la URL y un código de producto del inventario de esta compañía.'))
+        code = self.stock_test_code.strip()
+        info = self.env['analytics.sales.stock.report']._product_sheet(code, refresh=True)
+        ok = info['state'] == 'ready'
+        if ok:
+            message = _('%(code)s · Imagen: %(photo)s · Descripción: %(text)s · Atributos: %(count)s',
+                        code=code, photo=_('Sí') if info['photo'] else _('No'),
+                        text=_('Sí') if info['description'] else _('No'), count=len(info['attributes']))
+            if info.get('warning'):
+                message += ' ' + info['warning']
+        else:
+            message = info.get('message') or _('Ya hay una consulta para ese código. Vuelve a abrir la ficha.')
+        return {'type': 'ir.actions.client', 'tag': 'display_notification', 'params': {
+            'title': _('Ficha guardada') if ok else _('No se actualizó la ficha'),
+            'message': message, 'sticky': True,
+            'type': 'success' if ok and not info.get('warning') else 'warning',
+        }}
+
+
+class ProductSheetReport(models.AbstractModel):
+    _inherit = 'analytics.sales.stock.report'
+
+    @api.model
+    def _sheet_config(self):
+        return self.env['analytics.sales.settings'].sudo().search(
+            [('company_id', '=', self.env.company.id)], limit=1)
+
+    @api.model
+    def get_stock_dashboard(self):
+        data = super().get_stock_dashboard()
+        settings = self._sheet_config()
+        # Ninguna foto ni URL viaja con los saldos.
+        data['web_detail'] = bool(settings.stock_web_enabled and settings.stock_web_url)
+        return data
+
+    @api.model
+    def get_product_sheet(self, code):
+        return self._product_sheet(code)
+
+    @api.model
+    def _product_sheet(self, code, refresh=False):
+        role, domain = self._scope_domain()
+        if refresh:
+            self.env['analytics.sales.security'].check_admin()
+        if not isinstance(code, str) or not code.strip() or len(code) > 256 or '\x00' in code:
+            raise ValidationError(_('Código de producto inválido.'))
+        code = code.strip()
+        stock = self.env['analytics.sales.stock.move'].sudo()
+        if not stock.search(domain + [('product_code', '=', code)], limit=1, order='id'):
+            raise AccessError(_('Este código no está en el inventario autorizado de la compañía.'))
+        settings = self._sheet_config()
+        if not settings.stock_web_url or not (settings.stock_web_enabled or refresh):
+            return {'state': 'disabled'}
+        url = settings.stock_web_url.strip()
+        image_url = (settings.stock_image_url or '').strip()
+        source = hashlib.sha256((url.rstrip('/') + '\n' + image_url).encode()).hexdigest()
+        company_id = self.env.company.id
+        cache = self.env['analytics.sales.product.sheet'].sudo()
+        row = cache.search([('company_id', '=', company_id), ('product_code', '=', code)], limit=1)
+        same = row and row.source_key == source
+        saved = bool(same and row.saved_at)
+        if row and not refresh:
+            failed = row.failed_source == source
+            wait = failed and row.retry_after and row.retry_after > fields.Datetime.now()
+            if saved and (not failed or wait):
+                return row._payload(role)
+            if wait:
+                return {'state': 'unavailable'}
+
+        # Ningún otro usuario inicia una segunda descarga en paralelo para este código.
+        self.env.cr.execute("SELECT pg_try_advisory_xact_lock(%s, hashtext(%s))",
+                            (company_id, 'analytics.sales.product.sheet/' + code))
+        if not self.env.cr.fetchone()[0]:
+            return {'state': 'busy'}
+        try:
+            result = catalog_web.fetch_sheet(url, image_url, code)
+        except Exception as error:
+            # El fallo se limita a la fuente externa. No registrar URL, texto remoto ni secretos.
+            _logger.warning('Ficha web no disponible, compañía %s, producto %s (%s)',
+                            company_id, code, type(error).__name__)
+            vals = {'failed_source': source, 'retry_after': fields.Datetime.now() + timedelta(hours=2)}
+            if row:
+                # Una actualización forzada fallida no programa la descarga de una ficha completa.
+                if not (saved and refresh and not row.failed_source):
+                    row.write(vals)
+            else:
+                cache.create(dict(vals, product_code=code, company_id=company_id, source_key=source))
+            if saved and not refresh:
+                return row._payload(role)
+            message = str(error) if isinstance(error, catalog_web.CatalogError) else _(
+                'No se pudo localizar una ficha válida. Revisa el código y la dirección de la tienda.')
+            return {'state': 'unavailable', 'message': message} if refresh else {'state': 'unavailable'}
+
+        vals = {'source_key': source, 'saved_at': fields.Datetime.now(),
+                'retry_after': False, 'failed_source': False}
+        if result.get('photo_failed') and not (saved and row.photo):
+            vals.update(failed_source=source, retry_after=fields.Datetime.now() + timedelta(hours=2))
+        for key in ('photo', 'description', 'attributes'):
+            # Una actualización manual incompleta no borra los datos válidos de la misma fuente.
+            if result.get(key) or not saved:
+                vals[key] = result.get(key) or False
+        if row:
+            row.write(vals)
+        else:
+            row = cache.create(dict(vals, product_code=code, company_id=company_id))
+        payload = row._payload(role)
+        if refresh and result.get('photo_failed'):
+            payload['warning'] = _('La web no entregó una imagen válida.')
+        return payload

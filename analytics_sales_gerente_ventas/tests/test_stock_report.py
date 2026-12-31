@@ -1,4 +1,13 @@
 # -*- coding: utf-8 -*-
+import base64
+import json
+import time
+from io import BytesIO
+from unittest.mock import patch
+
+from PIL import Image
+
+from ..models import catalog_web
 from odoo.tests.common import TransactionCase
 from odoo.exceptions import AccessError, ValidationError
 
@@ -418,3 +427,152 @@ class TestStockAnalysis(TransactionCase):
                 self.assertNotIn('Z-EMPTY', codes)
                 self.assertIn('Z-ZERO', codes)
         self.assertNotIn('charts', report.get_analysis({}, 50))
+
+    def _config_card(self, code='ABC'):
+        settings = self.env['analytics.sales.settings']
+        rec = settings.browse(settings.action_open_saved()['res_id'])
+        rec.write({'stock_web_enabled': True, 'stock_web_url': 'https://advance.example.com/',
+                   'stock_image_url': False, 'stock_test_code': code})
+        rows = [dict(self._row(local.name, code, 1, '25'), Bodega=wh)
+                for local, wh in ((self.local_a, 'A'), (self.local_b, 'B'))]
+        self.stock._replace_stock_snapshot(rows, self.company)
+        return rec, rows, self.env['analytics.sales.stock.report']
+
+    def test_web_card_once_across_warehouses_roles_reload_and_snapshot(self):
+        code = '008003002XIA25128RN17LNEG'
+        config, rows, report = self._config_card(code)
+        slug = '/shop/008003002xia25128rn17lneg-telefono-prueba-4261'
+        search = f'''<div id="products_grid"><a href="/shop/otro-50">Otro</a>
+            <a href="{slug}?search={code}">Modelo</a><a href="{slug}">Foto</a></div>'''.encode()
+        page = f'''<html><body><span itemprop="image" style="display:none">/imagen-grande</span>
+            <img class="product-img" src="/pequena"/>
+            <img class="img product_detail_img" src="/web/image/product.product/4269/image_1024/%5B{code}%5D%20movil"/>
+            <div id="collapseDescription"><p>Descripción <b>de prueba</b></p>
+             <script>alert(1)</script></div>
+            <div id="product_specifications"><table><tr><td>RAM</td><td>4 GB</td></tr>
+            <tr><td>COLOR</td><td>Negro</td></tr><tr><td>Proveedor</td><td>Secreto</td></tr>
+            </table></div></body></html>'''.encode()
+        photo = BytesIO()
+        Image.new('RGB', (1000, 800), '#e0eaf5').save(photo, 'PNG')
+        with patch.object(catalog_web, 'download', side_effect=[
+            (search, 'text/html', 'https://advance.example.com/shop?search=' + code),
+            (page, 'text/html', 'https://advance.example.com' + slug),
+            (photo.getvalue(), 'image/png', 'https://advance.example.com/photo'),
+        ]) as get:
+            snapshot = report.get_stock_dashboard()
+            self.assertTrue(snapshot['web_detail'])
+            self.assertNotIn('advance.example.com', str(snapshot))
+            self.assertNotIn('photo', str(snapshot))
+            get.assert_not_called()
+            result = report.with_user(self.manager).get_product_sheet(code)
+            self.assertEqual(result['state'], 'ready')
+            self.assertEqual(result['attributes'], [['RAM', '4 GB'], ['COLOR', 'Negro']])
+            self.assertEqual(result['description'], 'Descripción de prueba')
+            image = Image.open(BytesIO(base64.b64decode(result['photo'])))
+            self.assertEqual((image.format, image.size), ('JPEG', (640, 512)))
+            self.assertEqual(get.call_args_list[0].args[0], 'https://advance.example.com/shop?search=' + code)
+            self.assertEqual(get.call_args_list[1].args[0], 'https://advance.example.com' + slug)
+            self.assertIn('image_1024', get.call_args_list[2].args[0])
+            rows[1]['Ventas'] = 300.15
+            self.stock._replace_stock_snapshot(rows, self.company)
+            self.env.invalidate_all()
+            self.assertEqual(report.get_product_sheet(code), result)
+            other = dict(rows[0], producto='OTRO')
+            self.stock._replace_stock_snapshot([other], self.company)
+            with self.assertRaises(AccessError):
+                report.get_product_sheet(code)
+            self.stock._replace_stock_snapshot(rows, self.company)
+            self.assertEqual(report.get_product_sheet(code), result)
+            self.assertEqual(get.call_count, 3)
+            self.assertEqual(self.env['analytics.sales.product.sheet'].sudo().search_count([
+                ('product_code', '=', code), ('company_id', '=', self.company.id)]), 1)
+
+    def test_web_card_denies_wrong_scope_and_respects_deactivation(self):
+        config, rows, report = self._config_card()
+        config.stock_web_enabled = False
+        with patch.object(catalog_web, 'fetch_sheet') as fetch:
+            self.assertFalse(report.get_stock_dashboard()['web_detail'])
+            self.assertEqual(report.get_product_sheet('ABC')['state'], 'disabled')
+            config.stock_web_enabled = True
+            self.stock._replace_stock_snapshot([rows[1]], self.company)
+            with self.assertRaises(AccessError):
+                report.with_user(self.manager).get_product_sheet('ABC')
+            with self.assertRaises(AccessError):
+                config.with_user(self.manager).action_test_product_sheet()
+            with self.assertRaises(AccessError):
+                report.get_product_sheet('OTRO')
+            with self.assertRaises(ValidationError):
+                report.get_product_sheet(['ABC'])
+            with self.assertRaises(AccessError):
+                self.env['analytics.sales.product.sheet'].with_user(self.manager).search_read([])
+            fetch.assert_not_called()
+
+    def test_web_card_missing_cooldown_manual_retry_and_preserve(self):
+        config, rows, report = self._config_card()
+        data = {'description': 'Ficha de control', 'photo': False, 'attributes': [['Tamaño', 'M']]}
+        with patch.object(catalog_web, 'fetch_sheet', side_effect=[
+                catalog_web.CatalogError('Sin coincidencia'), data, TimeoutError(), dict(data, description='Otra')]) as fetch:
+            self.assertEqual(report.get_product_sheet('ABC')['state'], 'unavailable')
+            self.assertEqual(report.get_product_sheet('ABC')['state'], 'unavailable')
+            self.assertEqual(fetch.call_count, 1)
+            self.assertEqual(config.action_test_product_sheet()['params']['type'], 'success')
+            self.assertEqual(report.get_product_sheet('ABC')['description'], 'Ficha de control')
+            self.assertEqual(config.action_test_product_sheet()['params']['type'], 'warning')
+            self.assertEqual(report.get_product_sheet('ABC')['description'], 'Ficha de control')
+            config.stock_web_url = 'https://catalogo.example.com/producto/{codigo}'
+            self.assertEqual(report.get_product_sheet('ABC')['description'], 'Otra')
+            self.assertEqual(fetch.call_count, 4)
+
+    def test_web_card_source_validation_and_exact_match(self):
+        config, rows, report = self._config_card()
+        for url in ('file:///ruta/{codigo}', 'http://127.0.0.1/', 'https://[::1]/',
+                    'https://user:password@ejemplo.com/', 'http://10.1.0.3/', 'https://{codigo}.ejemplo.com/'):
+            with self.assertRaises(ValidationError), self.env.cr.savepoint():
+                config.stock_web_url = url
+        self.assertEqual(catalog_web.render_url('https://ejemplo.com/sku/{codigo}', 'AA&B #/'),
+                         'https://ejemplo.com/sku/AA%26B%20%23%2F')
+        with patch.object(catalog_web.socket, 'getaddrinfo', return_value=[
+                (2, 1, 6, '', ('192.168.1.2', 443))]), self.assertRaises(catalog_web.CatalogError):
+            catalog_web.download('https://catalogo.example.com/', 800, time.monotonic() + 2)
+        for links in (['/shop/xyz-otro-3'], ['/shop/abc-uno-1', '/shop/abc-dos-2'],
+                      ['https://otro.example.com/shop/abc-otro-3']):
+            data = '<div id="products_grid">' + ''.join('<a href="%s">a</a>' % url for url in links) + '</div>'
+            self.assertFalse(catalog_web.shop_link(data.encode(), 'https://advance.example.com/shop', 'ABC'))
+        with self.assertRaises(ValueError):
+            catalog_web.parse_sheet(b'<html><img class="product_detail_img" src="/web/image/%5BXYZ%5D" /></html>',
+                                    'text/html', 'ABC')
+
+    def test_web_card_json_supplier_and_no_stale_product(self):
+        config, rows, report = self._config_card()
+        config.stock_web_url = 'https://catalogo.example.com/{codigo}'
+        payload = {'data': [{'codigo': 'AAA', 'descripcion': 'Incorrecta'}, {
+            'codigo': 'ABC', 'descripcion': '<p>Producto 1</p>',
+            'atributos': [{'nombre': 'Talla', 'valor': 'M'}, {'nombre': 'Proveedor', 'valor': 'PRIVADO'}]}]}
+        with patch.object(catalog_web, 'download', return_value=(json.dumps(payload).encode(), 'application/json',
+                                                                'https://catalogo.example.com/ABC')):
+            result = report.get_product_sheet('ABC')
+        self.assertEqual(result['description'], 'Producto 1')
+        self.assertEqual(result['attributes'], [['Talla', 'M']])
+        self.assertNotIn('PRIVADO', str(result))
+        with self.assertRaises(ValueError):
+            catalog_web.parse_sheet(json.dumps(payload).encode(), 'application/json', 'ZZZ')
+
+    def test_web_card_incomplete_temporarily_unavailable_picture(self):
+        config, rows, report = self._config_card()
+        partial = {'description': 'Ficha válida', 'attributes': [['Color', 'Azul']], 'photo_failed': True}
+        with patch.object(catalog_web, 'fetch_sheet', side_effect=[partial, TimeoutError(), dict(
+                partial, photo_failed=False, description='Ficha completa')]) as fetch:
+            original = report.get_product_sheet('ABC')
+            self.assertTrue(original['attributes'])
+            self.assertFalse(original['photo'])
+            self.assertEqual(report.get_product_sheet('ABC'), original)
+            self.assertEqual(fetch.call_count, 1)
+            sheet = self.env['analytics.sales.product.sheet'].sudo().search([
+                ('product_code', '=', 'ABC'), ('company_id', '=', self.company.id)])
+            sheet.retry_after = '2021-01-01 00:00:00'
+            self.assertEqual(report.get_product_sheet('ABC'), original)
+            self.assertEqual(fetch.call_count, 2)
+            sheet.retry_after = '2021-01-01 00:00:00'
+            self.assertEqual(report.get_product_sheet('ABC')['description'], 'Ficha completa')
+            self.assertFalse(sheet.retry_after)
+            self.assertEqual(fetch.call_count, 3)

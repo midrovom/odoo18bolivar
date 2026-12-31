@@ -1,2 +1,3 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_sales_stock_admin,analytics.sales.stock.move.admin,model_analytics_sales_stock_move,analytics_sales.group_analytics_sales_admin,1,0,0,0
+access_sales_sheet_admin,analytics.sales.product.sheet.admin,model_analytics_sales_product_sheet,analytics_sales.group_analytics_sales_admin,1,0,0,0

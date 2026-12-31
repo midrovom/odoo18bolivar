@@ -17,9 +17,11 @@ class StockView extends Component {
 
     setup() {
         const root = useRef("view");
+        const orm = useService("orm");
+        const fetchCard = code => orm.call("analytics.sales.stock.report", "get_product_sheet", [code]);
         let dispose;
         onMounted(() => {
-            dispose = mountStockView(root.el, this.props.report, this.props.preferences);
+            dispose = mountStockView(root.el, this.props.report, this.props.preferences, fetchCard);
         });
         onWillUnmount(() => {
             if (dispose) dispose();

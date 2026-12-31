@@ -8,8 +8,24 @@
             <xpath expr="//field[@name='warehouse_api_id']/ancestor::group[1]" position="after">
                 <group string="Cron 4: análisis de stock (getstockmov)">
                     <field name="stock_api_id"/>
-                    <div class="text-muted">Selecciona el registro del endpoint getstockmov en API Administrator. El reporte usa Stock, producto, nProducto, Bodega, nBodega, nLinea, Marca, Proveedor, Fecha, Dias, Ingresos, Frecuencia y Ventas (USD). Se agrupa por nLinea. No se utilizan Costo ni el código Linea. Se actualiza diariamente y con el botón Actualizar información.</div>
+                    <div class="text-muted" colspan="2">Selecciona el registro del endpoint getstockmov en API Administrator. El reporte usa Stock, producto, nProducto, Bodega, nBodega, nLinea, Marca, Proveedor, Fecha, Dias, Ingresos, Frecuencia y Ventas (USD). Se agrupa por nLinea. No se utilizan Costo ni el código Linea. Se actualiza diariamente y con el botón Actualizar información.</div>
                     <button name="action_sync_stock_now" type="object" string="Sincronizar getstockmov ahora" class="btn-secondary"/>
+                </group>
+                <group string="Ficha web del producto">
+                    <field name="stock_web_enabled"/>
+                    <field name="stock_web_url" placeholder="https://advance.com.ec/"/>
+                    <div class="text-muted" colspan="2">
+                        Para Advance basta con la dirección de la tienda. Al abrir el detalle por primera vez,
+                        Odoo busca el código y guarda la imagen, la descripción y los atributos para esta compañía.
+                        Las actualizaciones de inventario conservan las fichas.
+                    </div>
+                    <field name="stock_image_url" placeholder="Opcional. Deja vacío para usar la foto de Advance."/>
+                    <field name="stock_test_code" placeholder="008003002XIA25128RN17LNEG"/>
+                    <div class="d-flex flex-wrap align-items-center gap-3" colspan="2">
+                        <button name="action_test_product_sheet" type="object" string="Probar y actualizar esta ficha"
+                                class="btn btn-secondary" icon="fa-refresh"/>
+                        <span class="text-muted">Consulta solo este código. Puedes probar la tienda antes de activar las fichas.</span>
+                    </div>
                 </group>
             </xpath>
         </field>

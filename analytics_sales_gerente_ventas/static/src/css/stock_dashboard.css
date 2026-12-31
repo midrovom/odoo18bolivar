@@ -804,3 +804,41 @@
     .as-stock-view #as26-kpis .m4>div:last-child {display:flex;align-items:center;justify-content:space-between;width:100%}
     .as-stock-view #as26-kpis .m4 .metricval {font-size:18px;margin-top:0}
 }
+
+/* Detalle por producto. Solo se monta al abrir una ficha. */
+.as-stock-view .webProduct {min-width:0;overflow-wrap:anywhere}
+.as-stock-view .webProduct.withPhoto {display:grid;grid-template-columns:164px minmax(0,1fr);gap:22px;align-items:start}
+.as-stock-view .webPhoto {display:block;width:100%;aspect-ratio:1;padding:8px;border-radius:13px;background:white;position:relative;cursor:zoom-in;overflow:hidden}
+.as-stock-view .webPhoto img {display:block;width:100%;height:100%;object-fit:contain;border-radius:7px}
+.as-stock-view .webPhoto::after {content:'+';position:absolute;right:6px;bottom:6px;background:#18233edb;color:white;font:19px/25px Arial;width:25px;height:25px;border-radius:50%}
+.as-stock-view .webProduct.photoLarge {grid-template-columns:minmax(0,1fr)}
+.as-stock-view .photoLarge .webPhoto {max-width:min(540px,53dvh);margin:auto;cursor:zoom-out}
+.as-stock-view .photoLarge .webPhoto::after {content:'−'}
+.as-stock-view .webStatus {margin-top:11px;font-size:13px;line-height:1.5;color:var(--muted)}
+.as-stock-view .webStatus[aria-busy=true] {display:flex;gap:9px;align-items:center}
+.as-stock-view .webStatus[aria-busy=true]::before {content:'';width:13px;height:13px;border:2px solid #445375;border-top-color:var(--primary);border-radius:50%;animation:asStockLoad .85s linear infinite}
+@keyframes asStockLoad {to {transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce) {.as-stock-view .webStatus[aria-busy=true]::before {animation:none}}
+.as-stock-view .webStatus .productCopy {color:#d4dff1;line-height:1.55;white-space:normal}
+.as-stock-view .productSpecs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0 0;gap:9px}
+.as-stock-view .productSpecs>div {padding:9px 12px;background:#19263c;border:1px solid #293850;border-radius:9px;min-width:0}
+.as-stock-view .productSpecs dt {font-size:10.5px;font-weight:600;line-height:1.4;letter-spacing:.03em;text-transform:uppercase;color:#afbfdb}
+.as-stock-view .productSpecs dd {color:var(--fg);font-size:13.5px;margin:4px 0 0;font-weight:650}
+.as-stock-view .productMore summary {width:fit-content;max-width:100%;color:var(--primary);cursor:pointer;font-weight:650;margin-top:12px}
+.as-stock-view .productMore summary:focus-visible {outline:2px solid var(--primary);outline-offset:4px}
+.as-stock-view .webStatus.longCopy:has(details[open])>.productCopy {display:none}
+@media screen and (max-width:760px) {
+    .as-stock-view .webProduct.withPhoto:not(.photoLarge) {grid-template-columns:112px minmax(0,1fr);gap:12px}
+    .as-stock-view .webProduct.withPhoto:not(.photoLarge)>.webInfo {display:contents}
+    .as-stock-view .webStatus {grid-column:1/-1;margin-top:3px}
+    .as-stock-view .webProduct .productIntro h3 {font-size:16px}
+    .as-stock-view .webProduct .productIntro p {font-size:12px}
+    .as-stock-view .productSpecs {grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+    .as-stock-view .productSpecs>div:last-child:nth-child(odd) {grid-column:1/-1}
+}
+@media screen and (max-width:420px) {
+    .as-stock-view .webProduct.withPhoto:not(.photoLarge) {grid-template-columns:88px minmax(0,1fr)}
+    .as-stock-view .webPhoto {padding:5px}
+    .as-stock-view .webProduct .productIntro h3 {font-size:15px}
+    .as-stock-view .webProduct .productIntro p {font-size:11px}
+}

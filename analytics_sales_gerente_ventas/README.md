@@ -2,6 +2,25 @@
 
 Complemento independiente del módulo **analytics_sales 18.0.1.1.94**.
 
+## 18.0.1.0.30 — Ficha de producto de Advance
+
+### Actualización y puesta en marcha
+
+1. Sustituye la carpeta `analytics_sales_gerente_ventas` por la del ZIP. Reinicia el servicio de Odoo 18, actualiza el complemento en Aplicaciones y recarga con **Ctrl + F5**. Conserva el módulo principal y las API de inventario.
+2. Con el perfil Administrador, abre **Analytics Sales → Administración → Configuración API → Ficha web del producto**. La configuración es independiente para cada compañía.
+3. Verifica que **URL de la tienda** sea `https://advance.com.ec/`. Deja **URL de imagen alternativa** en blanco. Para hacer una prueba, escribe una referencia publicada de la compañía, por ejemplo `008003002XIA25128RN17LNEG`, en **Código para probar o actualizar** y pulsa **Probar y actualizar esta ficha**. El aviso confirma si se obtuvo una imagen, una descripción y cuántos atributos se guardaron. Esta prueba guarda la ficha del código indicado.
+4. Marca **Mostrar ficha web en inventario** y guarda el formulario. Esta opción empieza desactivada para que cada administrador decida cuándo habilitar la consulta en su compañía.
+5. Vuelve a abrir **Análisis de stock → Productos → Detalle de inventario**. Pulsa una fila. Puedes ampliar la imagen y desplegar **Ficha técnica** si hay más de tres atributos. El stock y las ventas se siguen obteniendo de `getstockmov`.
+
+### Consultas y rendimiento
+
+- Al abrir un producto, el servidor verifica el perfil, la compañía y la presencia del código en una bodega autorizada. No se envían existencias, importes de ventas ni datos de proveedores a la web.
+- La primera consulta busca el código en `/shop?search={codigo}`, identifica un único enlace compatible, lee la página de detalle y descarga la foto principal. Si hay una referencia visible en el nombre del archivo de la imagen se contrasta con la solicitada. Los productos sin publicar, las coincidencias ambiguas y las fichas con códigos discordantes pueden quedar sin datos web.
+- Se guarda una sola copia por compañía y código de producto, compartida por todas las bodegas. Se almacena la descripción como texto, hasta 32 atributos y una imagen JPEG de hasta 640 píxeles de lado. La tabla de la ficha se mantiene separada de los saldos. Ni el cron ni **Actualizar información** descargan el catálogo. Ninguna imagen se incluye en la descarga inicial del tablero.
+- Una ficha guardada se reutiliza aunque el stock cambie o el código desaparezca temporalmente. Para renovarla usa **Probar y actualizar esta ficha** y vuelve a abrir el análisis. Un cambio en la fuente se aplica a cada producto la siguiente vez que se consulte. Desactivar la opción conserva los datos para cuando vuelva a habilitarse.
+- Ante fallos de conexión, ausencia de coincidencia o fallos de descarga de la imagen, la siguiente consulta automática se permite pasadas dos horas y solo cuando alguien vuelva a abrir esa referencia. La prueba manual permite reintentar antes. Si la página carece de algún campo, se muestran los disponibles. Las fichas válidas se conservan si la actualización manual falla.
+- La web debe ser pública y accesible desde el servidor Odoo. El módulo identifica el catálogo y las secciones de producto de Advance. Si cambia la estructura del sitio, conviene probar primero una referencia conocida. La alternativa avanzada es una URL de ficha HTML o JSON con `{codigo}` en la ruta o parámetros. Para fuentes con otra ruta de imagen se admite una plantilla de imagen con el mismo marcador. No introduzcas credenciales en las direcciones.
+
 ## 18.0.1.0.29 — Selectores del tablero
 
 Los selectores de inventario utilizan el fondo de los paneles, texto blanco y una altura mínima de 44 px. Los controles de ventas conservan el color de los demás campos comerciales. Se mantiene el formato de ventas en USD.

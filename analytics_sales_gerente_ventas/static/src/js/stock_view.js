@@ -1,7 +1,7 @@
 /** @odoo-module **/
 
 // Una instancia por acción de Odoo. Los datos llegan filtrados por el servidor.
-export function mountStockView(root, report, preferences) {
+export function mountStockView(root, report, preferences, fetchCard) {
     const abort = new AbortController();
     const listen = (target, event, listener) => target.addEventListener(event, listener, {signal: abort.signal});
     const $ = id => root.querySelector('#as26-' + id);
@@ -430,15 +430,90 @@ export function mountStockView(root, report, preferences) {
      if(!d.open)d.showModal();
      d.scrollTop=0;
     }
+    // Caché de la vista. La copia durable por compañía y referencia está en Odoo.
+    const cards = new Map();
+    async function loadCard(code) {
+        if (cards.has(code)) return cards.get(code);
+        const pending = (async ()=>{
+            let info = await fetchCard(code);
+            // Si otra sesión está llenando la ficha, esperar a que se confirme su transacción.
+            for (let i=0; info.state==='busy' && i<6 && !abort.signal.aborted; i++) {
+                await new Promise(done=>setTimeout(done,Math.min(3500,1200+i*650)));
+                if (abort.signal.aborted) return {state:'disabled'};
+                info = await fetchCard(code);
+            }
+            return info;
+        })();
+        if (cards.size>=20) cards.delete(cards.keys().next().value);
+        cards.set(code, pending);
+        try {
+            const result = await pending;
+            if (result.state!=='ready') cards.delete(code);
+            return result;
+        } catch (error) {
+            cards.delete(code);
+            throw error;
+        }
+    }
+    async function showProductCard(g) {
+        const dialog=$('dialog'), area=dialog.querySelector('.webProduct');
+        if (!area) return;
+        let info;
+        try { info=await loadCard(g.code); }
+        catch { info={state:'unavailable'}; }
+        if (abort.signal.aborted || !area.isConnected || !dialog.open) return;
+        const status=area.querySelector('.webStatus');
+        status.setAttribute('aria-busy','false');
+        if (info.state==='disabled') {status.remove();return}
+        if (info.state!=='ready') {
+            status.textContent=info.state==='busy'?'Se está guardando la ficha. Vuelve a abrir el producto en unos instantes.':
+                'Ficha web no disponible. Los saldos y las ventas provienen del inventario.';
+            return;
+        }
+        if (info.photo) {
+            const button=document.createElement('button');
+            button.type='button';
+            button.className='webPhoto';
+            button.dataset.act='photoSize';
+            button.setAttribute('aria-expanded','false');
+            button.setAttribute('aria-label','Ampliar imagen del producto');
+            const img=document.createElement('img');
+            img.alt=g.name;
+            img.decoding='async';
+            img.src='data:image/jpeg;base64,'+info.photo;
+            button.append(img);
+            area.prepend(button);
+            area.classList.add('withPhoto');
+        }
+        const attrs=info.attributes||[];
+        const specs=rows=>'<dl class="productSpecs">'+rows.map(([key,value])=>
+            '<div><dt>'+e(key)+'</dt><dd>'+e(value)+'</dd></div>').join('')+'</dl>';
+        const description=info.description||'';
+        const long=description.length>325;
+        const intro=long?description.slice(0,310).replace(/\s+\S*$/,'')+'…':description;
+        const more=long||attrs.length>3;
+        const label=attrs.length>3?'Ficha técnica ('+n(attrs.length)+' atributos)':'Descripción completa';
+        status.innerHTML=(intro?'<p class="productCopy">'+e(intro)+'</p>':'')+
+            (attrs.length?specs(attrs.slice(0,3)):'')+
+            (more?'<details class="productMore"><summary>'+label+'</summary>'+
+                (long?'<p class="productCopy">'+e(description)+'</p>':'')+
+                (attrs.length>3?specs(attrs.slice(3)):'')+'</details>':'');
+        status.classList.toggle('longCopy',long);
+        if (!attrs.length && !intro) status.remove();
+    }
     function productDetail(id){
      const g=P.get(id),list=order(g.items,'stock'),valid=g.stock>0;
      const heading=`<div class="productIntro"><h3>${e(g.name)}</h3><p>${e(g.code)} &nbsp; · &nbsp; ${e(lineName(g.line))} &nbsp; · &nbsp; ${e(g.brand)}</p>${showSupplier?'<p>Proveedor &nbsp; <b>'+e(g.supplier)+'</b></p>':''}</div>`;
+     const card=report.web_detail && fetchCard;
+     const intro=card?'<div class="webProduct"><div class="webInfo">'+heading+
+       '<div class="webStatus" aria-live="polite" aria-busy="true">Cargando ficha del producto…</div></div></div>':heading;
      const fields=[['Stock neto',n(g.stock)],['Entradas',g.income==null?'—':n(g.income/100)],['Ventas (USD)',usd(g.sales)],['Movimientos',n(g.mov)],['Último movimiento',date(g.date)]];
      const summary=fields.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('');
      const body=list.map(r=>`<tr class="${r.idle?'highlight':''}"><td class="left">${whLabel(r)}</td><td><b>${n(r.stock)}</b></td><td class="dist"><div>${meter(r.stock,g.stock)}${perc(r.stock,g.stock)}</div></td><td>${cell(r,'income')}</td><td>${cell(r,'sales')}</td><td>${n(r.mov)}</td><td>${cell(r,'days')}</td><td>${date(r.date)}</td></tr>`).join('');
-     showDialog('Distribución del producto',`<div class="dialogbody">${heading}<div class="tinyKpis">${summary}</div><h3>Existencias en ${plural(list.length,'bodega')}</h3><p>Incluye todas las fechas de las bodegas filtradas. El porcentaje se calcula sobre el stock neto de este producto.</p>
+     showDialog('Distribución del producto',`<div class="dialogbody">${intro}<div class="tinyKpis">${summary}</div><h3>Existencias en ${plural(list.length,'bodega')}</h3><p>Incluye todas las fechas de las bodegas filtradas. El porcentaje se calcula sobre el stock neto de este producto.</p>
      <div class="tablewrap"><table><thead><tr><th class="left">Bodega</th><th>Stock</th><th>Distribución</th><th>Entradas</th><th>Ventas (USD)</th><th>Movimientos</th><th>Días</th><th>Último mov.</th></tr></thead><tbody>${body}</tbody></table></div>
      ${g.idle?'<p>Las filas en ámbar indican stock positivo con frecuencia cero.</p>':''}${!valid?'<p class="warn">El total no es positivo. Conciliar el saldo antes de interpretar la distribución.</p>':''}</div>`,'wide');
+     if(card)showProductCard(g);
     }
     function guide(){
      showDialog('Guía de lectura',`<div class="dialogbody guide">
@@ -461,7 +536,7 @@ export function mountStockView(root, report, preferences) {
      <p>Elige filtros generales para recalcular las cuatro secciones. Comparación de bodegas y Concentración muestran hasta 15 resultados por página. Anterior y Siguiente cambian las barras sin alterar los totales ni la tabla. Ampliar barras ajusta la escala a los valores de la página actual. Al cambiar de página se recupera la escala general. Una barra de bodega abre sus productos. Una fila de producto muestra su distribución. El consolidado suma las existencias por código y muestra el movimiento más reciente del grupo. En la vista por bodega se ve la fecha local.</p>
      <p>La longitud de las barras de participación usa una escala del 0 al 100 %. Los gráficos de clasificación usan el máximo del indicador. Los porcentajes siempre toman el total filtrado. El redondeo puede producir diferencias de una décima.</p>
      <p><b>Exportar CSV</b> incluye todas las combinaciones filtradas de producto y bodega y los ${showSupplier?13:12} campos visibles para tu perfil. El CSV de cada tabla se limita a su selección, en todas las páginas y con el mismo nivel de detalle por bodega. La impresión genera un resumen gerencial con los filtros generales.</p>
-     <p class="fine">Fuente de criterios · Analytics Sales, Gerente de ventas para Odoo 18, versión 18.0.1.0.29. Se usa nLinea para los gráficos. Se excluyen Costo y el código Linea.</p></div>`,'reading');
+     <p class="fine">Fuente de criterios · Analytics Sales, Gerente de ventas para Odoo 18, versión 18.0.1.0.30. Se usa nLinea para los gráficos. Se excluyen Costo y el código Linea.</p></div>`,'reading');
     }
     const whSorted=[...places].sort((a,b)=>locale(a.wh,b.wh));
     const options={};
@@ -563,6 +638,13 @@ export function mountStockView(root, report, preferences) {
      }
      case 'filters':openFilters();break;
      case 'guide':guide();break;
+     case 'photoSize':{
+        const large=el.closest('.webProduct').classList.toggle('photoLarge');
+        el.setAttribute('aria-expanded',String(large));
+        el.setAttribute('aria-label',large?'Reducir imagen del producto':'Ampliar imagen del producto');
+        $('dialog').scrollTop=0;
+        break
+     }
      case 'close':$('dialog').close();break;
      case 'print':window.print();break;
      case 'csv':case 'tableCSV':download(act==='tableCSV');break;
