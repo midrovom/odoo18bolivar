@@ -431,7 +431,7 @@ class TestStockAnalysis(TransactionCase):
     def _config_card(self, code='ABC'):
         settings = self.env['analytics.sales.settings']
         rec = settings.browse(settings.action_open_saved()['res_id'])
-        rec.write({'stock_web_enabled': True, 'stock_web_url': 'https://advance.example.com/',
+        rec.write({'stock_sheet_source': 'web', 'stock_web_enabled': True, 'stock_web_url': 'https://advance.example.com/',
                    'stock_image_url': False, 'stock_test_code': code})
         rows = [dict(self._row(local.name, code, 1, '25'), Bodega=wh)
                 for local, wh in ((self.local_a, 'A'), (self.local_b, 'B'))]
@@ -649,3 +649,72 @@ class TestStockAnalysis(TransactionCase):
             config.stock_web_url = 'https://nueva.example.com/'
             self.assertEqual(config._catalog_todo(), ['MULTI-REF'])
             self.assertEqual(get.call_count, 1)
+
+
+    def test_local_sheet_uses_live_sku_without_web_or_cache(self):
+        code = 'AS32_TEST%01'
+        config, rows, report = self._config_card(code)
+        config.write({'stock_sheet_source': 'odoo', 'stock_web_url': False})
+        self.env['product.product'].create({'name': 'Otro SKU', 'default_code': 'AS32XTESTZ01'})
+        photo = BytesIO()
+        Image.new('RGB', (128, 96), '#cdf123').save(photo, 'PNG')
+        template = self.env['product.template'].create({
+            'name': 'Ejemplo Odoo', 'company_id': self.company.id,
+            'description_sale': 'Texto comercial', 'image_1920': base64.b64encode(photo.getvalue()),
+        })
+        template.product_variant_id.default_code = code.lower()
+        with patch.object(catalog_web, 'fetch_sheet') as get:
+            overview = report.get_stock_dashboard()
+            self.assertTrue(overview['local_sheet'])
+            self.assertTrue(overview['web_detail'])
+            self.assertNotIn('photo', overview)
+            self.assertFalse(config._catalog_todo())
+            self.assertEqual(config.sudo()._prepare_inventory_code(code), 'disabled')
+            card = report.get_product_sheet(code)
+            self.assertEqual(card['state'], 'ready')
+            self.assertEqual(card['description'], 'Texto comercial')
+            self.assertEqual(Image.open(BytesIO(base64.b64decode(card['photo']))).format, 'JPEG')
+            template.description_sale = 'Texto corregido'
+            self.assertEqual(report.get_product_sheet(code)['description'], 'Texto corregido')
+            self.assertFalse(self.env['analytics.sales.product.sheet'].sudo().search_count([
+                ('company_id', '=', self.company.id), ('product_code', '=', code)]))
+            self.stock._replace_stock_snapshot([rows[1]], self.company)
+            with self.assertRaises(AccessError):
+                report.with_user(self.manager).get_product_sheet(code)
+            config.stock_web_enabled = False
+            self.assertEqual(report.get_product_sheet(code)['state'], 'disabled')
+            get.assert_not_called()
+
+    def test_local_sheet_handles_ambiguous_and_missing_skus(self):
+        code = 'AS32-LOCAL-DUP'
+        config, rows, report = self._config_card(code)
+        config.stock_sheet_source = 'odoo'
+        with patch.object(catalog_web, 'fetch_sheet') as get:
+            self.assertEqual(report.get_product_sheet(code), {'state': 'not_found'})
+            products = self.env['product.product'].create([
+                {'name': 'Opción A', 'default_code': code, 'company_id': False},
+                {'name': 'Opción B', 'default_code': code, 'company_id': self.company.id},
+            ])
+            self.assertEqual(report.get_product_sheet(code), {'state': 'ambiguous'})
+            products[1].active = False
+            self.assertEqual(report.get_product_sheet(code)['state'], 'ready')
+            get.assert_not_called()
+
+    def test_local_sheet_shows_only_the_requested_variant(self):
+        code = 'AS32-LOCAL-NEGRO'
+        config, rows, report = self._config_card(code)
+        config.stock_sheet_source = 'odoo'
+        color = self.env['product.attribute'].create({'name': 'Color local', 'create_variant': 'always'})
+        values = self.env['product.attribute.value'].create([
+            {'name': 'Negro', 'attribute_id': color.id},
+            {'name': 'Azul', 'attribute_id': color.id},
+        ])
+        template = self.env['product.template'].create({
+            'name': 'Producto con opciones',
+            'attribute_line_ids': [(0, 0, {'attribute_id': color.id, 'value_ids': [(6, 0, values.ids)]})],
+        })
+        variant = template.product_variant_ids.filtered(
+            lambda p: values[0] in p.product_template_attribute_value_ids.mapped('product_attribute_value_id'))
+        variant.default_code = code
+        card = report.get_product_sheet(code)
+        self.assertEqual(card['attributes'], [['Color local', 'Negro']])

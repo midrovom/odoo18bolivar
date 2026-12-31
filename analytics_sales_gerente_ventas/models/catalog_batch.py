@@ -56,10 +56,11 @@ class InventoryCatalogSettings(models.Model):
         """, self._catalog_parameters())
         return self.env.cr.dictfetchone()
 
-    @api.depends('company_id', 'stock_web_url', 'stock_image_url', 'stock_web_enabled')
+    @api.depends('company_id', 'stock_sheet_source', 'stock_web_url', 'stock_image_url', 'stock_web_enabled')
     def _compute_stock_sheet_progress(self):
         for config in self:
-            if not config.company_id or config.company_id != self.env.company or not config.stock_web_url:
+            if (config.stock_sheet_source != 'web' or not config.company_id or
+                    config.company_id != self.env.company or not config.stock_web_url):
                 config.stock_sheet_progress = False
                 continue
             stats = config._catalog_counts()
@@ -71,7 +72,9 @@ class InventoryCatalogSettings(models.Model):
         self.ensure_one()
         self.check_access('write')
         self._check_settings_company()
-        if not self.stock_web_enabled or not self.stock_web_url:
+        if self.stock_sheet_source != 'web':
+            raise UserError(_('La ficha se consulta directamente en Inventario de Odoo.'))
+        if not self._uses_web_catalog():
             raise UserError(_('Activa las fichas web de todo el inventario y guarda la dirección de la tienda.'))
         cron = self.env.ref(CRON_ID).sudo()
         if not cron.active:
@@ -88,7 +91,7 @@ class InventoryCatalogSettings(models.Model):
 
     def _catalog_todo(self):
         self.ensure_one()
-        if not self.stock_web_enabled or not self.stock_web_url:
+        if not self._uses_web_catalog():
             return []
         params = self._catalog_parameters()
         params.update(now=fields.Datetime.now(), size=BATCH_SIZE)
@@ -107,7 +110,8 @@ class InventoryCatalogSettings(models.Model):
         """Tarea técnica. No se usa un perfil humano para acceder a otras compañías."""
         if not self.env.su:
             raise AccessError(_('Solo la tarea programada puede preparar el catálogo completo.'))
-        configs = self.search([('stock_web_enabled', '=', True), ('stock_web_url', '!=', False)],
+        configs = self.search([('stock_sheet_source', '=', 'web'), ('stock_web_enabled', '=', True),
+                               ('stock_web_url', '!=', False)],
                               order='company_id')
         if not configs:
             return 0
@@ -140,7 +144,7 @@ class InventoryCatalogSettings(models.Model):
             raise AccessError(_('Se requiere el usuario técnico.'))
         report = self.env['analytics.sales.stock.report']
         config = report._sheet_config()
-        if not (config.stock_web_enabled and config.stock_web_url):
+        if not config or not config._uses_web_catalog():
             return 'disabled'
         # Pudo cambiar la instantánea o completarse la ficha mientras transcurría el lote.
         if not self.env['analytics.sales.stock.move'].search([

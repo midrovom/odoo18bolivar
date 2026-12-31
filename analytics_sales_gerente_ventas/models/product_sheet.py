@@ -6,11 +6,21 @@ import re
 from datetime import timedelta
 
 from odoo import api, fields, models, _
-from odoo.exceptions import AccessError, ValidationError
+from odoo.exceptions import AccessError, MissingError, ValidationError
 
-from . import catalog_web
+from . import catalog_local, catalog_web
 
 _logger = logging.getLogger(__name__)
+
+
+def _filter_sheet(payload, role):
+    if role == 'supervisor' and payload['state'] == 'ready':
+        sensitive = re.compile(r'\b(proveedor(?:es)?|supplier|vendor)\b', re.I)
+        if sensitive.search(payload['description']):
+            payload['description'] = ''
+        payload['attributes'] = [[k, v] for k, v in payload['attributes']
+                                 if not sensitive.search(k + ' ' + v)]
+    return payload
 
 
 class ProductSheet(models.Model):
@@ -36,25 +46,22 @@ class ProductSheet(models.Model):
     def _payload(self, role):
         self.ensure_one()
         photo = self.with_context(bin_size=False, bin_size_photo=False).photo
-        description = self.description or ''
-        attributes = self.attributes or []
-        if role == 'supervisor':
-            sensitive = re.compile(r'\b(proveedor(?:es)?|supplier|vendor)\b', re.I)
-            if sensitive.search(description):
-                description = ''
-            attributes = [[k, v] for k, v in attributes if not sensitive.search(k + ' ' + v)]
-        return {
+        return _filter_sheet({
             'state': 'ready',
-            'description': description,
-            'attributes': attributes,
+            'description': self.description or '',
+            'attributes': self.attributes or [],
             'photo': photo.decode('ascii') if isinstance(photo, bytes) else photo or False,
-        }
+        }, role)
 
 
 class ProductSheetSettings(models.Model):
     _inherit = 'analytics.sales.settings'
 
-    stock_web_enabled = fields.Boolean(string='Activar fichas de todo el inventario', default=False)
+    stock_web_enabled = fields.Boolean(string='Activar fichas de producto', default=False)
+    stock_sheet_source = fields.Selection(
+        [('odoo', 'Inventario de Odoo (SKU)'), ('web', 'Tienda web')],
+        string='Origen de la ficha', required=True, default='web',
+        help='En la misma base de datos, usa Inventario de Odoo para consultar la referencia interna al abrir la ficha.')
     stock_web_url = fields.Char(
         string='URL de la tienda', default='https://advance.com.ec/',
         help='Dominio de la tienda Odoo o URL de una ficha HTML o JSON que contenga {codigo}.')
@@ -69,9 +76,15 @@ class ProductSheetSettings(models.Model):
         image_url = (self.stock_image_url or '').strip()
         return hashlib.sha256((url + '\n' + image_url).encode()).hexdigest()
 
-    @api.constrains('stock_web_enabled', 'stock_web_url', 'stock_image_url')
+    def _uses_web_catalog(self):
+        self.ensure_one()
+        return bool(self.stock_sheet_source == 'web' and self.stock_web_enabled and self.stock_web_url)
+
+    @api.constrains('stock_sheet_source', 'stock_web_enabled', 'stock_web_url', 'stock_image_url')
     def _check_website(self):
         for rec in self:
+            if rec.stock_sheet_source != 'web':
+                continue
             try:
                 if rec.stock_web_enabled or rec.stock_web_url:
                     catalog_web.source_url(rec.stock_web_url)
@@ -85,6 +98,8 @@ class ProductSheetSettings(models.Model):
         self.ensure_one()
         self.check_access('write')
         self._check_settings_company()
+        if self.stock_sheet_source != 'web':
+            raise ValidationError(_('En modo Inventario de Odoo se lee la ficha directamente al abrir el producto.'))
         if not self.stock_web_url or not (self.stock_test_code or '').strip():
             raise ValidationError(_('Indica la URL y un código de producto del inventario de esta compañía.'))
         code = self.stock_test_code.strip()
@@ -118,7 +133,9 @@ class ProductSheetReport(models.AbstractModel):
         data = super().get_stock_dashboard()
         settings = self._sheet_config()
         # Ninguna foto ni URL viaja con los saldos.
-        data['web_detail'] = bool(settings.stock_web_enabled and settings.stock_web_url)
+        local = bool(settings and settings.stock_sheet_source == 'odoo')
+        data['local_sheet'] = local
+        data['web_detail'] = bool(settings and settings.stock_web_enabled and (local or settings.stock_web_url))
         return data
 
     @api.model
@@ -137,7 +154,14 @@ class ProductSheetReport(models.AbstractModel):
         if not stock.search(domain + [('product_code', '=', code)], limit=1, order='id'):
             raise AccessError(_('Este código no está en el inventario autorizado de la compañía.'))
         settings = self._sheet_config()
-        if not settings.stock_web_url or not (settings.stock_web_enabled or refresh):
+        if not settings or not (settings.stock_web_enabled or refresh):
+            return {'state': 'disabled'}
+        if settings.stock_sheet_source == 'odoo':
+            try:
+                return _filter_sheet(catalog_local.read_sheet(self.env, code), role)
+            except (AccessError, MissingError):
+                return {'state': 'unavailable'}
+        if settings.stock_sheet_source != 'web' or not settings.stock_web_url:
             return {'state': 'disabled'}
         return self._read_or_fetch_sheet(settings, code, role, refresh)
 
@@ -147,6 +171,8 @@ class ProductSheetReport(models.AbstractModel):
         # El cron no necesita leer ni enviar una segunda copia de la imagen.
         if settings.company_id != self.env.company or (role is None and not self.env.su):
             raise AccessError(_('Compañía o perfil no autorizado.'))
+        if settings.stock_sheet_source != 'web':
+            return {'state': 'disabled'}
         url = settings.stock_web_url.strip()
         image_url = (settings.stock_image_url or '').strip()
         source = settings._sheet_source_key()

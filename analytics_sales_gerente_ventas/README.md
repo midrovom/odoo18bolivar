@@ -2,6 +2,23 @@
 
 Complemento independiente del módulo **analytics_sales 18.0.1.1.94**.
 
+## 18.0.1.0.32 — Fichas desde Inventario de Odoo
+
+Esta versión conserva el origen **Tienda web** al actualizar. La selección se hace por compañía.
+
+1. Sustituye la carpeta del complemento por la de este ZIP. Reinicia Odoo y actualiza **Analytics Sales - Gerente de Ventas** en Aplicaciones sin desinstalar. El complemento declara la dependencia estándar `product`.
+2. En **Analytics Sales → Administración → Configuración API → Fichas de producto**, marca **Activar fichas de producto**, selecciona **Inventario de Odoo (SKU)** en **Origen de la ficha** y guarda.
+3. Vuelve a abrir **Análisis de stock**. En **Productos**, selecciona un código conocido y comprueba la foto, la descripción y las especificaciones. Prueba dos variantes del mismo producto y verifica que cada una muestre sus valores.
+
+La ficha se lee al abrir el detalle. El código `producto` de `getstockmov` se compara con la referencia interna (`default_code`) de una variante activa de la compañía o compartida, sin distinguir mayúsculas. Se respetan el inventario autorizado y los permisos de lectura del usuario. Si no se encuentra una coincidencia única, el tablero conserva los saldos sin asociar una ficha equivocada.
+
+- La imagen de la variante tiene prioridad sobre la de la plantilla. Se presenta una miniatura de hasta 640 píxeles y se conserva la ampliación del detalle.
+- Se muestran los valores de la variante y los atributos comunes de la plantilla. La descripción usa el primer texto disponible entre `description_ecommerce`, `website_description` y `description_sale`. Los bloques exclusivos del tema o campos personalizados pueden requerir una adaptación. No se leen notas internas.
+- En este modo la ficha no se descarga de la página, no se guarda una segunda copia y la carga web por lotes omite la compañía. Al cerrar y abrir la ficha se consulta otra vez Odoo. Las fichas web guardadas se conservan si se vuelve a seleccionar **Tienda web**. No hay cambios automáticos de origen.
+- `getstockmov` mantiene los datos de existencias, entradas, movimientos, fechas y ventas en USD. El resto del tablero, permisos y exportaciones conserva el comportamiento de la versión 18.0.1.0.31.
+
+## Historial
+
 ## 18.0.1.0.31 — Fichas web de todo el inventario
 
 ### Puesta en marcha en Odoo 18

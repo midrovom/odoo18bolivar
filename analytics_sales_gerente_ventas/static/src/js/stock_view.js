@@ -433,6 +433,7 @@ export function mountStockView(root, report, preferences, fetchCard) {
     // Caché de la vista. La copia durable por compañía y referencia está en Odoo.
     const cards = new Map();
     async function loadCard(code) {
+        if (report.local_sheet) return fetchCard(code);
         if (cards.has(code)) return cards.get(code);
         const pending = (async ()=>{
             let info = await fetchCard(code);
@@ -466,8 +467,12 @@ export function mountStockView(root, report, preferences, fetchCard) {
         status.setAttribute('aria-busy','false');
         if (info.state==='disabled') {status.remove();return}
         if (info.state!=='ready') {
-            status.textContent=info.state==='busy'?'Se está guardando la ficha. Vuelve a abrir el producto en unos instantes.':
-                'Ficha web no disponible. Los saldos y las ventas provienen del inventario.';
+            const messages = {
+                busy: 'Se está guardando la ficha. Vuelve a abrir el producto en unos instantes.',
+                ambiguous: 'Hay más de una variante con esta referencia interna. Revisa el SKU en Odoo.',
+                not_found: 'No se encontró un producto activo con esta referencia interna en Odoo.',
+            };
+            status.textContent = messages[info.state] || 'Ficha de producto no disponible.';
             return;
         }
         if (info.photo) {
