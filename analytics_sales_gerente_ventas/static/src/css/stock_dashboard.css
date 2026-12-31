@@ -205,7 +205,7 @@
 .as-stock-view .dialogbody p {font-size:13px;margin-top:5px}
 .as-stock-view .wide {width:970px}
 .as-stock-view .reading {width:690px}
-.as-stock-view .picker {width:600px}
+.as-stock-view .picker {width:660px}
 .as-stock-view .guide h3:not(:first-child) {margin-top:23px}
 .as-stock-view .guide p {font-size:14px;margin-top:9px;color:#c0cce1;line-height:1.65}
 .as-stock-view .guide p.fine {font-size:12px;margin-top:25px}
@@ -380,7 +380,6 @@
 .as-stock-view .metric span {font-size:11px}
 .as-stock-view .flow {gap:10px}
 .as-stock-view .flow .branch {padding:11px}
-.as-stock-view .opts select {max-width:100%;font-size:12px;padding-left:7px}
 .as-stock-view .legend {gap:10px}
 }
 @media screen and (max-width:374px){
@@ -469,7 +468,7 @@
 .as-stock-view .byline .textlink {margin-left:auto}
 .as-stock-view .byline .take {flex-wrap:wrap}
 .as-stock-view .tinyKpis {grid-template-columns:repeat(5,minmax(0,1fr))}
-.as-stock-view #as26-kpis, .as-stock-view .printKpis {grid-template-columns:1fr .98fr 1.14fr 1fr 1fr}
+.as-stock-view #as26-kpis, .as-stock-view .printKpis {grid-template-columns:1fr .98fr 1.14fr .96fr 1.18fr}
 .as-stock-view .metric {gap:12px;padding:0 clamp(13px,1.5vw,24px)}
 .as-stock-view .metricval {font-size:clamp(22px,1.9vw,30px)}
 .as-stock-view .metric-icon {width:41px;height:41px}
@@ -533,7 +532,7 @@
 .as-stock-view #as26-toast {z-index:8;border:1px solid #435473;max-width:90%}
 .as-stock-view #as26-context .viewtag {color:#ccb5ff}
 .as-stock-view input::placeholder {color:#8498bd;opacity:1}
-.as-stock-view input[type=search], .as-stock-view select {background:#111b2d}
+.as-stock-view input[type=search] {background:#111b2d}
 .as-stock-view dialog {margin:auto;overscroll-behavior:contain;border:1px solid var(--rule)}
 .as-stock-view dialog::backdrop {backdrop-filter:blur(2px)}
 .as-stock-view .dialoghead, .as-stock-view .dialogfoot {background:#141e32}
@@ -639,7 +638,9 @@
     .as-stock-view .wide .tablewrap th {position:static}
 }
 
-/* Selectores de Analytics Sales. El color también se aplica a la lista abierta. */
+/* Usar el fondo del informe y conservar el tono de los controles comerciales. */
+.as-stock-view {--as-select-bg:var(--surface)}
+.as-sales .as-app {--as-select-bg:#1d263b}
 .as-stock-view select,
 .as-stock-view select:focus,
 .as-stock-view select:hover,
@@ -653,22 +654,40 @@
 .as-sales .as-app .as-dropdown-option,
 .as-sales .as-app .as-dropdown-empty {
     color-scheme:dark !important;
-    background-color:#000 !important;
+    background-color:var(--as-select-bg) !important;
     color:#fff !important;
     -webkit-text-fill-color:#fff !important;
 }
 .as-stock-view select,
-.as-sales .as-app select {
-    border-color:#485871;
+.as-stock-view .opts select,
+.as-sales .as-app select,
+.as-sales .as-app .as-dropdown-trigger {
+    box-sizing:border-box;
+    min-height:44px;
+    padding:10px 14px;
+    border:1px solid #495b7a;
+    border-radius:9px;
+    font-size:14px;
+    line-height:20px;
+    text-align:left;
+    white-space:nowrap;
     text-overflow:ellipsis;
 }
+.as-stock-view .filters label select {font-weight:500}
+.as-stock-view .bar-chart .opts {flex-shrink:0}
+.as-stock-view .bar-chart .cap>div:first-child {min-width:0}
+.as-stock-view .opts select {width:208px;max-width:100%}
+.as-stock-view #as26-dimension {width:168px}
+.as-stock-view #as26-segPick {width:328px;max-width:100%}
+.as-sales .as-app .as-dropdown-option {font-size:14px;min-height:40px}
 .as-stock-view select:hover,
 .as-stock-view select:focus-visible,
-.as-sales .as-app select:focus-visible {border-color:#b69cf4}
+.as-sales .as-app select:focus-visible,
+.as-sales .as-app .as-dropdown-trigger:hover {border-color:#b69cf4}
 .as-stock-view select option:checked,
 .as-sales .as-app select option:checked,
 .as-sales .as-app .as-dropdown-option.is-selected {
-    background-color:#000 !important;
+    background-color:#302e4c !important;
     box-shadow:inset 3px 0 #bca3ff;
     font-weight:700;
 }
@@ -677,7 +696,7 @@
 .as-sales .as-app select option:hover,
 .as-sales .as-app .as-dropdown-option:hover,
 .as-sales .as-app .as-dropdown-option:focus-visible {
-    background-color:#000 !important;
+    background-color:#293750 !important;
     outline:1px solid #bca3ff;
     outline-offset:-2px;
 }
@@ -686,31 +705,53 @@
     .as-stock-view select::picker(select),
     .as-sales .as-app select,
     .as-sales .as-app select::picker(select) {appearance:base-select}
+    .as-stock-view select,
+    .as-stock-view .filters label select,
+    .as-sales .as-app select {
+        display:flex;
+        flex-flow:row nowrap;
+        justify-content:space-between;
+        align-items:center;
+        gap:10px;
+        overflow:hidden;
+    }
     .as-stock-view select::picker(select),
     .as-sales .as-app select::picker(select) {
         color-scheme:dark;
         color:#fff;
-        background:#000;
+        background:var(--as-select-bg);
         border:1px solid #526079;
-        padding:4px;
+        padding:5px;
         border-radius:10px;
-        max-height:min(340px,48dvh);
+        min-width:min(210px,calc(100vw - 24px));
+        max-height:min(360px,48dvh);
         max-width:calc(100vw - 20px);
         overflow:auto;
         overscroll-behavior:contain;
-        scrollbar-color:#655b82 #000;
+        scrollbar-color:#655b82 var(--as-select-bg);
         box-shadow:0 12px 30px rgba(0,0,0,.45);
     }
-    .as-stock-view select::picker-icon, .as-sales .as-app select::picker-icon {color:#fff}
-    .as-stock-view .filters label select {display:flex;align-items:center;justify-content:space-between}
+    .as-stock-view select::picker-icon,
+    .as-sales .as-app select::picker-icon {color:#d2d8e8;flex:none;align-self:center;font-size:12px}
     .as-stock-view select option, .as-sales .as-app select option {
-        padding:8px 11px;
+        padding:9px 12px;
         border-radius:6px;
-        min-height:34px;
+        min-height:40px;
+        font-size:14px;
+        line-height:20px;
         white-space:normal;
         overflow-wrap:anywhere;
         cursor:pointer;
     }
+}
+@media screen and (max-width:850px) {
+    .as-stock-view .bar-chart .opts {width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(176px,100%),1fr))}
+    .as-stock-view .bar-chart .opts select, .as-stock-view #as26-dimension {width:100%}
+}
+@media screen and (max-width:520px) {
+    .as-stock-view .fields {grid-template-columns:minmax(0,1fr)}
+    .as-stock-view .tablepanel .opts, .as-stock-view .tablepanel select {width:100%}
+    .as-stock-view .bar-chart .opts {grid-template-columns:minmax(0,1fr)}
 }
 .as-stock-view .fields label:last-child:nth-child(2) {grid-column:auto}
 .as-stock-view .bar-chart .bar-navigation {
@@ -753,4 +794,13 @@
 .as-stock-view .bar-range .rank-scale[aria-pressed=true] {color:#6ae2ce}
 @media screen and (max-width:690px) {
     .as-stock-view .bar-range {width:100%;justify-content:space-between}
+}
+
+/* Dejar espacio al símbolo y a los centavos, también al imprimir. */
+.as-stock-view .salesText, .as-stock-view .rankrow>b {white-space:nowrap}
+@media screen and (max-width:690px) {
+    .as-stock-view #as26-kpis .metric {grid-column:span 3}
+    .as-stock-view #as26-kpis .metric.m4 {grid-column:1/-1;border-left:0;padding-inline:12px}
+    .as-stock-view #as26-kpis .m4>div:last-child {display:flex;align-items:center;justify-content:space-between;width:100%}
+    .as-stock-view #as26-kpis .m4 .metricval {font-size:18px;margin-top:0}
 }

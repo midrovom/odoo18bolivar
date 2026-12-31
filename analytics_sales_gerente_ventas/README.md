@@ -2,6 +2,20 @@
 
 Complemento independiente del módulo **analytics_sales 18.0.1.1.94**.
 
+## 18.0.1.0.29 — Selectores del tablero
+
+Los selectores de inventario utilizan el fondo de los paneles, texto blanco y una altura mínima de 44 px. Los controles de ventas conservan el color de los demás campos comerciales. Se mantiene el formato de ventas en USD.
+
+Al abrir el análisis se incluyen todas las bodegas autorizadas. Los botones de selección rápida se calculan con el inventario recibido para el perfil. Permiten aislar o excluir las dos bodegas con mayor stock y excluir las que incluyen las palabras robo, hurto o incidencia en su nombre. Los cambios se confirman con **Aplicar filtros**.
+
+Para actualizar desde la versión 18.0.1.0.27 o 18.0.1.0.28, sustituye la carpeta del complemento, reinicia Odoo y actualiza **Analytics Sales - Gerente de Ventas**. Recarga el navegador con **Ctrl + F5**. Se conservan los importes sincronizados.
+
+## 18.0.1.0.28 — Ventas en dólares
+
+El campo **Ventas** de `getstockmov` contiene importes en dólares estadounidenses. El resumen, los gráficos, las tablas, la ficha de producto y la impresión muestran **Ventas (USD)** con dos decimales. El CSV conserva el importe numérico con punto decimal y dos decimales. Un dato ausente permanece vacío en el archivo y se muestra como una raya en pantalla.
+
+Para actualizar desde la 18.0.1.0.27, reemplaza la carpeta `analytics_sales_gerente_ventas`, reinicia Odoo y actualiza **Analytics Sales - Gerente de Ventas** en Aplicaciones. Recarga la página con **Ctrl + F5**. Se conserva el campo técnico `sales_qty` y se reutilizan los importes sincronizados, sin conversión de moneda ni una nueva consulta al ERP.
+
 ## 18.0.1.0.27 — Selectores, proveedor y gráficos paginados
 
 ### Actualización
@@ -65,10 +79,10 @@ Las secciones siguientes describen cada versión en la fecha de su publicación.
 
 ### Lectura del tablero
 
-- **Análisis de inventario por producto** muestra la columna ordenable **Ventas** junto a Ingresos y Frecuencia. El consolidado suma las unidades vendidas por código en las bodegas filtradas. El detalle y el desglose muestran las ventas de cada bodega.
-- **Movimientos por línea de producto** agrupa por `nLinea`. La opción **Movimientos** suma `Frecuencia` y la opción **Ventas** suma las unidades vendidas. El porcentaje expresa la participación de la línea sobre el total filtrado. La barra más larga corresponde al mayor valor. Pulsa una barra para consultar sus productos.
+- **Análisis de inventario por producto** muestra la columna ordenable **Ventas** junto a Ingresos y Frecuencia. El consolidado suma los importes en USD por código en las bodegas filtradas. El detalle y el desglose muestran las ventas de cada bodega.
+- **Movimientos por línea de producto** agrupa por `nLinea`. La opción **Movimientos** suma `Frecuencia` y la opción **Ventas** suma los importes en USD. El porcentaje expresa la participación de la línea sobre el total filtrado. La barra más larga corresponde al mayor valor. Pulsa una barra para consultar sus productos.
 - Los totales y el gráfico consideran toda la selección, incluidas las filas fuera de la primera página. El CSV conserva las 12 columnas originales y agrega `Ventas` como columna 13.
-- El reporte utiliza la última respuesta del ERP. Si falta `Ventas`, el tablero lo advierte y el CSV deja la celda en blanco. Un cero recibido se registra como cero. Las ventas representan cantidades, sin conversión a dólares.
+- El reporte utiliza la última respuesta del ERP. Si falta `Ventas`, el tablero lo advierte y el CSV deja la celda en blanco. Un cero recibido se registra como cero. El ERP entrega las ventas en dólares.
 
 ### Perfiles de Análisis de stock
 

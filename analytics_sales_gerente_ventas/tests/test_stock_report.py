@@ -299,7 +299,23 @@ class TestStockAnalysis(TransactionCase):
                 self.assertEqual(result['rows'][0]['supplier'], marker)
                 self.assertEqual(user_report.get_analysis({'supplier': marker})['total'], 1)
 
-    def test_units_missing_zero_updates_and_invalid_values(self):
+    def test_sales_are_usd_without_price_or_quantity_conversion(self):
+        invoice_a = dict(self._row(self.local_a.name, 'DOLARES', 12, '8.00'),
+                         Stock='51.00', Ventas='430735.63', Bodega='AAA')
+        invoice_b = dict(self._row(self.local_b.name, 'DOLARES', 4, '9.00'),
+                         Stock='6.00', Ventas='0.37', Bodega='BBB')
+        self.stock._replace_stock_snapshot([invoice_a, invoice_b], self.company)
+        report = self.env['analytics.sales.stock.report']
+        view = report.get_stock_dashboard()
+        self.assertEqual(sorted(r[-1] for r in view['rows']), [0.37, 430735.63])
+        self.assertEqual(report.get_analysis()['metrics']['sales'], 430736.00)
+        limited = report.with_user(self.manager).get_analysis()['metrics']
+        self.assertEqual(limited['sales'], 430735.63)
+        self.assertEqual(limited['stock'], 51.0)
+        self.assertEqual(limited['income'], 8.0)
+        self.assertEqual(limited['frequency'], 12)
+
+    def test_sales_missing_zero_updates_and_invalid_values(self):
         first = dict(self._row(self.local_a.name, 'ONE', 4, '4'), Ventas='2.75')
         zero = dict(first, producto='ZERO', Ventas='0')
         missing = dict(first, producto='MISSING', Ventas=None)

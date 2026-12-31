@@ -75,7 +75,7 @@ def normalize_stock(row, index):
     income_raw = normalized.get('ingresos')
     income_reported = income_raw is not None and str(income_raw).strip() != ''
     income = _decimal(income_raw, 'Ingresos', index) if income_reported else Decimal('0')
-    # No convertir la ausencia de ventas en una venta de cero unidades.
+    # El ERP entrega Ventas en USD. Un importe de cero se distingue de un dato ausente.
     sales_raw = normalized.get('ventas')
     sales_reported = sales_raw is not None and str(sales_raw).strip() != ''
     sales = _decimal(sales_raw, 'Ventas', index) if sales_reported else Decimal('0')

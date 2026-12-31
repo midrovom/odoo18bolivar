@@ -52,6 +52,9 @@ export function mountStockView(root, report, preferences) {
     const locale=new Intl.Collator('es',{sensitivity:'base',numeric:true}).compare;
     const nf=new Intl.NumberFormat('de-DE',{maximumFractionDigits:2}), pf=new Intl.NumberFormat('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1});
     const n=x=>x==null?'—':nf.format(x), perc=(x,t)=>x!=null&&t>0&&x>=0?(x>0&&100*x/t<.05?'&lt;0,1':pf.format(100*x/t))+' %':'—', ratio=(x,t)=>t>0?Math.min(100,Math.max(0,100*x/t)):0;
+    // El ERP entrega dólares. Los acumulados de ventas se mantienen en centavos.
+    const dollarFormat=new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
+    const usd=cents=>cents==null?'—':(cents<0?'−':'')+'$\u00a0'+dollarFormat.format(Math.abs(cents)/100);
     const plural=(qty,s,m=s+'s')=>n(qty)+' '+(qty===1?s:m);
     const date=iso=>iso?iso.split('-').reverse().join('/'):'—';
     const roundQty=value=>Math.round(value*100)/100;
@@ -67,12 +70,12 @@ export function mountStockView(root, report, preferences) {
         return {pid:ids.get(code),code,name,line,brand,supplier,text:norm([code,name,line,brand,supplier].join(' '))};
     });
     const places = report.warehouses.map(([key,raw],wid)=>({key,raw,wid,wh:raw}));
-    const rows = report.rows.map(([p,w,stock,entries,mov,iso,elapsed,units],id)=>{
+    const rows = report.rows.map(([p,w,stock,entries,mov,iso,elapsed,salesAmount],id)=>{
         const days = iso && elapsed != null ? elapsed : null;
         return {
             ...products[p], ...places[w], stock, mov, days, date:iso || null, id,
             income:entries == null ? null : Math.round(entries*100),
-            sales:units == null ? null : Math.round(units*100),
+            sales:salesAmount == null ? null : Math.round(salesAmount*100),
             band:days==null?3:days<90?0:days<=365?1:2,
             old:days!=null&&days>=90?stock:0, aged:days>365?stock:0, idle:stock>0&&mov===0?stock:0
         };
@@ -103,7 +106,7 @@ export function mountStockView(root, report, preferences) {
     let mode='pid',band='all',segment='all',dim='line',measure='aged',whMeasure='stock',sortKey='stock',direction=-1,page=0;
     const pages={home:['Resumen','Análisis de inventario'],wh:['Bodegas','Distribución por bodega'],prod:['Productos','Análisis de inventario por producto'],idle:['Sin movimientos','Stock sin movimientos']};
     const bands=['Menos de 90 días','90 a 365 días','Más de 365 días','Sin fecha'];
-    const names={line:'Línea',brand:'Marca',supplier:'Proveedor',pid:'Producto',wid:'Bodega',stock:'Stock',aged:'Más de 365 días',old:'90 días o más',mov:'Movimientos',income:'Entradas',sales:'Ventas',idle:'Frecuencia cero'};
+    const names={line:'Línea',brand:'Marca',supplier:'Proveedor',pid:'Producto',wid:'Bodega',stock:'Stock',aged:'Más de 365 días',old:'90 días o más',mov:'Movimientos',income:'Entradas',sales:'Ventas (USD)',idle:'Frecuencia cero'};
     const crit={'all':'Todas las fechas','old':'90 días o más',0:'Menos de 90 días',1:'90 a 365 días',2:'Más de 365 días',3:'Sin fecha'};
     function filterRows(f){
      const tokens=norm(f.q).split(' ').filter(Boolean), wh=new Set(f.wh);
@@ -127,8 +130,14 @@ export function mountStockView(root, report, preferences) {
     const dot=i=>`<i class="dot c${i}"></i>`;
     const cap=(t,s='',extra='')=>`<div class="cap"><div><h2>${t}</h2>${s?'<p>'+s+'</p>':''}</div>${extra}</div>`;
     function kpis(){
-     const set=[['cube','Stock neto',T?.stock??0],['box','Productos únicos',P.size],['in','Entradas',T?.income==null?null:T.income/100],['flow','Movimientos',T?.mov??0],['sales','Ventas',T?.sales==null?null:T.sales/100]];
-     return set.map(([icon,label,q],i)=>`<div class="metric m${i}"><div class="metric-icon">${ic(icon,23)}</div><div><span>${label}${i===0||i===2||i===4?'<em> (uds.)</em>':''}</span><div class="metricval">${n(q)}${i===0||i===2||i===4?'<small> uds.</small>':''}</div></div></div>`).join('')
+     const set=[
+      ['cube','Stock neto',n(T?.stock??0),true],
+      ['box','Productos únicos',n(P.size)],
+      ['in','Entradas',n(T?.income==null?null:T.income/100),true],
+      ['flow','Movimientos',n(T?.mov??0)],
+      ['sales','Ventas (USD)',usd(T?.sales)],
+     ];
+     return set.map(([icon,label,value,quantity],i)=>`<div class="metric m${i}"><div class="metric-icon">${ic(icon,23)}</div><div><span>${label}${quantity?'<em> (uds.)</em>':''}</span><div class="metricval">${value}${quantity?'<small> uds.</small>':''}</div></div></div>`).join('')
     }
     function context(){
      return ic('calendar',16)+'<span>'+e(syncLabel)+'</span><i></i><span>'+plural(W.size,'bodega')+'</span><i></i><span>'+plural(visible.length,'registro')+'</span><i class="roleSep"></i><span class="viewtag">'+e(roleLabel)+'</span>';
@@ -248,8 +257,10 @@ export function mountStockView(root, report, preferences) {
      chartLines=order(group(visible,'line').values(),lineMetric);
      const shown=allLines?chartLines:chartLines.slice(0,7);
      const max=chartLines[0]?.[lineMetric]||0;
-     const isSales=lineMetric==='sales',label=isSales?'unidades vendidas':'movimientos';
-     const fmt=value=>value==null?'—':n(isSales?value/100:value);
+     const isSales=lineMetric==='sales',label=isSales?'ventas':'movimientos';
+     const fmt=value=>isSales?usd(value):n(value);
+     const title=isSales?'Ventas por línea de producto':'Movimientos por línea de producto';
+     const total=isSales?'Total en USD · '+usd(T.sales):n(T.mov)+' movimientos';
      const rows=shown.map((item,i)=>{
       const name=lineName(item.k),q=item[lineMetric];
       return link('lineSelect',`<span class="ranklabel">${e(name)}</span>${meter(q,max,isSales?'salesColor':'teal')}<b>${fmt(q)}</b><span class="muted">${perc(q,T[lineMetric])}</span>${ic('chevron',15)}`,`data-id="${i}" title="Ver productos de ${e(name)}"`,'rankrow');
@@ -257,7 +268,7 @@ export function mountStockView(root, report, preferences) {
      const first=chartLines[0];
      const result=T[lineMetric]==null?'Sin información de ventas en esta selección.':max>0?`<b>${e(lineName(first.k))}</b> concentra el <b>${perc(max,T[lineMetric])}</b> del total de ${label}.`:`No se registran ${label} en esta selección.`;
      const more=chartLines.length>7?link('expandLines',allLines?'Ver las primeras 7':'Ver las '+n(chartLines.length)+' líneas',`aria-expanded="${allLines}"`):'';
-     return `<section class="panel ranking byline" id="as26-byline">${cap('Movimientos por línea de producto',`${fmt(T[lineMetric])} ${label} · ${plural(chartLines.length,'línea')} · Selecciona una barra para ver los productos.`,switcher('lineMetric',{mov:'Movimientos',sales:'Ventas'},lineMetric))}
+     return `<section class="panel ranking byline" id="as26-byline">${cap(title,`${total} · ${plural(chartLines.length,'línea')} · Selecciona una barra para ver los productos.`,switcher('lineMetric',{mov:'Movimientos',sales:'Ventas (USD)'},lineMetric))}
      <div class="ranklist" tabindex="0">${rows}</div><div class="take">${ic('info',18)}<div>${result}</div>${more}</div></section>`;
     }
     function home(print=false){return `<section class="duo">${agePanel()}${shares()}</section>${priorities()}${print?'':salesByLine()+oldestStock()}`}
@@ -288,12 +299,12 @@ export function mountStockView(root, report, preferences) {
             enlarged?'Restaurar escala':'Ampliar barras',
             `aria-pressed="${enlarged}" title="${enlarged?'Usar el máximo de la selección':'Usar el máximo de esta página sin cambiar los porcentajes'}"`,
             'textlink rank-scale') : '';
-        const displayQ=q=>q==null?'—':n(m==='income'||m==='sales'?q/100:q);
-        const unit=m==='mov'?'movimientos':'unidades';
+        const displayQ=q=>m==='sales'?usd(q):q==null?'—':n(m==='income'?q/100:q);
+        const unit=m==='sales'?'':m==='mov'?' movimientos':' unidades';
         const title=warehouse?'Comparación de bodegas':'Concentración por '+names[field].toLowerCase();
         const metricLabels={
             stock:'Stock neto',aged:'Stock con más de 365 días',old:'Stock con 90 días o más',
-            mov:'Movimientos',income:'Unidades de entrada',sales:'Unidades vendidas',idle:'Stock con frecuencia cero',
+            mov:'Movimientos',income:'Unidades de entrada',sales:'Ventas (USD)',idle:'Stock con frecuencia cero',
         };
         const sub=metricLabels[m]+' y participación en el total filtrado';
         const options=`<div class="opts">${warehouse?'':select('dimension',choices(dimensions),dim,'Agrupar por')}${select(warehouse?'whMetric':'metric',choices(['stock','old','aged','mov','income','sales','idle']),m,'Indicador')}</div>`;
@@ -314,7 +325,7 @@ export function mountStockView(root, report, preferences) {
             const parts=m==='stock'&&g.parts.every(x=>x>=0)
                 ?g.parts.map((v,k)=>`<span class="c${k}" style="width:${ratio(v,max)}%" title="${bands[k]} · ${n(v)} uds."></span>`).join('')
                 :`<span class="${color}" style="width:${ratio(value,max)}%"></span>`;
-            const hint=value==null?'Sin dato':displayQ(value)+' '+unit;
+            const hint=value==null?'Sin dato':displayQ(value)+unit;
             const row=`<span class="ranklabel"><span class="rank-index">${n(start+i+1)}</span>${e(name)}</span><span class="track stack">${parts}</span><b>${displayQ(value)}</b><span class="muted">${perc(value,T[m])}</span>${ic('chevron',16)}`;
             return link('group',row,`data-id="${i}" title="${e(name)} · ${hint}"`,'rankrow');
         }).join('');
@@ -324,7 +335,7 @@ export function mountStockView(root, report, preferences) {
         if(!known.length)note='El ERP no ha informado este indicador para los registros de esta página.';
         else if(groups.length>1){
             const pct=T[m]>0 && sum>=0 && sum<=T[m]?` (${perc(sum,T[m])} del total filtrado)`:'';
-            note=`Total de esta página · <b>${displayQ(sum)} ${unit}</b>${pct}. `;
+            note=`Total de esta página · <b>${displayQ(sum)}${unit}</b>${pct}. `;
             if(known.length<groups.length)note+='La raya indica un dato sin informar.';
             else if(pageCount>1 && !enlarged)note+='La escala es la misma en todas las páginas.';
         }
@@ -373,9 +384,9 @@ export function mountStockView(root, report, preferences) {
     }
     const matchesBand=r=>band==='all'||(band==='old'?r.days!=null&&r.days>=90:String(r.band)===band);
     const cols={
-     wh:[['wh','Bodega'],['stock','Stock'],['mov','Movimientos'],['income','Entradas'],['sales','Ventas'],['count','SKU'],['old','≥ 90 días'],['aged','> 365 días'],['idle','Frec. cero']],
-     pid:[['name','Producto'],['stock','Stock'],['income','Entradas'],['sales','Ventas'],['mov','Movimientos'],['count','Bodegas'],['aged','> 365 días'],['days','Días'],['date','Último mov.']],
-     rows:[['name','Producto'],['wh','Bodega'],['stock','Stock'],['income','Entradas'],['sales','Ventas'],['mov','Movimientos'],['days','Días'],['date','Último mov.']],
+     wh:[['wh','Bodega'],['stock','Stock'],['mov','Movimientos'],['income','Entradas'],['sales','Ventas (USD)'],['count','SKU'],['old','≥ 90 días'],['aged','> 365 días'],['idle','Frec. cero']],
+     pid:[['name','Producto'],['stock','Stock'],['income','Entradas'],['sales','Ventas (USD)'],['mov','Movimientos'],['count','Bodegas'],['aged','> 365 días'],['days','Días'],['date','Último mov.']],
+     rows:[['name','Producto'],['wh','Bodega'],['stock','Stock'],['income','Entradas'],['sales','Ventas (USD)'],['mov','Movimientos'],['days','Días'],['date','Último mov.']],
      idle:[['name','Producto'],['wh','Origen'],['stock','Stock'],['other','Otra bodega con actividad'],['otherMov','Movimientos'],['otherDays','Último mov.']]
     };
     const productLabel=r=>`<strong>${e(r.name)}</strong><small>${e(r.code)} · ${e(r.brand)}</small>`;
@@ -385,7 +396,7 @@ export function mountStockView(root, report, preferences) {
      if(k==='wh')return whLabel(r);
      if(k==='other')return r.ref?whLabel(r.ref):'—';
      if(k==='otherDays')return date(r.otherDays);
-     if(k==='sales')return r.sales==null?'—':'<b class="salesText">'+n(r.sales/100)+'</b>';
+     if(k==='sales')return r.sales==null?'—':'<b class="salesText">'+usd(r.sales)+'</b>';
      if(k==='income')return r.income==null?'—':n(r.income/100);
      if(k==='date')return date(r.date);
      if(k==='days')return r.days==null?'—':r.days>365?'<b class="warn">'+n(r.days)+'</b>':n(r.days);
@@ -422,11 +433,11 @@ export function mountStockView(root, report, preferences) {
     function productDetail(id){
      const g=P.get(id),list=order(g.items,'stock'),valid=g.stock>0;
      const heading=`<div class="productIntro"><h3>${e(g.name)}</h3><p>${e(g.code)} &nbsp; · &nbsp; ${e(lineName(g.line))} &nbsp; · &nbsp; ${e(g.brand)}</p>${showSupplier?'<p>Proveedor &nbsp; <b>'+e(g.supplier)+'</b></p>':''}</div>`;
-     const fields=[['Stock neto',n(g.stock)],['Entradas',g.income==null?'—':n(g.income/100)],['Ventas',g.sales==null?'—':n(g.sales/100)],['Movimientos',n(g.mov)],['Último movimiento',date(g.date)]];
+     const fields=[['Stock neto',n(g.stock)],['Entradas',g.income==null?'—':n(g.income/100)],['Ventas (USD)',usd(g.sales)],['Movimientos',n(g.mov)],['Último movimiento',date(g.date)]];
      const summary=fields.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('');
      const body=list.map(r=>`<tr class="${r.idle?'highlight':''}"><td class="left">${whLabel(r)}</td><td><b>${n(r.stock)}</b></td><td class="dist"><div>${meter(r.stock,g.stock)}${perc(r.stock,g.stock)}</div></td><td>${cell(r,'income')}</td><td>${cell(r,'sales')}</td><td>${n(r.mov)}</td><td>${cell(r,'days')}</td><td>${date(r.date)}</td></tr>`).join('');
      showDialog('Distribución del producto',`<div class="dialogbody">${heading}<div class="tinyKpis">${summary}</div><h3>Existencias en ${plural(list.length,'bodega')}</h3><p>Incluye todas las fechas de las bodegas filtradas. El porcentaje se calcula sobre el stock neto de este producto.</p>
-     <div class="tablewrap"><table><thead><tr><th class="left">Bodega</th><th>Stock</th><th>Distribución</th><th>Entradas</th><th>Ventas</th><th>Movimientos</th><th>Días</th><th>Último mov.</th></tr></thead><tbody>${body}</tbody></table></div>
+     <div class="tablewrap"><table><thead><tr><th class="left">Bodega</th><th>Stock</th><th>Distribución</th><th>Entradas</th><th>Ventas (USD)</th><th>Movimientos</th><th>Días</th><th>Último mov.</th></tr></thead><tbody>${body}</tbody></table></div>
      ${g.idle?'<p>Las filas en ámbar indican stock positivo con frecuencia cero.</p>':''}${!valid?'<p class="warn">El total no es positivo. Conciliar el saldo antes de interpretar la distribución.</p>':''}</div>`,'wide');
     }
     function guide(){
@@ -435,21 +446,22 @@ export function mountStockView(root, report, preferences) {
      <p>El informe utiliza la última sincronización de getstockmov disponible en Odoo para <b>${e(report.company)}</b>. El perfil ${e(roleLabel)} tiene acceso a ${plural(places.length,'bodega')} con ${plural(rows.length,'registro')}. Los gráficos, el detalle por producto, las exportaciones y el resumen impreso se limitan a ese alcance.</p>
      <p>${e(syncLabel)}. La hora usa la zona del navegador. La fecha de cada movimiento procede del ERP.</p>
      <p>${['administrador','gerente_ventas'].includes(report.role)?'Actualizar información vuelve a consultar la API de stock.':'Recargar vista consulta los últimos registros sincronizados en Odoo.'} Los filtros se conservan al recargar esta vista.</p>
+     <p><b>Bodegas.</b> El informe se abre con todas las bodegas autorizadas. Los accesos rápidos permiten comparar las dos con más stock o excluirlas. El acceso de incidencias aparece si el nombre de alguna bodega contiene robo, hurto o incidencia. La selección cambia el informe al pulsar <b>Aplicar filtros</b>.</p>
      <h3>Qué mide cada indicador</h3>
      <p><b>Stock neto.</b> Suma las existencias de las bodegas filtradas, incluidos los saldos negativos. Puede incluir bodegas de incidencias, tránsito y muestras. Verifica su disponibilidad comercial.</p>
      <p><b>Productos únicos.</b> Cada código de producto (SKU) cuenta una vez, aunque esté en varias bodegas.</p>
      <p><b>Entradas.</b> Unidades que el ERP registra como ingresos. Se omiten los valores ausentes. No representan dinero.</p>
-     <p><b>Ventas.</b> Suma de las unidades vendidas que informa el campo Ventas por producto y bodega. La fuente no define el período de acumulación. Selecciona una barra en el gráfico por línea para abrir los productos de esa línea.</p>
+     <p><b>Ventas (USD).</b> Suma de los importes en dólares estadounidenses que el ERP informa por producto y bodega. Los importes se suman en centavos y se muestran con dos decimales. La fuente no define el período de acumulación. Selecciona una barra en el gráfico por línea para abrir los productos de esa línea.</p>
      <p><b>Movimientos.</b> Suma del campo Frecuencia. La fuente no especifica el período acumulado de las entradas ni de los movimientos. Una frecuencia alta por sí sola no permite estimar ventas, rotación ni demanda.</p>
      <h3>Antigüedad y actividad</h3>
      <p>Los rangos clasifican las unidades según los días desde el último movimiento del producto en cada bodega. Una fecha reciente en otra bodega no cambia ese cálculo. La antigüedad individual de cada unidad se desconoce.</p>
-     <p>El indicador de 90 días o más incluye el tramo de más de 365 días. Estos cortes orientan la revisión. No determinan obsolescencia. Los registros sin fecha se muestran por separado. Una raya en Ventas o Entradas indica un dato ausente. Un cero representa una cantidad informada.</p>
+     <p>El indicador de 90 días o más incluye el tramo de más de 365 días. Estos cortes orientan la revisión. No determinan obsolescencia. Los registros sin fecha se muestran por separado. Una raya en Ventas o Entradas indica un dato ausente. Un cero indica que el ERP informó un valor de cero.</p>
      <p><b>Sin movimientos.</b> Stock positivo con frecuencia cero. El análisis contrasta el mismo código en las bodegas seleccionadas. La columna de referencia prioriza mayor frecuencia y luego fecha más reciente. Revisa las ventas y el tipo de ubicación antes de autorizar un traslado.</p>
      <h3>Cómo explorar</h3>
      <p>Elige filtros generales para recalcular las cuatro secciones. Comparación de bodegas y Concentración muestran hasta 15 resultados por página. Anterior y Siguiente cambian las barras sin alterar los totales ni la tabla. Ampliar barras ajusta la escala a los valores de la página actual. Al cambiar de página se recupera la escala general. Una barra de bodega abre sus productos. Una fila de producto muestra su distribución. El consolidado suma las existencias por código y muestra el movimiento más reciente del grupo. En la vista por bodega se ve la fecha local.</p>
      <p>La longitud de las barras de participación usa una escala del 0 al 100 %. Los gráficos de clasificación usan el máximo del indicador. Los porcentajes siempre toman el total filtrado. El redondeo puede producir diferencias de una décima.</p>
      <p><b>Exportar CSV</b> incluye todas las combinaciones filtradas de producto y bodega y los ${showSupplier?13:12} campos visibles para tu perfil. El CSV de cada tabla se limita a su selección, en todas las páginas y con el mismo nivel de detalle por bodega. La impresión genera un resumen gerencial con los filtros generales.</p>
-     <p class="fine">Fuente de criterios · Analytics Sales, Gerente de ventas para Odoo 18, versión 18.0.1.0.27. Se usa nLinea para los gráficos. Se excluyen Costo y el código Linea.</p></div>`,'reading');
+     <p class="fine">Fuente de criterios · Analytics Sales, Gerente de ventas para Odoo 18, versión 18.0.1.0.29. Se usa nLinea para los gráficos. Se excluyen Costo y el código Linea.</p></div>`,'reading');
     }
     const whSorted=[...places].sort((a,b)=>locale(a.wh,b.wh));
     const options={};
@@ -491,8 +503,14 @@ export function mountStockView(root, report, preferences) {
      const list=detail?tableRows.flatMap(x=>x.items||[x]):visible;
      if(!list.length)return;
      const quote=x=>'"'+(typeof x==='string'&&/^[=+@\t\r-]/.test(x)?"'":"")+String(x??'').replaceAll('"','""')+'"';
-     const header=['Stock','producto','nProducto','Bodega','nBodega','nLinea','Marca',...(showSupplier?['Proveedor']:[]),'Fecha','Dias','Ingresos','Frecuencia','Ventas'];
-     const csv=[header,...list.map(r=>[r.stock,r.code,r.name,r.key,r.raw,r.line,r.brand,...(showSupplier?[r.supplier]:[]),r.date?date(r.date):'',r.days,r.income==null?'':r.income/100,r.mov,r.sales==null?'':r.sales/100])].map(row=>row.map(quote).join(';')).join('\r\n');
+     const header=['Stock','producto','nProducto','Bodega','nBodega','nLinea','Marca',...(showSupplier?['Proveedor']:[]),'Fecha','Dias','Ingresos','Frecuencia','Ventas (USD)'];
+     const lines=list.map(r=>{
+      const fields=[r.stock,r.code,r.name,r.key,r.raw,r.line,r.brand,...(showSupplier?[r.supplier]:[]),r.date?date(r.date):'',r.days,r.income==null?'':r.income/100,r.mov];
+      // Mantener una columna numérica en el CSV, sin símbolo ni separador de miles.
+      const amount=r.sales==null?'':(r.sales/100).toFixed(2);
+      return fields.map(quote).join(';')+';"'+amount+'"';
+     });
+     const csv=[header.map(quote).join(';'),...lines].join('\r\n');
      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));a.download='Inventario_'+(detail?pages[tab][0].replaceAll(' ','_')+'_':'')+fileDate+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);notify(plural(list.length,'registro')+' en el CSV')
     }
     let printContainer;
@@ -519,7 +537,7 @@ export function mountStockView(root, report, preferences) {
      const printNote=top.length>1&&T.aged>=topSum?`<p>Estos ${top.length} saldos suman <b>${n(topSum)} unidades</b>, el ${perc(topSum,T.aged)} de las existencias con más de 365 días sin movimiento.</p>`:'';
      const ranking=top.length?`<section class="printRanking"><h2>Mayores saldos con más de 365 días desde el último movimiento</h2><table><thead><tr><th class="left">Producto</th><th>Bodega</th><th>Stock</th><th>Días</th></tr></thead><tbody>${top.map(r=>`<tr><td class="left">${e(r.name)}</td><td>${e(r.key)}</td><td><b>${n(r.stock)}</b></td><td>${n(r.days)}</td></tr>`).join('')}</tbody></table>${printNote}</section>`:'';
      out.innerHTML=`<div class="printhead"><strong>Analytics Sales &nbsp; / &nbsp; ${e(report.company)}</strong><span>USO INTERNO</span></div><h1>Análisis de inventario</h1><div class="subline">${context()}</div>${labels.length?'<p>'+e(labels.join(' · '))+'</p>':''}<div class="printKpis">${kpis()}</div>${partial}${T?home(true)+ranking:'Sin registros en esta selección.'}
-     <p class="method">Fuente · getstockmov de Analytics Sales. Última sincronización de Odoo. Las fechas y los días provienen del ERP. Las entradas son unidades. Ventas indica unidades vendidas. La frecuencia cuenta movimientos. La fuente no precisa el período. La antigüedad se calcula por producto y bodega. El stock neto incluye ubicaciones de uso especial. Validar qué unidades están disponibles para venta.</p>`
+     <p class="method">Fuente · getstockmov de Analytics Sales. Última sincronización de Odoo. Las fechas y los días provienen del ERP. Las entradas son unidades. Las ventas se expresan en dólares estadounidenses (USD). La frecuencia cuenta movimientos. La fuente no precisa el período. La antigüedad se calcula por producto y bodega. El stock neto incluye ubicaciones de uso especial. Validar qué unidades están disponibles para venta.</p>`
     }
     function tableFocus(){
      const el=$('details');if(el)el.scrollIntoView({block:'start'})

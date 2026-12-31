@@ -36,8 +36,11 @@ class AnalyticsStockMove(models.Model):
     # Permite distinguir un cero REAL de una cantidad ausente en getstockmov.
     # El indicador solo suma cantidades efectivamente informadas.
     income_reported = fields.Boolean(string='Ingresos informados', default=True, readonly=True)
-    sales_qty = fields.Float(string='Ventas en unidades', digits=(20, 2), readonly=True)
-    # Las filas de la versión anterior no tienen ventas hasta la próxima sincronización.
+    # Conservar el nombre técnico para reutilizar los importes ya sincronizados.
+    sales_qty = fields.Float(
+        string='Ventas (USD)', digits=(20, 2), readonly=True,
+        help='Importe en dólares estadounidenses informado por getstockmov para el producto y la bodega.')
+    # Las filas previas a 18.0.1.0.25 no tienen ventas hasta su primera sincronización.
     sales_reported = fields.Boolean(string='Ventas informadas', default=False, readonly=True)
     frequency = fields.Integer(string='Frecuencia', readonly=True)
     updated_at = fields.Datetime(readonly=True)

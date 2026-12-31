@@ -8,7 +8,7 @@
             <xpath expr="//field[@name='warehouse_api_id']/ancestor::group[1]" position="after">
                 <group string="Cron 4: análisis de stock (getstockmov)">
                     <field name="stock_api_id"/>
-                    <div class="text-muted">Selecciona el registro del endpoint getstockmov en API Administrator. El reporte usa Stock, producto, nProducto, Bodega, nBodega, nLinea, Marca, Proveedor, Fecha, Dias, Ingresos, Frecuencia y Ventas. Se agrupa por nLinea. No se utilizan Costo ni el código Linea. Se actualiza diariamente y con el botón Actualizar información.</div>
+                    <div class="text-muted">Selecciona el registro del endpoint getstockmov en API Administrator. El reporte usa Stock, producto, nProducto, Bodega, nBodega, nLinea, Marca, Proveedor, Fecha, Dias, Ingresos, Frecuencia y Ventas (USD). Se agrupa por nLinea. No se utilizan Costo ni el código Linea. Se actualiza diariamente y con el botón Actualizar información.</div>
                     <button name="action_sync_stock_now" type="object" string="Sincronizar getstockmov ahora" class="btn-secondary"/>
                 </group>
             </xpath>
