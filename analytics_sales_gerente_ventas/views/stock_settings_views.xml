@@ -11,21 +11,31 @@
                     <div class="text-muted" colspan="2">Selecciona el registro del endpoint getstockmov en API Administrator. El reporte usa Stock, producto, nProducto, Bodega, nBodega, nLinea, Marca, Proveedor, Fecha, Dias, Ingresos, Frecuencia y Ventas (USD). Se agrupa por nLinea. No se utilizan Costo ni el código Linea. Se actualiza diariamente y con el botón Actualizar información.</div>
                     <button name="action_sync_stock_now" type="object" string="Sincronizar getstockmov ahora" class="btn-secondary"/>
                 </group>
-                <group string="Ficha web del producto">
+                <group string="Fichas web de todo el inventario">
                     <field name="stock_web_enabled"/>
                     <field name="stock_web_url" placeholder="https://advance.com.ec/"/>
                     <div class="text-muted" colspan="2">
-                        Para Advance basta con la dirección de la tienda. Al abrir el detalle por primera vez,
-                        Odoo busca el código y guarda la imagen, la descripción y los atributos para esta compañía.
-                        Las actualizaciones de inventario conservan las fichas.
+                        Odoo busca en la tienda todos los códigos recibidos de getstockmov, incluidos los de stock cero.
+                        Guarda una sola ficha por producto y compañía, aunque aparezca en varias bodegas.
                     </div>
-                    <field name="stock_image_url" placeholder="Opcional. Deja vacío para usar la foto de Advance."/>
-                    <field name="stock_test_code" placeholder="008003002XIA25128RN17LNEG"/>
-                    <div class="d-flex flex-wrap align-items-center gap-3" colspan="2">
-                        <button name="action_test_product_sheet" type="object" string="Probar y actualizar esta ficha"
-                                class="btn btn-secondary" icon="fa-refresh"/>
-                        <span class="text-muted">Consulta solo este código. Puedes probar la tienda antes de activar las fichas.</span>
+                    <field name="stock_sheet_progress" readonly="1"/>
+                    <div class="d-flex flex-wrap align-items-center gap-3" colspan="2" invisible="not stock_web_enabled">
+                        <button name="action_schedule_inventory_sheets" type="object" string="Programar fichas pendientes"
+                                class="btn btn-primary" icon="fa-cloud-download"/>
+                        <span class="text-muted">La tarea automática procesa hasta 5 códigos por minuto. Recarga la vista para ver el avance.</span>
                     </div>
+                    <details colspan="2" class="mt-2">
+                        <summary class="text-primary">Opciones avanzadas y mantenimiento</summary>
+                        <div class="text-muted mt-2">Para Advance deja vacía la URL alternativa. Puedes renovar una ficha si cambió su contenido.</div>
+                        <group class="mt-2">
+                            <field name="stock_image_url" placeholder="Opcional. Usa {codigo} en la ruta."/>
+                            <field name="stock_test_code" placeholder="Opcional"/>
+                            <div colspan="2">
+                                <button name="action_test_product_sheet" type="object" string="Renovar ficha indicada"
+                                        class="btn btn-secondary" icon="fa-refresh"/>
+                            </div>
+                        </group>
+                    </details>
                 </group>
             </xpath>
         </field>

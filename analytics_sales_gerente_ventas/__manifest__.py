@@ -1,6 +1,6 @@
 {
     'name': 'Analytics Sales - Gerente de Ventas',
-    'version': '18.0.1.0.30',
+    'version': '18.0.1.0.31',
     'summary': 'Inventario, ventas y movimiento por línea según los locales de cada perfil',
     'category': 'Sales/Reporting',
     'license': 'LGPL-3',
@@ -15,6 +15,7 @@
         'views/menu.xml',
         'views/stock_menu.xml',
         'data/stock_cron.xml',
+        'data/catalog_cron.xml',
     ],
     'assets': {
         'web.assets_backend': [

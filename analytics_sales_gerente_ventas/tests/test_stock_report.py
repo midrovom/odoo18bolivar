@@ -576,3 +576,76 @@ class TestStockAnalysis(TransactionCase):
             self.assertEqual(report.get_product_sheet('ABC')['description'], 'Ficha completa')
             self.assertFalse(sheet.retry_after)
             self.assertEqual(fetch.call_count, 3)
+
+    def test_web_catalog_all_codes_even_zero_no_repeat_or_test_code(self):
+        config, rows, report = self._config_card('LOT-00')
+        config.stock_test_code = False
+        entries = [dict(row, producto='LOT-%02d' % index, Stock='0' if index == 11 else '40')
+                   for row in rows for index in range(12)]
+        self.stock._replace_stock_snapshot(entries, self.company)
+        worker = config.sudo()
+        self.assertEqual(config._catalog_counts(), {'total': 12, 'ready': 0, 'pending': 12, 'retry': 0})
+        result = {'description': 'Artículo de prueba', 'photo': False, 'attributes': [['Dimensión', '12']]}
+        with patch.object(catalog_web, 'fetch_sheet', return_value=result) as get:
+            config.action_schedule_inventory_sheets()
+            report.get_stock_dashboard()
+            get.assert_not_called()
+            # Una consulta interactiva adelanta el producto y el lote lo salta.
+            report.with_user(self.manager).get_product_sheet('LOT-10')
+            for size in [5, 5, 1, 0]:
+                batch = worker._catalog_todo()
+                self.assertEqual(len(batch), size)
+                for code in batch:
+                    self.assertEqual(worker._prepare_inventory_code(code), 'ready')
+            self.assertEqual(config._catalog_counts(), {'total': 12, 'ready': 12, 'pending': 0, 'retry': 0})
+            self.assertEqual({c.args[2] for c in get.call_args_list}, {'LOT-%02d' % i for i in range(12)})
+            self.assertEqual(get.call_count, 12)
+            self.stock._replace_stock_snapshot([dict(row, Stock='22') for row in entries], self.company)
+            self.assertFalse(worker._catalog_todo())
+            self.stock._replace_stock_snapshot(entries + [dict(rows[0], producto='LATER')], self.company)
+            self.assertEqual(worker._catalog_todo(), ['LATER'])
+            self.stock._replace_stock_snapshot(entries, self.company)
+            self.assertEqual(worker._prepare_inventory_code('LATER'), 'removed')
+            self.assertEqual(get.call_count, 12)
+
+    def test_web_catalog_retry_source_and_inactive_company(self):
+        config, rows, report = self._config_card('TEST-BATCH-A')
+        worker = config.sudo()
+        code = 'TEST-BATCH-A'
+        with patch.object(catalog_web, 'fetch_sheet', side_effect=catalog_web.ProductNotFound('Sin ficha')) as get:
+            self.assertEqual(worker._prepare_inventory_code(code), 'unavailable')
+            self.assertFalse(worker._catalog_todo())
+            self.assertEqual(config._catalog_counts()['retry'], 1)
+            self.assertEqual(report.get_product_sheet(code)['state'], 'unavailable')
+            self.assertEqual(get.call_count, 1)
+        row = self.env['analytics.sales.product.sheet'].sudo().search([
+            ('company_id', '=', self.company.id), ('product_code', '=', code)])
+        row.retry_after = '2021-01-01 00:00:00'
+        self.assertEqual(worker._catalog_todo(), [code])
+        config.stock_web_enabled = False
+        with patch.object(catalog_web, 'fetch_sheet') as get:
+            self.assertFalse(worker._catalog_todo())
+            self.assertEqual(worker._prepare_inventory_code(code), 'disabled')
+            with self.assertRaises(AccessError):
+                worker.with_user(self.manager)._cron_fill_inventory_sheets()
+            with self.assertRaises(AccessError):
+                config.with_user(self.manager).action_schedule_inventory_sheets()
+            get.assert_not_called()
+
+    def test_web_catalog_company_isolation_and_schedule(self):
+        config, rows, report = self._config_card('MULTI-REF')
+        cron = self.env.ref('analytics_sales_gerente_ventas.ir_cron_analytics_inventory_catalog')
+        self.assertEqual(cron.model_id.model, 'analytics.sales.settings')
+        self.assertEqual(cron.code, 'model._cron_fill_inventory_sheets()')
+        company2 = self.env['res.company'].sudo().create({'name': 'Prueba catálogo de otra compañía'})
+        self.stock.sudo().with_company(company2)._replace_stock_snapshot(
+            [dict(rows[0], producto='OTRA-EMPRESA'), rows[0]], company2)
+        self.assertEqual(config._catalog_todo(), ['MULTI-REF'])
+        with patch.object(catalog_web, 'fetch_sheet', return_value={
+                'description': 'Producto local', 'photo': False, 'attributes': []}) as get:
+            self.assertEqual(config.sudo()._prepare_inventory_code('OTRA-EMPRESA'), 'removed')
+            config.sudo()._prepare_inventory_code('MULTI-REF')
+            self.assertFalse(config._catalog_todo())
+            config.stock_web_url = 'https://nueva.example.com/'
+            self.assertEqual(config._catalog_todo(), ['MULTI-REF'])
+            self.assertEqual(get.call_count, 1)

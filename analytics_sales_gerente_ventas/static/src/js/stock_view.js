@@ -536,7 +536,7 @@ export function mountStockView(root, report, preferences, fetchCard) {
      <p>Elige filtros generales para recalcular las cuatro secciones. Comparación de bodegas y Concentración muestran hasta 15 resultados por página. Anterior y Siguiente cambian las barras sin alterar los totales ni la tabla. Ampliar barras ajusta la escala a los valores de la página actual. Al cambiar de página se recupera la escala general. Una barra de bodega abre sus productos. Una fila de producto muestra su distribución. El consolidado suma las existencias por código y muestra el movimiento más reciente del grupo. En la vista por bodega se ve la fecha local.</p>
      <p>La longitud de las barras de participación usa una escala del 0 al 100 %. Los gráficos de clasificación usan el máximo del indicador. Los porcentajes siempre toman el total filtrado. El redondeo puede producir diferencias de una décima.</p>
      <p><b>Exportar CSV</b> incluye todas las combinaciones filtradas de producto y bodega y los ${showSupplier?13:12} campos visibles para tu perfil. El CSV de cada tabla se limita a su selección, en todas las páginas y con el mismo nivel de detalle por bodega. La impresión genera un resumen gerencial con los filtros generales.</p>
-     <p class="fine">Fuente de criterios · Analytics Sales, Gerente de ventas para Odoo 18, versión 18.0.1.0.30. Se usa nLinea para los gráficos. Se excluyen Costo y el código Linea.</p></div>`,'reading');
+     <p class="fine">Fuente de criterios · Analytics Sales, Gerente de ventas para Odoo 18, versión 18.0.1.0.31. Se usa nLinea para los gráficos. Se excluyen Costo y el código Linea.</p></div>`,'reading');
     }
     const whSorted=[...places].sort((a,b)=>locale(a.wh,b.wh));
     const options={};

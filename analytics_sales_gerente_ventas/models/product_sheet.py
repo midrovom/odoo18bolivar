@@ -54,14 +54,20 @@ class ProductSheet(models.Model):
 class ProductSheetSettings(models.Model):
     _inherit = 'analytics.sales.settings'
 
-    stock_web_enabled = fields.Boolean(string='Mostrar ficha web en inventario', default=False)
+    stock_web_enabled = fields.Boolean(string='Activar fichas de todo el inventario', default=False)
     stock_web_url = fields.Char(
         string='URL de la tienda', default='https://advance.com.ec/',
         help='Dominio de la tienda Odoo o URL de una ficha HTML o JSON que contenga {codigo}.')
     stock_image_url = fields.Char(
         string='URL de imagen alternativa',
         help='Opcional. Si la imagen viene de otra ruta, usa {codigo}. Para Advance, deja el campo vacío.')
-    stock_test_code = fields.Char(string='Código para probar o actualizar')
+    stock_test_code = fields.Char(string='Código para renovación manual')
+
+    def _sheet_source_key(self):
+        self.ensure_one()
+        url = (self.stock_web_url or '').strip().rstrip('/')
+        image_url = (self.stock_image_url or '').strip()
+        return hashlib.sha256((url + '\n' + image_url).encode()).hexdigest()
 
     @api.constrains('stock_web_enabled', 'stock_web_url', 'stock_image_url')
     def _check_website(self):
@@ -133,9 +139,17 @@ class ProductSheetReport(models.AbstractModel):
         settings = self._sheet_config()
         if not settings.stock_web_url or not (settings.stock_web_enabled or refresh):
             return {'state': 'disabled'}
+        return self._read_or_fetch_sheet(settings, code, role, refresh)
+
+    @api.model
+    def _read_or_fetch_sheet(self, settings, code, role, refresh=False):
+        # El cron y el detalle interactivo usan la misma caché y el mismo bloqueo.
+        # El cron no necesita leer ni enviar una segunda copia de la imagen.
+        if settings.company_id != self.env.company or (role is None and not self.env.su):
+            raise AccessError(_('Compañía o perfil no autorizado.'))
         url = settings.stock_web_url.strip()
         image_url = (settings.stock_image_url or '').strip()
-        source = hashlib.sha256((url.rstrip('/') + '\n' + image_url).encode()).hexdigest()
+        source = settings._sheet_source_key()
         company_id = self.env.company.id
         cache = self.env['analytics.sales.product.sheet'].sudo()
         row = cache.search([('company_id', '=', company_id), ('product_code', '=', code)], limit=1)
@@ -145,7 +159,7 @@ class ProductSheetReport(models.AbstractModel):
             failed = row.failed_source == source
             wait = failed and row.retry_after and row.retry_after > fields.Datetime.now()
             if saved and (not failed or wait):
-                return row._payload(role)
+                return row._payload(role) if role else {'state': 'ready'}
             if wait:
                 return {'state': 'unavailable'}
 
@@ -158,9 +172,13 @@ class ProductSheetReport(models.AbstractModel):
             result = catalog_web.fetch_sheet(url, image_url, code)
         except Exception as error:
             # El fallo se limita a la fuente externa. No registrar URL, texto remoto ni secretos.
-            _logger.warning('Ficha web no disponible, compañía %s, producto %s (%s)',
-                            company_id, code, type(error).__name__)
-            vals = {'failed_source': source, 'retry_after': fields.Datetime.now() + timedelta(hours=2)}
+            missing = isinstance(error, catalog_web.ProductNotFound)
+            if not missing:
+                _logger.warning('Ficha web no disponible, compañía %s, producto %s (%s)',
+                                company_id, code, type(error).__name__)
+            # Las referencias sin publicar no deben generar una búsqueda cada dos horas.
+            delay = timedelta(days=7) if missing else timedelta(hours=2)
+            vals = {'failed_source': source, 'retry_after': fields.Datetime.now() + delay}
             if row:
                 # Una actualización forzada fallida no programa la descarga de una ficha completa.
                 if not (saved and refresh and not row.failed_source):
@@ -168,7 +186,7 @@ class ProductSheetReport(models.AbstractModel):
             else:
                 cache.create(dict(vals, product_code=code, company_id=company_id, source_key=source))
             if saved and not refresh:
-                return row._payload(role)
+                return row._payload(role) if role else {'state': 'ready'}
             message = str(error) if isinstance(error, catalog_web.CatalogError) else _(
                 'No se pudo localizar una ficha válida. Revisa el código y la dirección de la tienda.')
             return {'state': 'unavailable', 'message': message} if refresh else {'state': 'unavailable'}
@@ -185,6 +203,8 @@ class ProductSheetReport(models.AbstractModel):
             row.write(vals)
         else:
             row = cache.create(dict(vals, product_code=code, company_id=company_id))
+        if not role:
+            return {'state': 'ready'}
         payload = row._payload(role)
         if refresh and result.get('photo_failed'):
             payload['warning'] = _('La web no entregó una imagen válida.')

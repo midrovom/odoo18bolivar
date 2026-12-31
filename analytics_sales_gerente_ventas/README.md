@@ -2,6 +2,28 @@
 
 Complemento independiente del módulo **analytics_sales 18.0.1.1.94**.
 
+## 18.0.1.0.31 — Fichas web de todo el inventario
+
+### Puesta en marcha en Odoo 18
+
+1. Reemplaza la carpeta `analytics_sales_gerente_ventas` por la del ZIP, reinicia Odoo y actualiza **Analytics Sales - Gerente de Ventas** en Aplicaciones sin desinstalar. Recarga el navegador con **Ctrl + F5**.
+2. Abre **Analytics Sales → Administración → Configuración API → Fichas web de todo el inventario** con el perfil Administrador de la compañía.
+3. Marca **Activar fichas de todo el inventario**, confirma que la URL es `https://advance.com.ec/` y guarda. Si ya tenías las fichas activas en la versión 18.0.1.0.30, se conserva la activación y se inicia la preparación automática. El código de prueba anterior no limita la carga.
+4. La tarea **Analytics Sales | Fichas web de todo el inventario** se ejecuta cada minuto. El botón **Programar fichas pendientes** también solicita una ejecución al planificador de Odoo. No necesitas introducir códigos ni dejar la pantalla abierta. Recarga el formulario para consultar el avance.
+
+### Alcance y rendimiento
+
+- La fuente es la última consulta de `getstockmov` guardada para cada compañía. Incluye los productos sin existencias. Cada código se procesa una vez por compañía, aunque aparezca en varias bodegas. Las búsquedas y filtros del usuario no recortan la cola y cada perfil sigue viendo únicamente los productos autorizados.
+- Cada ejecución toma hasta cinco referencias en total, una por una, y deja de iniciar nuevas consultas después de 18 segundos. Si hay varias compañías activas, se reparte el turno. Con 3.745 códigos y cinco por minuto, la primera carga requiere aproximadamente 12 horas y media en condiciones ideales. Los tiempos reales dependen de la web y del planificador.
+- El cron de inventario y el botón de actualización de saldos no descargan fotos. Una vez sincronizado el stock, los códigos nuevos quedan disponibles para el siguiente lote. Si alguien abre un producto pendiente, se adelanta su consulta. Las dos rutas usan la misma ficha y el mismo bloqueo.
+- Cada consulta inicial puede hacer varias peticiones, una para buscar la referencia, otra para leer la ficha y otra para la foto. Se almacena una copia local por producto y compañía, con una imagen JPEG de hasta 640 píxeles de lado. El tablero inicial no recibe todas las imágenes. La foto se envía al abrir el detalle.
+- El contador separa las fichas guardadas, las referencias nuevas y las que esperan reintento. Los códigos sin coincidencia única en la tienda se revisan a los siete días. Un fallo de conexión o de descarga de foto permite reintentar a partir de dos horas. El código sigue visible en el inventario aunque falten datos web.
+- En **Opciones avanzadas y mantenimiento**, puedes renovar una ficha si cambió en la tienda. Para Advance deja vacía la URL alternativa. Cambiar la fuente deja las fichas pendientes para la nueva URL. Desactivar las fichas detiene la carga y conserva lo almacenado.
+
+### Historial de versiones
+
+Las secciones siguientes describen el funcionamiento de versiones anteriores. Desde la 18.0.1.0.31 la carga de fichas se realiza automáticamente para todo el inventario activo en la API.
+
 ## 18.0.1.0.30 — Ficha de producto de Advance
 
 ### Actualización y puesta en marcha

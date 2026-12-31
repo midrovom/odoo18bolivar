@@ -23,6 +23,10 @@ class CatalogError(ValueError):
     """Fallo previsto sin incluir la URL ni el contenido remoto en el mensaje."""
 
 
+class ProductNotFound(CatalogError):
+    """Sin coincidencia exacta en la tienda. Volver a buscar con menor frecuencia."""
+
+
 def _public_ip(addr):
     ip = ipaddress.ip_address(addr)
     if getattr(ip, 'ipv4_mapped', None):
@@ -186,7 +190,7 @@ def fetch_sheet(template, image_template, code):
         if shop:
             link = shop_link(raw, base, code)
             if not link:
-                raise CatalogError('No se encontró una referencia exacta y única en la tienda.')
+                raise ProductNotFound('No se encontró una referencia exacta y única en la tienda.')
             raw, mime, base = download(link, PAGE_LIMIT, deadline)
             if urlsplit(base).path.rstrip('/') != urlsplit(link).path.rstrip('/'):
                 raise CatalogError('La tienda cambió el destino de la ficha.')
